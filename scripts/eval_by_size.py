@@ -1,7 +1,9 @@
 """Score finished single-shape runs by shape size, and save the numbers a report plots.
 
-Every run is measured on the same freshly generated test images, which use a seed
-that is neither the train nor the val seed. Works for ``single`` and ``heatmap`` runs.
+Every run is measured on the same generated test images. The default set is for exploring:
+looking at it while choosing what to try next slowly turns it into tuning data. For the
+numbers in a report, pass a ``--test-seed`` that has not been used before.
+Works for ``single`` and ``heatmap`` runs.
 
     python -m scripts.eval_by_size runs/heatmap_* --out docs/reports/data/my_study.json
 """
@@ -31,7 +33,7 @@ def predict(model: Any, task: str, images: torch.Tensor) -> tuple[torch.Tensor, 
 
 
 @torch.no_grad()
-def score_run(run_dir: Path, num_images: int) -> dict[str, Any]:
+def score_run(run_dir: Path, num_images: int, test_seed: int = TEST_SEED) -> dict[str, Any]:
     model, cfg, defaults, device = _load_run(run_dir)
     if cfg["task"] not in ("single", "heatmap"):
         raise SystemExit(f"{run_dir}: only single-shape tasks are supported, got {cfg['task']!r}")
@@ -41,7 +43,7 @@ def score_run(run_dir: Path, num_images: int) -> dict[str, Any]:
         loader = build_gpu_loader(
             DatasetConfig.default_for_task(cfg["task"]).merged({"shape_size_range": (lo, hi)}),
             batch_size=100, num_images=num_images, image_size=defaults.image_size,
-            seed=TEST_SEED, device=device, reseed_each_epoch=True,
+            seed=test_seed, device=device, reseed_each_epoch=True,
         )
         errors, correct = [], []
         for images, anns in loader:
@@ -56,7 +58,7 @@ def score_run(run_dir: Path, num_images: int) -> dict[str, Any]:
         }
     keys = ("task", "encoder", "heatmap_stride", "width", "depth", "lr", "lambda_class", "epochs", "seed")
     return {
-        "run": run_dir.name, "config": {k: cfg[k] for k in keys if k in cfg},
+        "test_seed": test_seed, "run": run_dir.name, "config": {k: cfg[k] for k in keys if k in cfg},
         "params": sum(p.numel() for p in model.parameters()), "by_size": by_size,
     }
 
@@ -66,8 +68,9 @@ def main() -> None:
     p.add_argument("run_dirs", nargs="+", type=Path)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--num-images", type=int, default=2000, help="Test images per size group")
+    p.add_argument("--test-seed", type=int, default=TEST_SEED, help="Which test images to generate")
     args = p.parse_args()
-    results = [score_run(d, args.num_images) for d in args.run_dirs]
+    results = [score_run(d, args.num_images, args.test_seed) for d in args.run_dirs]
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(results, indent=1) + "\n")
     for r in results:

@@ -5,9 +5,9 @@ only 47 to 63 px is typically 1.4 px off on the smallest shapes but 7.6 px off o
 largest. Letting it see 95 px or more brings that down to 1.2 px, with only 10,000 more
 parameters. No change of training settings we tried did the same.
 
-**Watch it happen** (40 seconds, using the models' real outputs):
+**Watch it happen** (one minute, using the models' real feature maps and outputs):
 
-![Animation: as a shape outgrows the window one pixel can see, the shallow model lights up a flat block instead of a point; a deeper model sees the edges again](images/02_how_far_a_model_sees.gif)
+![Animation: one output pixel is traced back through the network's layers to a 63x63 window of the image. On a large shape the window holds only flat color, so many pixels give the same answer and a whole block lights up. With one more layer the window is 127x127, the edges are in view, and a single point lights up](images/02_how_far_a_model_sees.gif)
 
 ![Median center error by shape size for four depths: shallow models fail on shapes larger than what they can see](images/02_depth.png)
 
@@ -66,6 +66,13 @@ widening it did not help either: width adds parameters, but not reach.
 
 ## How sure we are
 
+- **It holds on new images.** We scored all 12 models again on 8,000 images generated after
+  the work was done. Depths 5 and 6 changed by 0.05 px or less.
+- **The shallow models' exact errors on large shapes are not meaningful.** Their output
+  there is a flat block of nearly equal values, so tiny rounding differences decide which
+  pixel counts as the brightest. On the *same* images, one depth 3 model was 31 px off when
+  run on a GPU and 41 px off on a CPU. The table shows GPU numbers. The re-check ran on a
+  CPU, where depth 3 gave 40 px instead of 31 and depth 4 gave 7.2 px instead of 7.6.
 - The effect of depth on large shapes is far bigger than the spread between seeds, and it
   appears at two widths.
 - The tuning comparison is one seed per setting. The gap is wide enough that this should
@@ -89,4 +96,5 @@ python -m scripts.eval_by_size runs/<each run> --out docs/reports/data/02_depth.
 python -m scripts.make_report_figures
 ```
 
-The 24 tuning runs are in [`data/03_training_settings.json`](data/03_training_settings.json).
+The re-check on new images is in
+[`data/02_depth_new_images.json`](data/02_depth_new_images.json), and the 24 tuning runs are in [`data/03_training_settings.json`](data/03_training_settings.json).

@@ -27,8 +27,12 @@ Reports 3, 4 and 6 compare numbers, which a graph shows better. The sources are 
 
 ## How the experiments are kept fair
 
-- **Same test images.** Every model is scored on the same freshly generated images,
-  made with a seed that is used for neither training nor tuning.
+- **Same test images.** Every model in a report is scored on the same generated images,
+  which are never used for training.
+- **Checked on images nobody had looked at.** We looked at test scores while deciding what
+  to try next, which can make results look better than they are. So finished results are
+  scored again on a second set, generated afterwards. Each report says whether that was
+  done and what changed.
 - **By shape size.** Results are split into four size groups, because an average hides
   models that only work at one scale.
 - **Three seeds.** A difference counts only if it is bigger than the spread between
