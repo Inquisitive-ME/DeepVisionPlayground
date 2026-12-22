@@ -76,6 +76,20 @@ have already trained, `scripts.eval_sweep` measures it across a range of any one
 `heatmap` and `multi_heatmap` predict a map that peaks at each center. `single` and
 `multi` regress coordinates directly and are kept as the comparison.
 
+## Planned: comparison with established models
+
+"Small" only means something next to a yardstick, so the next study puts well-known
+models through the same tasks:
+
+| Kind | Models | Question |
+|---|---|---|
+| Classifiers | MobileNetV3, EfficientNet | How much smaller can a purpose-built classifier be? |
+| Detectors | RF-DETR, YOLO, Faster R-CNN, SSDLite | What do general detectors gain or lose on a simple task? |
+
+Every model will get the same training images, the same test sets (including the shifted
+ones above) and several seeds. Established models will be run both from scratch and from
+pretrained weights, and reported with parameter count and speed next to accuracy.
+
 ## How it is built
 
 - **Data** (`data/`): a PIL generator with every option, and a GPU rasterizer that draws
