@@ -9,13 +9,25 @@ segmentation models, sized by two knobs:
   its own center.
 
 The defaults (32, 4) are the original ~400K-param network.
+
+Several small backbones can also be **combined** into one: each branch reads the
+image on its own, their feature maps are stacked, and a small joining layer mixes
+them. Branches can be trained together, or separately and then joined (see
+``load_branch``).
 """
 from __future__ import annotations
 
+from collections import OrderedDict
+from collections.abc import Sequence
+
+import torch
 import torch.nn as nn
 
 DEFAULT_WIDTH = 32
 DEFAULT_DEPTH = 4
+JOIN_WIDTH = 16  # channels of the layer that joins combined branches
+
+BranchSizes = Sequence[tuple[int, int]]  # (width, depth) of each branch
 
 
 def group_norm(c: int) -> nn.GroupNorm:
@@ -29,10 +41,41 @@ def group_norm(c: int) -> nn.GroupNorm:
     return nn.GroupNorm(min(8, c), c)
 
 
+class Branches(nn.Module):
+    """Independent backbones side by side; returns their feature maps stacked."""
+
+    def __init__(self, stride: int, sizes: BranchSizes) -> None:
+        super().__init__()
+        self.branches = nn.ModuleList()
+        self.out_channels = 0
+        for width, depth in sizes:
+            encoder, decoder, channels = build_backbone(stride, width, depth)
+            self.branches.append(nn.Sequential(OrderedDict(encoder=encoder, decoder=decoder)))
+            self.out_channels += channels
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return torch.cat([branch(x) for branch in self.branches], dim=1)
+
+    def load_branch(self, index: int, state: dict[str, torch.Tensor], freeze: bool) -> None:
+        """Start branch ``index`` from a trained single model, leaving out its output heads."""
+        branch = self.branches[index]
+        branch.load_state_dict({k: v for k, v in state.items() if k.startswith(("encoder.", "decoder."))})
+        branch.requires_grad_(not freeze)
+
+
 def build_backbone(
-    stride: int, width: int = DEFAULT_WIDTH, depth: int = DEFAULT_DEPTH,
-) -> tuple[nn.Sequential, nn.Module, int]:
-    """``(encoder, decoder, out_channels)``; the decoder output is at ``stride``."""
+    stride: int, width: int = DEFAULT_WIDTH, depth: int = DEFAULT_DEPTH, branches: BranchSizes = (),
+) -> tuple[nn.Module, nn.Module, int]:
+    """``(encoder, decoder, out_channels)``; the decoder output is at ``stride``.
+
+    With ``branches``, the "encoder" is the set of branches and the "decoder" is the
+    layer that joins them; ``width`` and ``depth`` are then unused."""
+    if branches:
+        parts = Branches(stride, branches)
+        join = nn.Sequential(
+            nn.Conv2d(parts.out_channels, JOIN_WIDTH, 1, bias=False), group_norm(JOIN_WIDTH), nn.ReLU(inplace=True),
+        )
+        return parts, join, JOIN_WIDTH
     if depth < 1 or width < 1:
         raise ValueError(f"width and depth must be positive, got width={width}, depth={depth}")
     if stride not in [2 ** i for i in range(depth + 1)]:

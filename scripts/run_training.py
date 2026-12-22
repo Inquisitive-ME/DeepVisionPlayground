@@ -30,7 +30,7 @@ from torchvision import transforms
 from data.annotations import ShapeType
 from data.dataset_config import DatasetConfig, build_cpu_dataset, build_gpu_loader
 from data.synthetic_shapes_dataset import ShapeDataset, seed_worker
-from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH
+from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, Branches
 from models.center_heatmap_net import CenterHeatmapNet
 from models.encoders import EncodeType
 from models.instance_seg_net import InstanceSegNet
@@ -86,6 +86,11 @@ class RunConfig:
     seg_stride: int = 1
     width: int = DEFAULT_WIDTH
     depth: int = DEFAULT_DEPTH
+    # Combine small models into one: sizes as "WIDTHxDEPTH", or trained runs to start
+    # from (their sizes are then filled in here), optionally kept frozen.
+    branches: tuple[str, ...] = ()
+    branch_runs: tuple[str, ...] = ()
+    freeze_branches: bool = False
     val_shape_counts: tuple[int, ...] = ()
     val_shape_sizes: tuple[tuple[int, int], ...] = ()
     val_overlaps: tuple[float, ...] = ()
@@ -197,6 +202,21 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
+        "--branches", type=str, default="",
+        help=(
+            "Heatmap/segmentation models: combine several small backbones, given as "
+            "WIDTHxDEPTH, e.g. '8x4,8x6', instead of one --width/--depth model."
+        ),
+    )
+    p.add_argument(
+        "--branch-runs", type=str, default="",
+        help="Like --branches, but start each branch from a trained run dir, e.g. 'runs/a,runs/b'.",
+    )
+    p.add_argument(
+        "--freeze-branches", action="store_true",
+        help="With --branch-runs: keep the branches fixed and train only the layers that join them.",
+    )
+    p.add_argument(
         "--val-shape-counts", type=str, default="",
         help=(
             "Optional. Comma-separated list of additional shape counts to "
@@ -265,12 +285,46 @@ def parse_args() -> RunConfig:
         seg_stride=args.seg_stride,
         width=args.width,
         depth=args.depth,
+        branches=tuple(b for b in args.branches.split(",") if b),
+        branch_runs=tuple(r for r in args.branch_runs.split(",") if r),
+        freeze_branches=args.freeze_branches,
         val_shape_counts=val_shape_counts,
         val_shape_sizes=tuple(val_shape_sizes),
         val_overlaps=val_overlaps,
         train=train_dc,
         val=train_dc.merged(None),
     )
+
+
+def branch_sizes(branches: tuple[str, ...]) -> list[tuple[int, int]]:
+    """``("8x4", "8x6")`` -> ``[(8, 4), (8, 6)]``."""
+    sizes = []
+    for b in branches:
+        width, sep, depth = b.partition("x")
+        if not (sep and width.isdigit() and depth.isdigit()):
+            raise ValueError(f"branch {b!r} should look like WIDTHxDEPTH, e.g. '8x4'")
+        sizes.append((int(width), int(depth)))
+    return sizes
+
+
+def resolve_branch_runs(cfg: RunConfig) -> None:
+    """Fill in ``cfg.branches`` from the runs the branches start from, so the saved
+    config is enough to rebuild the model even if those runs are deleted."""
+    if not cfg.branch_runs:
+        return
+    if cfg.branches:
+        raise ValueError("give either branches or branch_runs, not both")
+    stride_key = "seg_stride" if cfg.task in ("segmentation", "instance_seg") else "heatmap_stride"
+    sizes = []
+    for run in cfg.branch_runs:
+        saved = json.loads((Path(run) / "config.json").read_text())
+        if saved["task"] in ENCODER_TASKS or saved.get("branches"):
+            raise ValueError(f"{run} is not a single heatmap/segmentation model, so it cannot be a branch")
+        saved_key = "seg_stride" if saved["task"] in ("segmentation", "instance_seg") else "heatmap_stride"
+        if saved[saved_key] != getattr(cfg, stride_key):
+            raise ValueError(f"{run} has output stride {saved[saved_key]}, this run {getattr(cfg, stride_key)}")
+        sizes.append(f"{saved.get('width', DEFAULT_WIDTH)}x{saved.get('depth', DEFAULT_DEPTH)}")
+    cfg.branches = tuple(sizes)
 
 
 # Tasks whose model is built from cfg.encoder; the others have a built-in one.
@@ -281,9 +335,9 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
     """Reject a model knob the task would silently ignore, which would otherwise
     look like an architecture comparison while training the same network."""
     if cfg.task in ENCODER_TASKS:
-        if (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH):
+        if (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH) or cfg.branches:
             raise ValueError(
-                f"width/depth have no effect for task {cfg.task!r}, whose model is built "
+                f"width/depth/branches have no effect for task {cfg.task!r}, whose model is built "
                 f"from encoder={cfg.encoder!r}."
             )
         return
@@ -293,10 +347,13 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
             f"built-in encoder sized by width/depth. Leave it unset, or use one of these "
             f"tasks: {ENCODER_TASKS}."
         )
-    if cfg.image_size % 2 ** cfg.depth:
-        raise ValueError(
-            f"image_size={cfg.image_size} must be a multiple of 2^depth={2 ** cfg.depth}"
-        )
+    if cfg.branches and (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH):
+        raise ValueError("width/depth have no effect with branches, which set their own sizes")
+    if cfg.freeze_branches and not cfg.branch_runs:
+        raise ValueError("freeze_branches needs branch_runs: untrained branches would never learn")
+    depth = max((d for _, d in branch_sizes(cfg.branches)), default=cfg.depth)
+    if cfg.image_size % 2 ** depth:
+        raise ValueError(f"image_size={cfg.image_size} must be a multiple of 2^depth={2 ** depth}")
 
 
 def check_single_shape_tasks(cfg: RunConfig) -> None:
@@ -339,7 +396,7 @@ def load_run_config(path: str) -> RunConfig:
     scalars: dict[str, Any] = dict(raw)
     if "hidden_dims" in scalars and scalars["hidden_dims"] is not None:
         scalars["hidden_dims"] = tuple(scalars["hidden_dims"])
-    for k in ("val_shape_counts", "val_overlaps"):
+    for k in ("val_shape_counts", "val_overlaps", "branches", "branch_runs"):
         if scalars.get(k) is not None:
             scalars[k] = tuple(scalars[k])
     if scalars.get("val_shape_sizes") is not None:
@@ -656,6 +713,7 @@ def evaluate_instance_seg(model, loader, device, max_objects):
 def main() -> None:
     cfg = parse_args()
     check_single_shape_tasks(cfg)
+    resolve_branch_runs(cfg)
     check_model_knobs_are_used(cfg)
     configure_for_speed(repeatable=cfg.seed != 0)
     device = pick_device()
@@ -722,6 +780,7 @@ def main() -> None:
             collate_fn=ShapeDataset.collate_function,
             num_workers=0, pin_memory=pin_memory,
         )
+    branches = branch_sizes(cfg.branches)
     if cfg.task == "single":
         model: torch.nn.Module = SimpleCenterNet(
             num_classes=num_classes,
@@ -729,15 +788,15 @@ def main() -> None:
             model_type=model_type,
         )
     elif cfg.task == "heatmap":
-        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth)
+        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth, branches)
     elif cfg.task == "multi_heatmap":
-        model = MultiHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth)
+        model = MultiHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth, branches)
     elif cfg.task == "segmentation":
-        model = ShapeSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth)
+        model = ShapeSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth, branches)
     elif cfg.task == "classification":
         model = ShapeClassifier(num_classes=num_classes, encoder_type=encoder_type)
     elif cfg.task == "instance_seg":
-        model = InstanceSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth)
+        model = InstanceSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth, branches)
     else:
         model = CenterPredictor(
             num_classes=num_classes,
@@ -746,6 +805,10 @@ def main() -> None:
             max_objects=cfg.max_objects,
             hidden_dims=list(cfg.hidden_dims) if cfg.hidden_dims else None,
         )
+    for i, run in enumerate(cfg.branch_runs):
+        assert isinstance(model.encoder, Branches)
+        state = torch.load(Path(run) / "model.pth", map_location="cpu")
+        model.encoder.load_branch(i, state, freeze=cfg.freeze_branches)
     model = model.to(device)
 
     optimizer = optim.Adam(model.parameters(), lr=cfg.lr)
@@ -761,10 +824,16 @@ def main() -> None:
     seg_loss_fn = SegLoss()
     instance_seg_loss_fn = InstanceSegLoss()
 
-    n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    model_tag = cfg.encoder if cfg.task in ENCODER_TASKS else f"w{cfg.width}d{cfg.depth}"
+    n_params = sum(p.numel() for p in model.parameters())
+    n_trained = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    if cfg.task in ENCODER_TASKS:
+        model_tag = cfg.encoder
+    elif cfg.branches:
+        model_tag = "+".join(cfg.branches) + ("_frozen" if cfg.freeze_branches else "")
+    else:
+        model_tag = f"w{cfg.width}d{cfg.depth}"
     run_name = f"{cfg.task}_{model_tag}_{img_size[0]}_bs{cfg.batch_size}"
-    print(f"trainable params: {n_params:,}")
+    print(f"params: {n_params:,} ({n_trained:,} trained)")
 
     epoch_times: list[float] = []
     final_metrics: dict[str, float] = {}
@@ -1022,6 +1091,7 @@ def main() -> None:
         results = {
             "config": asdict(cfg),
             "n_params": n_params,
+            "n_trained_params": n_trained,
             "device": str(device),
             "run_dir": str(logger.run_dir),
             "epoch_times_s": epoch_times,

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import sys
+from typing import TYPE_CHECKING
 
 import pytest
 import torch
@@ -14,7 +15,11 @@ from torchvision import transforms
 from data.dataset_config import DatasetConfig, build_cpu_dataset
 from data.synthetic_shapes_dataset import ShapeDataset, seed_worker
 from scripts import run_training
-from scripts.run_training import RunConfig, check_model_knobs_are_used
+from scripts.eval_sweep import _load_run
+from scripts.run_training import RunConfig, branch_sizes, check_model_knobs_are_used
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 ONE_SHAPE = DatasetConfig(num_shapes_range=(1, 1), shape_size_range=(8, 14))
 
@@ -56,17 +61,22 @@ def test_seeded_train_set_does_not_contain_the_val_set():
     assert not any(torch.equal(val[i][0], t) for i in range(4) for t in train_images)
 
 
-def _run(tmp_path, monkeypatch, name: str, seed: int) -> dict:
+def _train(tmp_path, monkeypatch, name: str, seed: int, *extra: str) -> Path:
     cwd = tmp_path / name
     cwd.mkdir()
     monkeypatch.chdir(cwd)  # the driver writes to ./runs
     monkeypatch.setattr(sys, "argv", [
         "run_training", "--task", "heatmap", "--epochs", "2", "--image-size", "64",
         "--batch-size", "4", "--num-train-images", "8", "--num-val-images", "4",
-        "--num-workers", "0", "--seed", str(seed),
+        "--num-workers", "0", "--seed", str(seed), *extra,
     ])
     run_training.main()
-    return json.loads(next(cwd.glob("runs/*/results.json")).read_text())["final_metrics"]
+    return next(cwd.glob("runs/*/"))
+
+
+def _run(tmp_path, monkeypatch, name: str, seed: int) -> dict:
+    run_dir = _train(tmp_path, monkeypatch, name, seed)
+    return json.loads((run_dir / "results.json").read_text())["final_metrics"]
 
 
 def test_same_seed_gives_the_same_run(tmp_path, monkeypatch):
@@ -87,7 +97,7 @@ def test_encoder_rejected_when_the_model_ignores_it(task):
 @pytest.mark.parametrize("task", ["single", "multi", "classification"])
 def test_encoder_accepted_when_the_model_uses_it(task):
     check_model_knobs_are_used(RunConfig(task=task, encoder="resnet18"))
-    with pytest.raises(ValueError, match="width/depth"):
+    with pytest.raises(ValueError, match="width/depth/branches"):
         check_model_knobs_are_used(RunConfig(task=task, width=16))
 
 
@@ -95,3 +105,53 @@ def test_image_size_must_fit_the_depth():
     check_model_knobs_are_used(RunConfig(task="heatmap", image_size=128, depth=6))
     with pytest.raises(ValueError, match="multiple"):
         check_model_knobs_are_used(RunConfig(task="heatmap", image_size=96, depth=6))
+
+
+def test_joining_trained_models(tmp_path, monkeypatch):
+    """Two trained models joined with frozen branches: only the joining layers may
+    change, and the saved run must rebuild without the runs it started from."""
+    parts = [
+        _train(tmp_path, monkeypatch, f"part{d}", 1, "--width", "8", "--depth", str(d)) for d in (4, 5)
+    ]
+    runs = ",".join(map(str, parts))
+    joined = _train(tmp_path, monkeypatch, "joined", 1, "--branch-runs", runs, "--freeze-branches")
+    tuned = _train(tmp_path, monkeypatch, "tuned", 1, "--branch-runs", runs)
+
+    def weights(run_dir: Path) -> dict[str, torch.Tensor]:
+        return torch.load(run_dir / "model.pth", map_location="cpu")
+
+    def branches_kept(run_dir: Path) -> bool:
+        after = weights(run_dir)
+        return all(
+            torch.equal(v, after[f"encoder.branches.{i}.{k}"])
+            for i, part in enumerate(parts) for k, v in weights(part).items()
+            if k.startswith(("encoder.", "decoder."))
+        )
+
+    assert branches_kept(joined)
+    assert not branches_kept(tuned)
+    results = json.loads((joined / "results.json").read_text())
+    assert results["n_trained_params"] == 390 < results["n_params"]
+    assert results["config"]["branches"] == ["8x4", "8x5"]
+
+    for part in parts:
+        (part / "model.pth").unlink()
+    model = _load_run(joined)[0]
+    assert sum(p.numel() for p in model.parameters()) == results["n_params"]
+
+
+@pytest.mark.parametrize("cfg, message", [
+    (RunConfig(task="heatmap", branches=("8x4",), width=16), "width/depth"),
+    (RunConfig(task="heatmap", branches=("8x4",), freeze_branches=True), "never learn"),
+    (RunConfig(task="heatmap", branches=("8x4", "8x6"), image_size=96), "multiple"),
+    (RunConfig(task="single", branches=("8x4",)), "no effect"),
+])
+def test_bad_branch_settings_are_rejected(cfg, message):
+    with pytest.raises(ValueError, match=message):
+        check_model_knobs_are_used(cfg)
+
+
+def test_branch_sizes_are_parsed():
+    assert branch_sizes(("8x4", "16x6")) == [(8, 4), (16, 6)]
+    with pytest.raises(ValueError, match="WIDTHxDEPTH"):
+        branch_sizes(("8-4",))

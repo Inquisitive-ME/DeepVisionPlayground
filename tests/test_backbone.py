@@ -34,7 +34,7 @@ def test_depth_sets_how_far_a_pixel_sees(depth):
     """An output pixel sees between 2^(depth+1) and 2^(depth+2) px across."""
     encoder, decoder, _ = build_backbone(4, 4, depth)
     convs = nn.Sequential()
-    for m in [*encoder, *decoder.children()]:
+    for m in [*encoder.modules(), *decoder.modules()]:
         if isinstance(m, (nn.Conv2d, nn.ConvTranspose2d)):
             nn.init.ones_(m.weight)
             convs.append(m)
@@ -48,3 +48,24 @@ def test_depth_sets_how_far_a_pixel_sees(depth):
 def test_stride_cannot_exceed_the_encoder():
     with pytest.raises(ValueError, match="stride"):
         build_backbone(stride=16, depth=3)
+
+
+COMBINED = [(8, 4), (8, 6)]
+
+
+@pytest.mark.parametrize("net", [CenterHeatmapNet, MultiHeatmapNet, ShapeSegNet, InstanceSegNet])
+def test_every_model_can_combine_branches(net):
+    model = net(3, stride=4, branches=COMBINED)
+    out = model(torch.randn(2, 3, 64, 64))
+    maps = out if isinstance(out, torch.Tensor) else next(v for v in vars(out).values() if torch.is_tensor(v))
+    assert maps.shape[-2:] == (16, 16)
+
+
+def test_combined_size_is_its_branches_plus_a_small_joining_layer():
+    def params(m: nn.Module) -> int:
+        return sum(p.numel() for p in m.parameters())
+
+    model = CenterHeatmapNet(3, stride=4, branches=COMBINED)
+    branch_params = params(model.encoder)
+    assert params(model) == 72_342
+    assert params(model) - branch_params == 390

@@ -93,6 +93,8 @@ def _legacy_dataset_config(cfg: dict[str, Any]) -> DatasetConfig:
 
 def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefaults, torch.device]:
     """Reconstruct model + return its training config."""
+    from scripts.run_training import branch_sizes
+
     cfg_path = run_dir / "config.json"
     model_path = run_dir / "model.pth"
     if not cfg_path.exists() or not model_path.exists():
@@ -106,7 +108,10 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
     img_size = (int(cfg["image_size"]), int(cfg["image_size"]))
     num_classes = len(ShapeType)
     encoder_type = EncodeType[cfg["encoder"]]
-    size = {"width": int(cfg.get("width", DEFAULT_WIDTH)), "depth": int(cfg.get("depth", DEFAULT_DEPTH))}
+    size: dict[str, Any] = {
+        "width": int(cfg.get("width", DEFAULT_WIDTH)), "depth": int(cfg.get("depth", DEFAULT_DEPTH)),
+        "branches": branch_sizes(tuple(cfg.get("branches") or ())),
+    }
 
     if cfg["task"] == "single":
         model: torch.nn.Module = SimpleCenterNet(

@@ -101,6 +101,16 @@ pretty-prints the bucket sweeps as a Markdown table.
     Depth sets how much of the image an output pixel sees, about 2^(depth+2) px:
     use at least the size of your largest object. Defaults 32 and 4.
 
+--branches 8x4,8x6
+    Combine several small models (WIDTHxDEPTH each) into one heatmap or
+    segmentation model. Each branch reads the image on its own and a small
+    layer joins them. This trains everything together.
+
+--branch-runs runs/a,runs/b  [--freeze-branches]
+    Build the same thing from models you already trained: their weights are
+    loaded and only the joining layer starts fresh. With --freeze-branches the
+    trained parts stay fixed; without it everything is fine-tuned together.
+
 --num-shapes-min / --num-shapes-max
     Range of shapes per image (multi tasks).
 
