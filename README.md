@@ -17,7 +17,16 @@ property of the data can be changed on its own to see what breaks.
 
 ## Findings
 
-<!-- RESULTS: filled from the 3-seed baseline runs -->
+**What you ask a network to predict can matter more than its size.** A network that draws
+a map peaking at a shape's center finds it to within 0.7 to 6.7 px, depending on shape
+size. One that outputs x and y directly is 14 to 18 px off, with 21 times the parameters.
+
+![Median center error by shape size: the map model stays below 7 px, the coordinate model above 13 px](docs/reports/images/01_coordinates_vs_heatmap.png)
+
+Every number is an average over three training runs, scored on images no model has seen.
+The full write-up is [report 1](docs/reports/01_coordinates_vs_heatmap.md). More are in
+progress, on [how far a model can see, training settings, model size and how established
+models compare](docs/reports/README.md).
 
 ## Run it
 
@@ -76,20 +85,6 @@ have already trained, `scripts.eval_sweep` measures it across a range of any one
 `heatmap` and `multi_heatmap` predict a map that peaks at each center. `single` and
 `multi` regress coordinates directly and are kept as the comparison.
 
-## Planned: comparison with established models
-
-"Small" only means something next to a yardstick, so the next study puts well-known
-models through the same tasks:
-
-| Kind | Models | Question |
-|---|---|---|
-| Classifiers | MobileNetV3, EfficientNet | How much smaller can a purpose-built classifier be? |
-| Detectors | RF-DETR, YOLO, Faster R-CNN, SSDLite | What do general detectors gain or lose on a simple task? |
-
-Every model will get the same training images, the same test sets (including the shifted
-ones above) and several seeds. Established models will be run both from scratch and from
-pretrained weights, and reported with parameter count and speed next to accuracy.
-
 ## How it is built
 
 - **Data** (`data/`): a PIL generator with every option, and a GPU rasterizer that draws
@@ -104,6 +99,7 @@ pretrained weights, and reported with parameter count and speed next to accuracy
 
 ## Read more
 
+- **[Reports](docs/reports/README.md): what was learned, one question at a time**
 - [How to run things](docs/how_to_run.md): commands, flags, reading the output, adding a model
 - [Reference](docs/reference.md): every task, encoder and metric
 - [Study configs](configs/README.md): every setting, with worked examples
