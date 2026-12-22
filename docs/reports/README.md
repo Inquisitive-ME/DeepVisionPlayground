@@ -10,8 +10,8 @@ The numbers behind each graph are in [`data/`](data/).
 | # | Question | Status |
 |---|---|---|
 | 1 | [What should the network predict: coordinates, or a map?](01_coordinates_vs_heatmap.md) | Done |
-| 2 | How much of the image does a pixel need to see? | Running |
-| 3 | How much of "a better model" is just better training settings? | Running |
+| 2 | [How much of the image does a pixel need to see?](02_how_far_a_model_sees.md) | Done |
+| 3 | How much of "a better model" is just better training settings? | Runs done |
 | 4 | How small can the model be? | Next |
 | 5 | Do small specialists, combined, beat one bigger model? | Running |
 | 6 | How do established models do: MobileNet, EfficientNet, RF-DETR, YOLO, Faster R-CNN? | Setting up |

@@ -96,6 +96,11 @@ pretty-prints the bucket sweeps as a Markdown table.
 --heatmap-stride {1, 2, 4, 8}
     Output stride for heatmap models. 1 = exact-pixel, 4 = fast.
 
+--width N / --depth N
+    Size of the heatmap and segmentation models. Parameters grow with width^2.
+    Depth sets how much of the image an output pixel sees, about 2^(depth+2) px:
+    use at least the size of your largest object. Defaults 32 and 4.
+
 --num-shapes-min / --num-shapes-max
     Range of shapes per image (multi tasks).
 
