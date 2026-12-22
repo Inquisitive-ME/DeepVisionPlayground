@@ -18,7 +18,7 @@ module = "torchvision.*"
 ignore_missing_imports = true  # Ignore missing type hints for torchvision
 
 [[tool.mypy.overrides]]
-module = "manim.*"
+module = ["manim.*", "av.*"]
 ignore_missing_imports = true  # Installed only in the animations environment
 
 [tool.pytest.ini_options]
