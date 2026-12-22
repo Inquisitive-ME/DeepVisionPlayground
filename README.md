@@ -101,6 +101,7 @@ have already trained, `scripts.eval_sweep` measures it across a range of any one
 - **Losses and metrics** (`utils/`): focal heatmap loss, Hungarian matching,
   confidence-integrated average precision, mask AP and Panoptic Quality.
 - **Tooling** (`scripts/`): training, sweeps, multi-seed summaries and these figures.
+- **Animations** (`animations/`): Manim explainers for the reports.
 - **Tests** (`tests/`): the metrics are checked against hand-worked answers. CI runs the
   tests, type checks and lint on every change.
 

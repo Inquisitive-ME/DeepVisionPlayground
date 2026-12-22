@@ -17,6 +17,14 @@ The numbers behind each graph are in [`data/`](data/).
 | 6 | How do established models do: MobileNet, EfficientNet, RF-DETR, YOLO, Faster R-CNN? | Setting up |
 | 7 | Does unlimited training data beat a fixed training set, and by how much? | After 1–6 |
 
+## Animations
+
+Some ideas are easier to see moving. [Report 2](02_how_far_a_model_sees.md) has the first
+animation. Next are report 1 (how a map gives an answer that coordinates cannot), report 5
+(how two small models are joined) and report 7 (a model memorizing a fixed training set).
+Reports 3, 4 and 6 compare numbers, which a graph shows better. The sources are in
+[`animations/`](../../animations/README.md).
+
 ## How the experiments are kept fair
 
 - **Same test images.** Every model is scored on the same freshly generated images,

@@ -2,9 +2,12 @@
 
 **Short answer: about as much as the largest shape.** A model whose output pixels see
 only 47 to 63 px is typically 1.4 px off on the smallest shapes but 7.6 px off on the
-largest.
-Letting it see 95 px or more brings that down to 1.2 px, with only 10,000 more parameters.
-No change of training settings we tried did the same.
+largest. Letting it see 95 px or more brings that down to 1.2 px, with only 10,000 more
+parameters. No change of training settings we tried did the same.
+
+**Watch it happen** (40 seconds, using the models' real outputs):
+
+![Animation: as a shape outgrows the window one pixel can see, the shallow model lights up a flat block instead of a point; a deeper model sees the edges again](images/02_how_far_a_model_sees.gif)
 
 ![Median center error by shape size for four depths: shallow models fail on shapes larger than what they can see](images/02_depth.png)
 
