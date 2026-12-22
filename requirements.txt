@@ -1,13 +1,15 @@
-torch>=1.8.0
-torchvision>=0.9.0
-numpy>=1.18.0
-Pillow>=8.0.0
-matplotlib>=3.3.0
-scipy>=1.7.0
-PyYAML>=5.4.0
-tensorboard>=2.10.0
-pytest>=6.0.0
-ruff
-mypy
-flake8
-pre-commit
+# Exact pins so a study can be re-run on the same stack. Python 3.14.
+# To update: bump these to the latest releases, then run the tests and linters.
+torch==2.16.0
+torchvision==0.29.2
+numpy==2.5.5
+Pillow==13.0.0
+matplotlib==3.11.2
+scipy==1.18.1
+PyYAML==6.0.5
+tensorboard==2.22.0
+pytest==9.2.0
+ruff==0.17.8
+mypy==2.5.0
+flake8==7.5.0
+pre-commit==4.7.0
