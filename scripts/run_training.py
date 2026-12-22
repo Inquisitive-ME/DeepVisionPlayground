@@ -140,7 +140,7 @@ def parse_args() -> RunConfig:
     p.add_argument("--num-shapes-min", type=int, default=0)
     p.add_argument("--num-shapes-max", type=int, default=3)
     p.add_argument("--seed", type=int, default=0,
-                   help="Train RNG seed (0 = unseeded fresh entropy)")
+                   help="Seeds model init and the train data stream (0 = unseeded fresh entropy)")
     p.add_argument("--val-seed", type=int, default=1234)
     p.add_argument("--num-workers", type=int, default=4)
     p.add_argument(
@@ -255,6 +255,21 @@ def parse_args() -> RunConfig:
         train=train_dc,
         val=train_dc.merged(None),
     )
+
+
+# Tasks whose model is built from cfg.encoder; the others have a built-in one.
+ENCODER_TASKS = ("single", "multi", "classification")
+
+
+def check_encoder_is_used(cfg: RunConfig) -> None:
+    """Reject an encoder choice the model would silently ignore, which would
+    otherwise look like an encoder comparison while training the same network."""
+    default = RunConfig.encoder
+    if cfg.task not in ENCODER_TASKS and cfg.encoder != default:
+        raise ValueError(
+            f"encoder={cfg.encoder!r} has no effect for task {cfg.task!r}, whose model has a "
+            f"built-in encoder. Leave it unset, or use one of these tasks: {ENCODER_TASKS}."
+        )
 
 
 def check_single_shape_tasks(cfg: RunConfig) -> None:
@@ -614,7 +629,8 @@ def evaluate_instance_seg(model, loader, device, max_objects):
 def main() -> None:
     cfg = parse_args()
     check_single_shape_tasks(cfg)
-    configure_for_speed()
+    check_encoder_is_used(cfg)
+    configure_for_speed(repeatable=cfg.seed != 0)
     device = pick_device()
     print(f"device={device}, config={cfg}")
 
@@ -626,6 +642,9 @@ def main() -> None:
     train_dc = cfg.train
     val_dc = cfg.val
     train_seed = cfg.seed if cfg.seed != 0 else None
+    if train_seed is not None:
+        # Model init, shuffling and the CPU DataLoader workers' RNGs.
+        torch.manual_seed(train_seed)
     # The model always has one class slot per shape type; a config that
     # generates only a subset still uses the full class space (so e.g.
     # train-on-rect+circle / test-on-triangle keeps consistent indices).
@@ -657,6 +676,7 @@ def main() -> None:
         train_dataset = build_cpu_dataset(
             train_dc, num_images=cfg.num_train_images, image_size=img_size,
             seed=train_seed, transform=transform,
+            reseed_each_epoch=False,  # train draws fresh data every epoch
             with_masks=need_masks, with_instances=need_instances,
         )
         val_dataset = build_cpu_dataset(
@@ -715,7 +735,8 @@ def main() -> None:
     instance_seg_loss_fn = InstanceSegLoss()
 
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    run_name = f"{cfg.task}_{cfg.encoder}_{img_size[0]}_bs{cfg.batch_size}"
+    encoder_tag = f"_{cfg.encoder}" if cfg.task in ENCODER_TASKS else ""
+    run_name = f"{cfg.task}{encoder_tag}_{img_size[0]}_bs{cfg.batch_size}"
     print(f"trainable params: {n_params:,}")
 
     epoch_times: list[float] = []

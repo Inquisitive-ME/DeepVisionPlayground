@@ -116,10 +116,12 @@ def build_cpu_dataset(
     image_size: tuple[int, int],
     seed: int | None,
     transform: Any,
+    reseed_each_epoch: bool = True,
     with_masks: bool = False,
     with_instances: bool = False,
 ) -> Any:
-    """Build a CPU ``ShapeDataset`` from a DatasetConfig."""
+    """Build a CPU ``ShapeDataset`` from a DatasetConfig. Pass
+    ``reseed_each_epoch=False`` for a train set, so a seed doesn't freeze it."""
     from data.synthetic_shapes_dataset import ShapeDataset
 
     return ShapeDataset(
@@ -137,6 +139,7 @@ def build_cpu_dataset(
         blur=cfg.blur,
         color_threshold=cfg.color_threshold,
         transform=transform,
+        reseed_each_epoch=reseed_each_epoch,
         with_masks=with_masks,
         with_instances=with_instances,
     )

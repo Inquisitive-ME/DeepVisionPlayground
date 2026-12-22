@@ -20,7 +20,7 @@ This repo gives you:
   `multi`, `heatmap`, `multi_heatmap`), semantic `segmentation`,
   `instance_seg`, and whole-image `classification` — covering localize /
   classify / segment from the vision.
-- **Real metrics** per task: detection P/R + `map_center` AP (with per-class,
+- **Real metrics** per task: detection P/R + class-aware `map_center` AP (with per-class,
   per-size, per-density breakdowns and Pearson), segmentation mIoU / per-class
   IoU / pixel accuracy, instance matched-IoU / recall@IoU, and classification
   accuracy.
@@ -39,8 +39,8 @@ The multi-object task localizes **matched** objects to **median ~1.5 px** with
 **~97% matched-class accuracy** at 0–3 shapes per image. Read those as what they
 are: *matched-subset* metrics that, by construction, ignore false positives and
 missed objects. The honest "is it actually solved" number is **`map_center`** —
-a confidence-integrated average precision over pixel thresholds — together with
-`cardinality_error`; both are markedly less flattering than the matched numbers,
+a class-aware, confidence-integrated average precision over pixel thresholds —
+together with `cardinality_error`; both are markedly less flattering than the matched numbers,
 and closing that gap (and sweeping to higher counts) is an ongoing experiment
 (results in `claude_project_notes/`).
 
@@ -50,7 +50,8 @@ The most recent learning is documented in
 ## Quick start
 
 ```bash
-pip install -r requirements.txt
+uv venv --python 3.14 && source .venv/bin/activate   # or: python3.14 -m venv .venv
+uv pip install -r requirements.txt                   # exact pins; torch ships with CUDA
 
 # Single-object, exact-pixel localization (5 min on a 3090):
 python -m scripts.run_training \
@@ -191,7 +192,9 @@ Reported per training run via `--task heatmap` and `multi_heatmap`:
   on the matched / per-image prediction.
 - **`recall@T px`** at thresholds {2, 4, 8, 16}: detection rate.
 - **`map_center`**: confidence-integrated average precision (area under the
-  precision–recall curve, averaged over pixel thresholds). Independent of the
+  precision–recall curve, averaged over pixel thresholds and classes). A shape
+  counts only if it is located **and** classified correctly; **`map_center_loc`**
+  is the same score ignoring class, so the gap between them is classification error. Independent of the
   confidence threshold, so it is comparable across model families (e.g. FC
   multi vs heatmap, whose raw confidence scores live on different scales).
 - **`by_size/{xs,sm,md,lg}/...`**: same metrics restricted to GT shapes
@@ -221,7 +224,7 @@ models/               SimpleCenterNet, CenterPredictor, *HeatmapNet, encoders
 utils/                losses, metrics, training_logger, perf
 scripts/              run_training, benchmark_models, sweep_buckets, gpu_monitor
 training/             original imperative training scripts (legacy; prefer scripts/run_training)
-tests/                pytest suite (~50 tests, ~2 s on CPU)
+tests/                pytest suite (runs on CPU in under a minute)
 claude_project_notes/ design notes and per-session status writeups
 ```
 

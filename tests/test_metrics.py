@@ -131,6 +131,32 @@ class TestMultiObjectGlobals:
         # The AP sees the higher-confidence false positives and drops well below 1.
         assert m.map_center < 0.5
 
+    def test_map_center_needs_the_right_class(self):
+        """Perfect positions with every class wrong is not a solved task: the
+        class-aware map_center must be 0 while the localization-only AP is 1."""
+        gt_centers = [torch.tensor([[0.50, 0.50], [0.30, 0.70]])]
+        gt_classes = [torch.tensor([0, 1])]
+
+        def run(pred_classes: list[int]):
+            preds = torch.zeros(1, 2, 6)
+            preds[0, :, :2] = gt_centers[0]
+            preds[0, :, 2] = 0.9
+            for i, c in enumerate(pred_classes):
+                preds[0, i, 3 + c] = 5.0
+            return evaluate_multi_object(
+                preds, gt_centers, image_size=(256, 256),
+                gt_classes_list=gt_classes, has_classes=True,
+            )
+
+        right, wrong, half = run([0, 1]), run([2, 2]), run([0, 2])
+        assert right.map_center == pytest.approx(1.0)
+        assert wrong.map_center == pytest.approx(0.0)
+        # Averaged over the classes that have GT: class 0 is perfect, class 1 missed.
+        assert half.map_center == pytest.approx(0.5)
+        for m in (right, wrong, half):
+            assert m.map_center_loc == pytest.approx(1.0)
+            assert m.to_dict()["multi/map_center_loc"] == pytest.approx(1.0)
+
     def test_empty_gt_with_false_positives(self):
         preds = torch.tensor([[
             [0.5, 0.5, 0.9, 1.0, 0.0, 0.0],

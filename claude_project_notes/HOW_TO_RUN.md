@@ -6,9 +6,8 @@ A practical guide. If you just want to reproduce the headline result, read
 ## Setup
 
 ```bash
-pip install -r requirements.txt
-# Optional but recommended for benchmarking:
-pip install tensorboard scipy
+uv venv --python 3.14 && source .venv/bin/activate
+uv pip install -r requirements.txt   # exact pins, tested together
 ```
 
 GPU is strongly recommended; CPU works for tests and tiny smoke runs.
@@ -16,7 +15,7 @@ GPU is strongly recommended; CPU works for tests and tiny smoke runs.
 ```bash
 # Sanity-check that everything is wired:
 pytest -q
-# 50+ tests, ~2 seconds.
+# Under a minute.
 ```
 
 ## Quick start: solve the single-object task
@@ -45,7 +44,7 @@ python -m scripts.run_training \
     --val-shape-counts '1,2,3,5,7,10' \
     --val-shape-sizes '10:30,30:60,60:120,120:180'
 
-python -m scripts.sweep_buckets runs/multi_heatmap_simple_bn_256_bs100_<TS>
+python -m scripts.sweep_buckets runs/multi_heatmap_256_bs100_<TS>
 ```
 
 The first command trains and writes `results.json`; the second
@@ -61,7 +60,7 @@ pretty-prints the bucket sweeps as a Markdown table.
     (train on one distribution, validate on another); val inherits train and
     overrides only what shifts, so there are no per-augmentation flags.
 
---task {single, multi, heatmap, multi_heatmap, segmentation, classification}
+--task {single, multi, heatmap, multi_heatmap, segmentation, instance_seg, classification}
     single         FC regression on one shape
     multi          FC + slot-based detection on N shapes (Hungarian-matched)
     heatmap        CenterNet heatmap on one shape (sub-pixel)
@@ -76,11 +75,18 @@ pretty-prints the bucket sweeps as a Markdown table.
 
 --encoder {simple, simple_bn, simple_gn, simple_gap, simple_bn_gap,
            simple_gn_gap, resnet18, resnet18_spatial, resnet34, resnet34_spatial}
-    Affects: single, multi (heatmap variants use a built-in encoder).
+    Affects: single, multi, classification. The heatmap and segmentation
+    models have a built-in encoder, so a non-default choice there is an error.
     Default simple_gn (GroupNorm) behaves the same in train/eval; simple_bn
     and resnet* carry BatchNorm and bias distribution-shift measurements.
     *_gap variants are for classification — they have NO position info.
     *_spatial variants strip the AvgPool from torchvision ResNet.
+
+--seed N
+    Seeds model init and the train data stream; data is still fresh every
+    epoch. 0 (default) = unseeded. Heatmap and segmentation runs repeat
+    exactly on the same GPU; the --encoder models can still vary slightly.
+    Compare models over several seeds, not one run each.
 
 --gpu-data
     Generate batches directly on the GPU. ~3x faster than the PIL
@@ -154,7 +160,9 @@ visible at a glance. Mental model for what each one tells you:
   recall@2 is "are the centers exact?"; recall@16 is "did we find
   every object roughly?".
 - **map_center** — confidence-integrated average precision (area under the
-  PR curve, averaged over pixel thresholds). Single number for ranking runs;
+  PR curve, averaged over pixel thresholds and classes): a shape counts only
+  if it is located and classified correctly. `map_center_loc` ignores class,
+  so the gap between the two is classification error. Single number for ranking runs;
   independent of the confidence threshold, so FC-multi and heatmap models are
   comparable on it.
 - **by_size/{xs,sm,md,lg}/...** — same metrics restricted to GT shapes
