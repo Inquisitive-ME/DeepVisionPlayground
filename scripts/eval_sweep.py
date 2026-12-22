@@ -41,6 +41,7 @@ from torchvision import transforms
 from data.annotations import BackgroundType, ShapeOutline, ShapeType
 from data.dataset_config import DatasetConfig, build_cpu_dataset
 from data.synthetic_shapes_dataset import ShapeDataset
+from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH
 from models.center_heatmap_net import CenterHeatmapNet
 from models.encoders import EncodeType
 from models.instance_seg_net import InstanceSegNet
@@ -105,6 +106,7 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
     img_size = (int(cfg["image_size"]), int(cfg["image_size"]))
     num_classes = len(ShapeType)
     encoder_type = EncodeType[cfg["encoder"]]
+    size = {"width": int(cfg.get("width", DEFAULT_WIDTH)), "depth": int(cfg.get("depth", DEFAULT_DEPTH))}
 
     if cfg["task"] == "single":
         model: torch.nn.Module = SimpleCenterNet(
@@ -114,16 +116,16 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
         )
     elif cfg["task"] == "heatmap":
         model = CenterHeatmapNet(
-            num_classes=num_classes, stride=int(cfg["heatmap_stride"]),
+            num_classes=num_classes, stride=int(cfg["heatmap_stride"]), **size,
         )
     elif cfg["task"] == "multi_heatmap":
         model = MultiHeatmapNet(
-            num_classes=num_classes, stride=int(cfg["heatmap_stride"]),
+            num_classes=num_classes, stride=int(cfg["heatmap_stride"]), **size,
         )
     elif cfg["task"] == "segmentation":
-        model = ShapeSegNet(num_classes=num_classes, stride=int(cfg.get("seg_stride", 1)))
+        model = ShapeSegNet(num_classes=num_classes, stride=int(cfg.get("seg_stride", 1)), **size)
     elif cfg["task"] == "instance_seg":
-        model = InstanceSegNet(num_classes=num_classes, stride=int(cfg.get("seg_stride", 1)))
+        model = InstanceSegNet(num_classes=num_classes, stride=int(cfg.get("seg_stride", 1)), **size)
     elif cfg["task"] == "classification":
         model = ShapeClassifier(num_classes=num_classes, encoder_type=encoder_type)
     else:  # multi

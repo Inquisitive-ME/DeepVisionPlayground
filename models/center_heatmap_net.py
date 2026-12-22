@@ -31,6 +31,8 @@ from dataclasses import dataclass
 import torch
 import torch.nn as nn
 
+from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, build_backbone
+
 
 @dataclass
 class HeatmapOutput:
@@ -44,16 +46,6 @@ class HeatmapOutput:
     stride: int
 
 
-def _gn(c: int) -> nn.GroupNorm:
-    """8-group GroupNorm — train/eval-safe replacement for BN on this task.
-
-    BN running stats drifted on fresh-data-every-epoch training and made
-    eval predictions diverge from train; GroupNorm is per-image so the
-    two phases behave identically.
-    """
-    return nn.GroupNorm(8, c)
-
-
 class CenterHeatmapNet(nn.Module):
     """Strided encoder + transposed-conv decoder + (heatmap, offset, class) heads.
 
@@ -61,44 +53,13 @@ class CenterHeatmapNet(nn.Module):
     stride=4 (default) → 64x64; stride=2 → 128x128; stride=1 → 256x256.
     """
 
-    def __init__(self, num_classes: int, stride: int = 4) -> None:
+    def __init__(self, num_classes: int, stride: int = 4,
+                 width: int = DEFAULT_WIDTH, depth: int = DEFAULT_DEPTH) -> None:
         super().__init__()
-        if stride not in (1, 2, 4, 8, 16):
-            raise ValueError(f"stride must be a power of two in 1..16, got {stride}")
-        self.encoder = nn.Sequential(
-            nn.Conv2d(3, 32, 3, stride=2, padding=1, bias=False),
-            _gn(32), nn.ReLU(inplace=True),                                   # 128
-            nn.Conv2d(32, 64, 3, stride=2, padding=1, bias=False),
-            _gn(64), nn.ReLU(inplace=True),                                   # 64
-            nn.Conv2d(64, 128, 3, stride=2, padding=1, bias=False),
-            _gn(128), nn.ReLU(inplace=True),                                  # 32
-            nn.Conv2d(128, 128, 3, stride=2, padding=1, bias=False),
-            _gn(128), nn.ReLU(inplace=True),                                  # 16
-        )
-        # The encoder produces a 16x16 feature map (stride 16). Each
-        # transposed conv halves the stride. To reach the requested
-        # output stride we add upsamples until the spatial size matches.
-        decoder_layers: list[nn.Module] = []
-        cur_channels = 128
-        # Channel schedule for upsampling stages, in order.
-        channel_schedule = [64, 32, 32, 32, 32]
-        cur_stride = 16
-        i = 0
-        while cur_stride > stride:
-            out_ch = channel_schedule[i]
-            decoder_layers.extend([
-                nn.ConvTranspose2d(cur_channels, out_ch, 4, stride=2, padding=1, bias=False),
-                _gn(out_ch),
-                nn.ReLU(inplace=True),
-            ])
-            cur_channels = out_ch
-            cur_stride //= 2
-            i += 1
-        self.decoder = nn.Sequential(*decoder_layers) if decoder_layers else nn.Identity()
-        head_in = cur_channels
-        self.heatmap_head = nn.Conv2d(head_in, 1, 1)
-        self.offset_head = nn.Conv2d(head_in, 2, 1)
-        self.class_head = nn.Conv2d(head_in, num_classes, 1)
+        self.encoder, self.decoder, channels = build_backbone(stride, width, depth)
+        self.heatmap_head = nn.Conv2d(channels, 1, 1)
+        self.offset_head = nn.Conv2d(channels, 2, 1)
+        self.class_head = nn.Conv2d(channels, num_classes, 1)
         # Bias the heatmap toward "no object" at init so the focal loss
         # doesn't explode the first few steps.
         if self.heatmap_head.bias is not None:

@@ -1,6 +1,6 @@
 """Tests for the training driver's run-level guarantees: a seeded run is
-repeatable, a seeded train set is still fresh every epoch, and an --encoder
-that a model would ignore is rejected."""
+repeatable, a seeded train set is still fresh every epoch, and model knobs that
+the task would ignore are rejected."""
 from __future__ import annotations
 
 import json
@@ -14,7 +14,7 @@ from torchvision import transforms
 from data.dataset_config import DatasetConfig, build_cpu_dataset
 from data.synthetic_shapes_dataset import ShapeDataset, seed_worker
 from scripts import run_training
-from scripts.run_training import RunConfig, check_encoder_is_used
+from scripts.run_training import RunConfig, check_model_knobs_are_used
 
 ONE_SHAPE = DatasetConfig(num_shapes_range=(1, 1), shape_size_range=(8, 14))
 
@@ -80,10 +80,18 @@ def test_same_seed_gives_the_same_run(tmp_path, monkeypatch):
 @pytest.mark.parametrize("task", ["heatmap", "multi_heatmap", "segmentation", "instance_seg"])
 def test_encoder_rejected_when_the_model_ignores_it(task):
     with pytest.raises(ValueError, match="encoder"):
-        check_encoder_is_used(RunConfig(task=task, encoder="resnet18_spatial"))
-    check_encoder_is_used(RunConfig(task=task))  # the default is fine
+        check_model_knobs_are_used(RunConfig(task=task, encoder="resnet18_spatial"))
+    check_model_knobs_are_used(RunConfig(task=task))  # the default is fine
 
 
 @pytest.mark.parametrize("task", ["single", "multi", "classification"])
 def test_encoder_accepted_when_the_model_uses_it(task):
-    check_encoder_is_used(RunConfig(task=task, encoder="resnet18"))
+    check_model_knobs_are_used(RunConfig(task=task, encoder="resnet18"))
+    with pytest.raises(ValueError, match="width/depth"):
+        check_model_knobs_are_used(RunConfig(task=task, width=16))
+
+
+def test_image_size_must_fit_the_depth():
+    check_model_knobs_are_used(RunConfig(task="heatmap", image_size=128, depth=6))
+    with pytest.raises(ValueError, match="multiple"):
+        check_model_knobs_are_used(RunConfig(task="heatmap", image_size=96, depth=6))
