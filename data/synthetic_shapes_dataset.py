@@ -161,7 +161,8 @@ class ShapeDataset(Dataset[tuple[Any, list[Annotation]]]):
                  with_masks: bool = False,
                  with_instances: bool = False,
                  blur: float = 0.0,
-                 color_threshold: float = 50.0,):
+                 color_threshold: float = 50.0,
+                 reseed_each_epoch: bool = True,):
         validate_shape_size_range(image_size, shape_size_range)
         need_label = with_masks or with_instances
         if need_label and fixed_dataset:
@@ -190,6 +191,10 @@ class ShapeDataset(Dataset[tuple[Any, list[Annotation]]]):
         # Per-instance RNGs so a fixed seed gives a reproducible dataset even
         # when other code (or other workers) touch the global random state.
         self._seed = seed
+        # True (val): a seeded dataset maps idx -> the same image every epoch.
+        # False (train): the RNG keeps advancing, so every epoch is fresh data and
+        # the seed only makes that sequence repeatable. Same flag as GpuShapeLoader.
+        self.reseed_each_epoch = reseed_each_epoch
         self._rng = random.Random(seed)
         self._np_rng = np.random.default_rng(seed)
 
@@ -239,13 +244,13 @@ class ShapeDataset(Dataset[tuple[Any, list[Annotation]]]):
         if self.fixed_dataset:
             img, ann = self.data[idx]
         else:
-            # When `seed` is set, re-derive the RNGs from `seed + idx` so the
+            # When `seed` is set (and reseed_each_epoch), re-derive the RNGs from `seed + idx` so the
             # mapping idx -> image is deterministic across epochs and across
             # processes. Without this, `_rng` advances on every call, so the
             # same idx returns different images on the second epoch and the
             # val set silently drifts (this was the cause of the noisy val
             # numbers we saw — see claude_project_notes/2026-05-01_*.md).
-            if self._seed is not None:
+            if self._seed is not None and self.reseed_each_epoch:
                 per_idx_seed = (self._seed + int(idx)) & 0xFFFFFFFF
                 self._rng = random.Random(per_idx_seed)
                 self._np_rng = np.random.default_rng(per_idx_seed)

@@ -82,7 +82,8 @@ class MultiObjectMetrics:
     mean_conf_unmatched: float = 0.0
     precision_at: dict[int, float] = field(default_factory=dict)
     recall_at: dict[int, float] = field(default_factory=dict)
-    map_center: float = 0.0  # confidence-integrated center-AP ... see below
+    map_center: float = 0.0  # confidence-integrated center-AP, class-aware ... see below
+    map_center_loc: float = 0.0  # same AP ignoring class: "was it found?" only
     confidence_threshold: float = 0.5  # cutoff used for the at-threshold P/R
     pearson_cx: float = 0.0  # over class-agnostic Hungarian matched pairs
     pearson_cy: float = 0.0
@@ -122,6 +123,7 @@ class MultiObjectMetrics:
             "multi/mean_conf_matched": self.mean_conf_matched,
             "multi/mean_conf_unmatched": self.mean_conf_unmatched,
             "multi/map_center": self.map_center,
+            "multi/map_center_loc": self.map_center_loc,
             "multi/confidence_threshold": self.confidence_threshold,
             "multi/pearson_cx": self.pearson_cx,
             "multi/pearson_cy": self.pearson_cy,
@@ -319,6 +321,31 @@ def _center_average_precision(
     return float(np.mean(aps)) if aps else 0.0
 
 
+def _mean_center_ap_over_classes(
+    ap_images: list[tuple[np.ndarray, np.ndarray, np.ndarray]],
+    ap_classes: list[tuple[np.ndarray, np.ndarray]],
+    classes: list[int],
+    pixel_thresholds: tuple[int, ...],
+) -> float:
+    """``_center_average_precision`` per class, averaged over the classes that
+    have GT. A prediction only counts for the class it names, so a detection
+    with the wrong class is a false positive there and leaves its GT missed.
+
+    ``ap_classes`` holds ``(pred_classes, gt_classes)`` aligned with ``ap_images``.
+    """
+    aps: list[float] = []
+    for c in classes:
+        n_gt = sum(int((gt == c).sum()) for _, gt in ap_classes)
+        if n_gt == 0:
+            continue
+        of_class = [
+            (confs[pred_c == c], pred_px[pred_c == c], gt_px[gt_c == c])
+            for (confs, pred_px, gt_px), (pred_c, gt_c) in zip(ap_images, ap_classes)
+        ]
+        aps.append(_center_average_precision(of_class, n_gt, pixel_thresholds))
+    return float(np.mean(aps)) if aps else 0.0
+
+
 def evaluate_multi_object(
     preds: torch.Tensor,
     gt_centers_list: list[torch.Tensor],
@@ -376,6 +403,7 @@ def evaluate_multi_object(
     # Per-image (confidences, pred_centers_px, gt_centers_px) over ALL slots,
     # used to compute the confidence-integrated AP (map_center) after the loop.
     ap_images: list[tuple[np.ndarray, np.ndarray, np.ndarray]] = []
+    ap_classes: list[tuple[np.ndarray, np.ndarray]] = []  # (pred, GT) classes, when known
     # Global per-threshold counters.
     tp_at = {t: 0 for t in pixel_thresholds}
     fp_at = {t: 0 for t in pixel_thresholds}
@@ -405,11 +433,11 @@ def evaluate_multi_object(
         pred_centers_px = _normalized_centers_to_pixels(preds[b, :, :2], image_size)
         kept_pred_centers = pred_centers_px[keep]
         kept_pred_confs = confs[keep]
+        pred_classes: np.ndarray | None = None
         kept_pred_classes: np.ndarray | None = None
         if has_classes and preds.shape[-1] > 3:
-            kept_pred_classes = (
-                preds[b, :, 3:].argmax(dim=-1).detach().cpu().numpy()[keep]
-            )
+            pred_classes = preds[b, :, 3:].argmax(dim=-1).detach().cpu().numpy()
+            kept_pred_classes = pred_classes[keep]
 
         gt_centers = gt_centers_list[b]
         gt_centers_px = _normalized_centers_to_pixels(gt_centers, image_size)
@@ -444,6 +472,8 @@ def evaluate_multi_object(
         gt_classes_arr: np.ndarray | None = None
         if has_classes and gt_classes_list is not None:
             gt_classes_arr = gt_classes_list[b].detach().cpu().numpy()
+            if pred_classes is not None:
+                ap_classes.append((pred_classes, gt_classes_arr))
             for c in classes:
                 pc_n_gt[c] += int((gt_classes_arr == c).sum())
             if kept_pred_classes is not None:
@@ -572,7 +602,15 @@ def evaluate_multi_object(
     # models whose confidence scores live on different scales (focal heatmap
     # peaks vs BCE slot confidences) are directly comparable. (Still center-
     # distance based, not IoU — not COCO mAP.)
-    map_center = _center_average_precision(ap_images, n_gt_total, pixel_thresholds)
+    # With classes, map_center is computed per class and averaged, so it is only
+    # 1.0 when every object is both located AND classified correctly;
+    # map_center_loc ignores class and isolates localization. Without classes the
+    # two are the same number.
+    map_center_loc = _center_average_precision(ap_images, n_gt_total, pixel_thresholds)
+    map_center = (
+        _mean_center_ap_over_classes(ap_images, ap_classes, classes, pixel_thresholds)
+        if ap_classes else map_center_loc
+    )
 
     per_class_precision_at: dict[int, dict[int, float]] = {}
     per_class_recall_at: dict[int, dict[int, float]] = {}
@@ -640,6 +678,7 @@ def evaluate_multi_object(
         precision_at=precision_at,
         recall_at=recall_at,
         map_center=map_center,
+        map_center_loc=map_center_loc,
         confidence_threshold=confidence_threshold,
         pearson_cx=pearson_cx,
         pearson_cy=pearson_cy,
