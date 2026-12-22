@@ -144,18 +144,22 @@ class MultiHeatmapNet(nn.Module):
         if radius > 0 and max_objects > 1:
             # top_scores is already sorted descending per image, so iterating
             # k in order is highest-score-first — standard greedy NMS.
+            # Find near pairs in one batched op and loop on the CPU: reading GPU
+            # values one by one costs a sync each, which dominated eval time.
+            gaps = centers_px[:, :, None] - centers_px[:, None, :]
+            near = (torch.linalg.norm(gaps, dim=-1) <= radius).tolist()
+            found = (top_scores > 0).tolist()
+            unique = torch.ones(B, max_objects, dtype=torch.bool)
             for b in range(B):
                 kept: list[int] = []
                 for k in range(max_objects):
-                    if top_scores[b, k] <= 0:
+                    if not found[b][k]:
                         continue
-                    c = centers_px[b, k]
-                    if any(
-                        torch.linalg.norm(c - centers_px[b, j]) <= radius for j in kept
-                    ):
-                        top_scores[b, k] = 0.0  # duplicate -> filtered downstream
+                    if any(near[b][k][j] for j in kept):
+                        unique[b, k] = False  # duplicate -> filtered downstream
                     else:
                         kept.append(k)
+            top_scores = top_scores * unique.to(device)
 
         return MultiHeatmapDecode(
             centers_px=centers_px,
