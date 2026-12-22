@@ -166,3 +166,41 @@ def test_rotated_shapes_stay_in_bounds():
             for a in ann_list:
                 x0, y0, x1, y1 = a["bbox"]
                 assert x0 >= 0 and y0 >= 0 and x1 <= w and y1 <= h
+
+
+def _epochs(n: int, **kw) -> list[list[bytes]]:
+    """The images of ``n`` epochs, as bytes so they can be compared as sets."""
+    loader = GpuShapeLoader(
+        batch_size=4, num_images=12, image_size=(32, 32), num_shapes_range=(1, 1),
+        shape_size_range=(8, 14), device=DEVICE, seed=5, **kw,
+    )
+    return [[img.cpu().numpy().tobytes() for images, _ in loader for img in images] for _ in range(n)]
+
+
+def test_fixed_set_repeats_the_same_images_in_a_new_order():
+    first, second = _epochs(2, fixed_set_size=12)
+    assert len(set(first)) == 12
+    assert set(first) == set(second)
+    assert first != second
+    assert [first, second] == _epochs(2, fixed_set_size=12)
+
+
+def test_a_small_fixed_set_fills_a_whole_epoch_evenly():
+    (epoch,) = _epochs(1, fixed_set_size=6)
+    assert len(set(epoch)) == 6
+    assert all(epoch.count(img) == 2 for img in set(epoch))
+
+
+def test_a_smaller_fixed_set_is_part_of_a_larger_one():
+    """So that comparing set sizes changes only how many images there are."""
+    assert set(_epochs(1, fixed_set_size=6)[0]) < set(_epochs(1, fixed_set_size=12)[0])
+
+
+def test_unlimited_data_never_repeats():
+    first, second = _epochs(2)
+    assert len(set(first + second)) == 24
+
+
+def test_fixed_set_requires_a_seed():
+    with pytest.raises(ValueError, match="seed"):
+        GpuShapeLoader(batch_size=2, num_images=2, device=DEVICE, fixed_set_size=4)

@@ -45,7 +45,8 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass
-from typing import Iterable
+from itertools import islice
+from typing import Iterable, Iterator, Sequence
 
 import numpy as np
 import torch
@@ -156,13 +157,15 @@ def plan_batch(
     rng: random.Random,
     max_overlap: float = 0.6,
     color_threshold: float = 50.0,
+    image_seeds: Sequence[str] | None = None,
 ) -> _ShapeBatchPlan:
     """Sample annotations on CPU and pack into fixed-size tensors.
 
     Tensors live on CPU here; ``GpuShapeLoader`` moves them to GPU before
     rasterization. ``max_overlap`` rejects placements whose intersection-over-
     min-area exceeds the threshold (matching the CPU dataset), so the GPU path
-    produces the same shape-density distribution.
+    produces the same shape-density distribution. With ``image_seeds``, image ``b``
+    depends only on ``image_seeds[b]``, so it can be drawn again later.
     """
     n_max = max(num_shapes_range[1], 1)
     w, h = image_size
@@ -182,6 +185,8 @@ def plan_batch(
     annotations: list[list[dict]] = []
 
     for b in range(batch_size):
+        if image_seeds is not None:
+            rng = random.Random(image_seeds[b])
         bg = (rng.randint(0, 255), rng.randint(0, 255), rng.randint(0, 255))
         bg_colors[b] = bg
 
@@ -419,6 +424,7 @@ class GpuShapeLoader(Iterable):
         reseed_each_epoch: bool = False,
         with_masks: bool = False,
         with_instances: bool = False,
+        fixed_set_size: int = 0,
     ):
         if num_shapes_range[0] < 0 or num_shapes_range[1] < num_shapes_range[0]:
             raise ValueError(f"bad num_shapes_range={num_shapes_range}")
@@ -426,6 +432,8 @@ class GpuShapeLoader(Iterable):
             # A fixed val set needs a fixed seed; without one the reseed would
             # silently degrade to a different val set every epoch.
             raise ValueError("reseed_each_epoch=True requires a seed")
+        if fixed_set_size and seed is None:
+            raise ValueError("fixed_set_size needs a seed, so that the same set can be drawn again")
         validate_shape_size_range(image_size, shape_size_range)
         self.batch_size = batch_size
         self.num_images = num_images
@@ -445,6 +453,10 @@ class GpuShapeLoader(Iterable):
         self._seed = seed
         self.reseed_each_epoch = reseed_each_epoch
         self._rng = random.Random(seed)
+        # 0 = every image is new. N = draw from the same N images throughout, in a new
+        # order on every pass; images are redrawn from their own seed, not stored.
+        self.fixed_set_size = fixed_set_size
+        self._fixed_order = self._shuffled_forever()
 
     def __len__(self) -> int:
         # Round up so num_images < batch_size still yields one full batch.
@@ -453,6 +465,11 @@ class GpuShapeLoader(Iterable):
         # the train script reports throughput off the actual counts.
         return max(1, math.ceil(self.num_images / self.batch_size))
 
+    def _shuffled_forever(self) -> Iterator[str]:
+        while True:
+            for i in self._rng.sample(range(self.fixed_set_size), self.fixed_set_size):
+                yield f"fixed-{self._seed}-{i}"
+
     def __iter__(self):
         # A fixed-seed val loader re-derives the same images every epoch so
         # the validation metric is computed on a stable dataset (otherwise the
@@ -460,6 +477,7 @@ class GpuShapeLoader(Iterable):
         # ShapeDataset). Train loaders keep advancing the RNG for fresh data.
         if self.reseed_each_epoch:
             self._rng = random.Random(self._seed)
+            self._fixed_order = self._shuffled_forever()
         for _ in range(len(self)):
             plan = plan_batch(
                 batch_size=self.batch_size,
@@ -471,6 +489,7 @@ class GpuShapeLoader(Iterable):
                 rng=self._rng,
                 max_overlap=self.max_overlap,
                 color_threshold=self.color_threshold,
+                image_seeds=list(islice(self._fixed_order, self.batch_size)) if self.fixed_set_size else None,
             )
             images, masks = render_batch(
                 plan, self.image_size, self.device,

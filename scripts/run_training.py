@@ -73,6 +73,7 @@ class RunConfig:
     lr: float = 1e-4
     num_train_images: int = 1000
     num_val_images: int = 200
+    train_set_size: int = 0  # 0 = every training image is new; N = reuse the same N images
     max_objects: int = 5
     hidden_dims: tuple[int, ...] = ()
     seed: int = 0
@@ -141,6 +142,14 @@ def parse_args() -> RunConfig:
     p.add_argument("--lr", type=float, default=1e-4)  # working default for the simple+raw-output config
     p.add_argument("--num-train-images", type=int, default=1000)
     p.add_argument("--num-val-images", type=int, default=200)
+    p.add_argument(
+        "--train-set-size", type=int, default=0,
+        help=(
+            "0 (default): every training image is newly generated. N: train on the same N images "
+            "throughout. An epoch is still --num-train-images images, so runs with different "
+            "set sizes get the same amount of training. Needs --gpu-data and --seed."
+        ),
+    )
     p.add_argument("--max-objects", type=int, default=5,
                    help="Multi-object predictor's slot count")
     p.add_argument("--hidden-dims", type=str, default="",
@@ -272,6 +281,7 @@ def parse_args() -> RunConfig:
         lr=args.lr,
         num_train_images=args.num_train_images,
         num_val_images=args.num_val_images,
+        train_set_size=args.train_set_size,
         max_objects=args.max_objects,
         hidden_dims=hd,
         seed=args.seed,
@@ -740,6 +750,8 @@ def main() -> None:
     need_masks = cfg.task == "segmentation"
     need_instances = cfg.task == "instance_seg"
 
+    if cfg.train_set_size and not (cfg.gpu_data and train_seed is not None):
+        raise ValueError("train_set_size needs gpu_data and a non-zero seed")
     if cfg.gpu_data:
         if device.type != "cuda":
             raise RuntimeError("gpu_data requires CUDA")
@@ -748,6 +760,7 @@ def main() -> None:
             image_size=img_size, seed=train_seed, device=device,
             reseed_each_epoch=False,  # train draws fresh data every epoch
             with_masks=need_masks, with_instances=need_instances,
+            fixed_set_size=cfg.train_set_size,
         )
         # Val must be a FIXED dataset across epochs (reseed_each_epoch=True), or
         # the val metric is computed on different data every epoch.

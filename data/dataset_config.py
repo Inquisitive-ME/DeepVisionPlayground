@@ -156,6 +156,7 @@ def build_gpu_loader(
     reseed_each_epoch: bool = False,
     with_masks: bool = False,
     with_instances: bool = False,
+    fixed_set_size: int = 0,
 ) -> Any:
     """Build a GPU ``GpuShapeLoader`` from a DatasetConfig.
 
@@ -197,4 +198,5 @@ def build_gpu_loader(
         reseed_each_epoch=reseed_each_epoch,
         with_masks=with_masks,
         with_instances=with_instances,
+        fixed_set_size=fixed_set_size,
     )
