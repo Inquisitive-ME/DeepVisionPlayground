@@ -2,13 +2,10 @@
 found in the changed picture are carried back to the right place."""
 from __future__ import annotations
 
-import random
-
 import pytest
 import torch
 
 from data.dataset_config import DatasetConfig, build_gpu_loader
-from data.new_shapes import NEW_SHAPES, draw_new_shapes
 from data.prepare import PREPARE, SHAPE, background, clean, familiar_pose, object_mask, rule
 
 
@@ -64,11 +61,3 @@ def test_rule_finds_and_names_plain_shapes():
     centers, names = rule(images)
     assert (centers - truth).norm(dim=1).max() < 1.0
     assert (names == shape).float().mean() > 0.95
-
-
-@pytest.mark.parametrize("name", NEW_SHAPES)
-def test_new_shapes_stay_in_the_picture(name):
-    images, centers = draw_new_shapes([name] * 8, random.Random(0), 128, torch.device("cpu"), sizes=(30, 60))
-    mask = object_mask(images)
-    assert not (mask[:, 0].any() or mask[:, -1].any() or mask[:, :, 0].any() or mask[:, :, -1].any())
-    assert (rule(images)[0] - centers).norm(dim=1).max() < (3.0 if name in ("ring", "cup") else 0.1)

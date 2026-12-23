@@ -35,7 +35,6 @@ from torchvision import transforms
 from data.annotations import ShapeOutline, ShapeType
 from data.dataset_config import DatasetConfig, build_cpu_dataset, build_gpu_loader
 from data.gpu_shapes import plan_batch, render_batch
-from data.new_shapes import NEW_SHAPES, draw_new_shapes
 from data.prepare import PREPARE, rule
 from data.synthetic_shapes_dataset import ShapeDataset
 from scripts.eval_by_size import SIZES, TEST_SEED, predict
@@ -78,19 +77,18 @@ def summarize(errors: torch.Tensor, shape: torch.Tensor, named: torch.Tensor,
 
 
 class Rule(torch.nn.Module):
-    """``rule`` from data/prepare.py, dressed up as a network, to be scored like one."""
+    """``rule`` from data/prepare.py, dressed up as a coordinate network, to be scored like one."""
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return x
-
-    def decode(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        return rule(x)
+        centers, names = rule(x)
+        size = torch.tensor([x.shape[-1], x.shape[-2]], device=x.device)
+        return torch.cat([centers / size, torch.nn.functional.one_hot(names, len(ShapeType))], dim=1)
 
 
 def load(run_dir: Path) -> tuple[Any, dict[str, Any]]:
     """(model, training config); the name "rule" stands for the rule without a network."""
     if run_dir.name == "rule":
-        return Rule(), {"task": "rule"}
+        return Rule(), {"task": "single"}
     model, cfg, _, _ = _load_run(run_dir)
     return model, cfg
 
@@ -180,30 +178,6 @@ def sweep(kind: str, run_dirs: list[Path], num_images: int, test_seed: int) -> d
     return {k: torch.cat([b[k].cpu() for b in batches]).numpy() for k in batches[0]}
 
 
-@torch.no_grad()
-def score_new_shapes(run_dirs: list[Path], num_images: int, test_seed: int) -> list[dict[str, Any]]:
-    """How far each run is from the center of mass of shapes it never saw, and what it calls them."""
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    runs = [load(d) for d in run_dirs]
-    results: list[dict[str, Any]] = [{"run": d.name, "test_seed": test_seed, "tests": {}} for d in run_dirs]
-    for name in NEW_SHAPES:
-        rng = random.Random(f"{test_seed}-{name}")
-        answers: list[list[tuple[torch.Tensor, torch.Tensor]]] = [[] for _ in runs]
-        for _ in range(math.ceil(num_images / 100)):
-            images, truth = draw_new_shapes([name] * 100, rng, IMAGE_SIZE[0], device)
-            for i, (model, cfg) in enumerate(runs):
-                centers, classes = predict(model, cfg["task"], images)
-                answers[i].append(((centers - truth).norm(dim=1), classes))
-        for result, parts in zip(results, answers):
-            errors, named = (torch.cat(p) for p in zip(*parts))
-            result["tests"][name] = {
-                "median_px": round(errors.median().item(), 3), "p90_px": round(errors.quantile(0.9).item(), 3),
-                "found": round((errors <= FOUND_PX).float().mean().item(), 4),
-                "named_as": torch.bincount(named, minlength=len(ShapeType)).tolist(),
-            }
-    return results
-
-
 def example_images(dc: DatasetConfig, count: int, seed: int) -> tuple[torch.Tensor, list[list[dict]]]:
     """Always drawn on the CPU, so that a figure can draw the same images again."""
     return next(iter(build_gpu_loader(dc, batch_size=count, num_images=count, image_size=IMAGE_SIZE,
@@ -230,7 +204,6 @@ def main() -> None:
     p.add_argument("--score", type=Path, nargs="+", metavar="RUN_DIR")
     p.add_argument("--out", type=Path)
     p.add_argument("--sweep", choices=SWEEPS, help="With --score: save every answer on this kind of image")
-    p.add_argument("--new-shapes", action="store_true", help="With --score: test on shapes nothing was trained on")
     p.add_argument("--prepare", choices=PREPARE, nargs="+", default=["nothing"],
                    help="With --score: change the pictures like this before the network sees them")
     p.add_argument("--examples", type=int, metavar="N", help="With --score: save answers to N images of each kind")
@@ -251,9 +224,8 @@ def main() -> None:
         elif args.examples:
             args.out.write_text(json.dumps(examples(study, args.score[0], args.examples, args.test_seed)) + "\n")
         else:
-            results = score_new_shapes(args.score, args.num_images, args.test_seed) if args.new_shapes else [
-                r for prepare in args.prepare
-                for r in score(study, args.score, args.num_images, args.test_seed, args.pil, prepare)]
+            results = [r for prepare in args.prepare
+                       for r in score(study, args.score, args.num_images, args.test_seed, args.pil, prepare)]
             args.out.write_text("[\n" + ",\n".join(json.dumps(r) for r in results) + "\n]\n")
 
 

@@ -8,7 +8,7 @@ import torch
 import yaml
 
 from scripts import image_variations
-from scripts.image_variations import summarize, sweep, write_configs
+from scripts.image_variations import Rule, score, summarize, sweep, write_configs
 from scripts.run_training import check_augment, check_single_shape_tasks, load_run_config
 
 STUDY = Path(__file__).parent.parent / "configs" / "image_variations.yaml"
@@ -65,3 +65,14 @@ def test_sweep_keeps_every_answer(monkeypatch):
     hollow = out["stroke_px"] > 0
     assert (out["tint"] == 0).all()
     assert out["share_filled"][hollow].mean() < 0.8 and (out["share_filled"][~hollow] == 1).all()
+
+
+@pytest.mark.parametrize("prepare", ["nothing", "clean and pose"])
+def test_the_rule_is_scored_like_a_network(monkeypatch, prepare):
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    study = {"test_on": {"plain": {}, "thin outline": {"shape_outline": "thin"}}}
+    (result,) = score(study, [Path("runs/rule")], num_images=100, test_seed=0, prepare=prepare)
+    assert (result["run"], result["prepare"]) == ("rule", prepare)
+    for test in result["tests"].values():
+        assert test["found"] > 0.98 and test["accuracy"] > 0.95
+    assert len(result["tests"]["plain"]["by_size"]) == 4
