@@ -23,7 +23,7 @@ from scripts.eval_sweep import _load_run
 OUT = Path("docs/reports/data/07_activations.npz")
 SEED, PER_SIZE = 20261228, 500  # the report's test images, and how many per size group are searched for examples
 SHOWN = (ShapeType.TRIANGLE, ShapeType.CIRCLE, ShapeType.RECTANGLE, ShapeType.CIRCLE)  # one example per size group
-FOLLOWED = 1  # which of them is followed through both branches
+FOLLOWED = 3  # which of them is followed through both branches
 # drawn over the images: the model's point, the true center, and each branch's color
 MARKERS = np.array([(255, 216, 77), (255, 255, 255), (244, 114, 48), (0, 184, 148)])
 STATES = ("both", "shallow silenced", "deep silenced")
@@ -81,6 +81,7 @@ def main() -> None:
         }.items():
             kept.setdefault(key, []).append(value)
     data: dict[str, Any] = {k: np.stack(v) for k, v in kept.items()}  # one row per example, then one per state
+    data["followed"] = np.array(FOLLOWED)
     data["average"] = np.concatenate([a.numpy() for a in average])
     data["shape_names"] = np.array([s.name.lower() for s in ShapeType])
     data["parameters"] = np.array([sum(p.numel() for p in part.parameters()) for part in (shallow, deep, model)])

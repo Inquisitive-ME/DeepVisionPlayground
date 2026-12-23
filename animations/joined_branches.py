@@ -41,7 +41,7 @@ SCORES = json.loads((DATA / "07_joined_models.json").read_text())
 SHALLOW, DEEP, ANSWER = "#f47230", "#00b894", "#ffd84d"  # each branch, and what the joined model says
 SIZES = ("20-40", "40-64", "64-96", "96-128")
 NAMES = [str(n) for n in D["shape_names"]]
-FOLLOWED = 3  # the example that is followed through both branches
+FOLLOWED = int(D["followed"])  # the example that is followed through both branches
 IMAGE = D["pictures"][FOLLOWED]
 TURN, TILT = 36.0, 6.0
 CELL = tuple(int(v) for v in D["centers"][FOLLOWED] / 4 + 0.5)  # (column, row) of the output cell at its center
@@ -109,7 +109,7 @@ class TwoNetworks(Explainer):
         both = [nets[n][0].front for n in BRANCHES]
         self.play(*self.fade(1, both), run_time=0.5)
         self.say("Where is this shape, and what is it?")
-        self.hold(2.6)
+        self.hold(2.9)
 
         self.say("One image goes into two small networks at once.")
         end = nets["deep"][-1].x.get_value()
@@ -162,16 +162,17 @@ class Join(Explainer):
         for i, panel in enumerate(maps):  # start as the two maps the last scene ended on
             net, k = ("shallow", i) if i < 8 else ("deep", i - 8)
             front = D[f"{net}_layer{len(BRANCHES[net][0]) - 1}"][-1].astype(float)
-            ends_on = abs(last[8 * (i // 8):8 * (i // 8) + 8] - front).mean(axis=(1, 2)).argmin()
-            panel.set_z_index(3 if k == ends_on else 2)
+            unlike = abs(last[8 * (i // 8):8 * (i // 8) + 8] - front).mean(axis=(1, 2))
+            assert unlike.min() < 0.01, "the last scene's maps are of another image"
+            panel.set_z_index(3 if k == unlike.argmin() else 2)
             panel.pose.to(plain=(-3.4 if i < 8 else 3.4, 0.4, 5.4))
             panel.redraw()
         self.add(*maps)
         self.say("Their outputs are stacked: 8 maps and 8 maps.", parts={"8 maps and": SHALLOW, "8 maps.": DEEP})
         rows = [t.move_to([0, y, 0]) for t, y in zip(titles(), (2.95, -0.25))]
         self.play(*(p.pose.animate.to(plain=((i % 8 - 3.5) * 1.7, 1.9 if i < 8 else -1.3, SMALL))
-                    for i, p in enumerate(maps)), *map(FadeIn, rows), run_time=1.2)
-        self.hold(1.8)
+                    for i, p in enumerate(maps)), *map(FadeIn, rows), run_time=0.8)
+        self.hold(2.2)
 
         output = D["answer_map"][FOLLOWED, 0].astype(float)
         peak = np.unravel_index(output.argmax(), output.shape)
@@ -196,15 +197,15 @@ class Join(Explainer):
         slots = [(x, middles[i // 8] + (3.5 - i % 8) * tall / 8) for i in range(16)]
         boxes = [box(p) for p in maps]
         self.say("At every position, one tiny layer mixes all 16 numbers.")
-        node, half = np.array([1.35, 0.4, 0]), np.array([0.95, 0.6, 0])
+        node, half = np.array([1.35, 0.4, 0]), np.array([1.0, 0.6, 0])
         fan = Drawn(lambda m: m.set_loop(np.array([[x + wide / 2, middles[0] + tall / 2, 0], node + half * [-1, 1, 0],
                                                    node - half, [x + wide / 2, middles[1] - tall / 2, 0]])),
                     INK, 0, fill=0.13, z=1)
         block = Drawn(lambda m: m.set_loop(node + half * np.array([[-1, 1, 0], [1, 1, 0], [1, -1, 0], [-1, -1, 0]])),
                       INK, 2.5, fill=0.16, z=2)
         words = [text("mix", 36).move_to(node + [0, 0.17, 0]).set_z_index(3),
-                 text("390 parameters", 19, MUTED).move_to(node + [0, -0.27, 0]).set_z_index(3)]
-        ends = np.array([[2.8, 2.0, 0], [2.8, -0.75, 0], [2.8, -1.95, 0]])
+                 text("390 parameters", 18, MUTED).move_to(node + [0, -0.27, 0]).set_z_index(3)]
+        ends = np.array([[2.72, 2.0, 0], [2.72, -0.75, 0], [2.72, -1.95, 0]])
         wires = Drawn(lambda m: m.set_segments(np.repeat([node + half * [1, 0, 0]], 3, axis=0), ends), INK, 2, z=1)
 
         out = heat(output, ANSWER)
@@ -214,7 +215,7 @@ class Join(Explainer):
         kinds = [put(text(s, 26, MUTED), 3.3, y) for s, y in (("map", 1.92), ("offset", -0.85), ("name", -2.08))]
         self.add(*boxes, fan, block, wires, answer, rim, spot)
         self.play(*(p.pose.animate.to(plain=(*spot, SMALL)) for p, spot in zip(maps, SPOTS)),
-                  *(old.animate.move_to(new) for old, new in zip(rows, titles())), run_time=0.9)
+                  *(old.animate.move_to(new) for old, new in zip(rows, titles())), run_time=0.6)
         self.play(*self.fade(1, boxes, fan, block, wires, answer, rim), *map(FadeIn, [*words, kinds[0]]), run_time=0.5)
         starts = [p.spot(peak[1] + 0.5, peak[0] + 0.5).tolist()[:2] for p in maps]
         flying = [Picture(np.concatenate(numbers())[i:i + 1], start, (0.12, 0.12), shown=1, z=7)

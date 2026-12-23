@@ -35,7 +35,8 @@ animations/.venv/bin/python -m animations.render coordinates_vs_map \
 animations/.venv/bin/python -m animations.render how_far_a_model_sees \
     --gif docs/reports/images/02_how_far_a_model_sees.gif --gif-parts Trace Sees OneMoreLayer SeesFurther
 animations/.venv/bin/python -m animations.render joined_branches \
-    --gif docs/reports/images/07_joining_small_models.gif --gif-clean
+    --gif docs/reports/images/07_joining_small_models.gif --gif-clean \
+    --gif-parts TwoNetworks Join Expected Silenced WhatBreaks Split
 ```
 
 The text is set in Fira Sans; without it Manim falls back to another font.
