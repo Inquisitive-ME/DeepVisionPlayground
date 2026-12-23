@@ -13,7 +13,7 @@ patch of a different color".
 Changing the pictures at random during training (augmentation) works nearly as well whenever the change can be
 made from the picture alone. And knowing something about the problem can work best of all: a few lines of
 code that clean up the picture first fixed almost every failure here *without any training*. Until the
-pictures broke the rule that code relied on.
+pictures broke a rule that the code relied on.
 
 ![Nine kinds of test images with the answers of a network trained only on plain filled shapes. It is right on plain images and finds new shapes, but calls outlined rectangles and circles triangles, and loses huge shapes](images/10_changed_images.png)
 
@@ -46,8 +46,19 @@ name is right.
   finds most shapes, and gives many of them the wrong name.
 - **It copes with colors for free.** Plain training images come in all colors, so there is nothing new
   about any color. Train only on warm shapes on cool backgrounds, and it fails on most others.
-- **Limits in the training images become limits of the network.** Trained on upright shapes only, it still
-  finds turned ones, but names no more than two in three. Trained on 40 to 64 px only, it loses the big ones.
+- **Limits in the training images become limits of the network.** Trained on 40 to 64 px only, it loses the big
+  ones. Trained on upright shapes only, it does not know turned ones, as the next graph shows.
+
+### Networks do not know that a turned square is still a square
+
+All our networks handle turned shapes, so it is easy to believe that this comes for free. It does not. They
+handle them because the training images were full of them.
+
+![Names by angle. Trained on upright shapes, rectangles are never named correctly between 15 and 70 degrees, and only return near 90, where they stand straight again. Triangles fail around 60 degrees and upside down. With half the training pictures turned at random, all are right at every angle](images/10_turned_shapes.png)
+
+Trained on upright shapes, the network does not name a single rectangle right between 15 and 70 degrees. At 90
+degrees it stands straight again, and the names come back. It still *finds* turned shapes, 1 to 2 px off instead of
+under 1. Turning half of the training pictures at random fixes it at every angle.
 
 ### What did it really learn?
 
@@ -106,26 +117,31 @@ that run *before* the network, and need no training:
 
 | What we know | What we do with it |
 |---|---|
-| Neighboring pixels of one surface have the same color | Where they disagree, smooth the picture |
-| There is one object, and its exact color does not matter | Redraw it in two familiar colors |
+| The edge of the picture is background | Whatever differs from it is the object |
+| Neighboring pixels of one surface have the same color | Where they disagree, smooth the picture first |
 | What is inside a closed line belongs to the object | Fill it in |
+| Its colors do not matter | Redraw it in two familiar ones |
 | A bigger or smaller object is still the same object | Bring it to a familiar size, and undo that in the answer |
 
-With these four, the plain network finds and names 100% of outlined, faint, tiny (10 to 20 px) and huge (180 to
-240 px) shapes. So do the networks trained on only one color scheme, or only one size.
+![Eight pictures, and what the network is shown instead: one orange shape of medium size on blue. Outlines are filled, noise is gone, tiny and huge shapes have the same size. In the last one a cup has been taken for part of the shape](images/10_cleaned_pictures.png)
 
-**Taken to its end, knowledge does not need a network at all.** Find the pixels that differ from the edge of the
-picture, fill the holes, take their center of mass, and see how much of the tightest box around them they fill. That
-rule finds plain shapes with no measurable error and names all of them.
+With this, the *plain* network finds and names 100% of outlined, faint, multi-colored, tiny (10 to 20 px) and huge
+(180 to 240 px) shapes, and 96% to 98% of those in noise and texture. So do the networks trained on only one color
+scheme, or only one size. It even helps on ordinary pictures: enlarging the smallest shapes lifts their names from 96% to
+100%, which [report 3](03_naming_the_shape.md) could not do by changing the network.
 
-**It can also be built into the network.** The averaging network from [report 1](01_coordinates_vs_heatmap.md)
-does not have to learn what a middle is: its answer *is* an average of positions. On shapes it never saw it is two
-to ten times more exact than the map, and it finds 96% of thin outlines against 70%. But on noise and textures,
-every bit of background pulls at the average, and it finds almost nothing (27% and 8%) until the picture is cleaned.
+Taken to its end, knowledge does not need a network at all: [report 1](01_coordinates_vs_heatmap.md) has a
+hand-written finder that beats every network at locating these shapes.
 
-**And here is the catch.** We drew these pictures, so we know their rules exactly. Give the shapes several colors
-that blend into each other, and "one object, one color" is no longer true. Cleaning up the picture then makes things
-*worse*: the plain network finds 68% of these shapes as they are, and 57% after cleaning.
+**It can also be built into the network.** The averaging network from report 1 does not have to learn what a middle
+is: its answer *is* an average of positions. On shapes it never saw it is more exact than the map, and it finds
+97% of thin outlines against 61% to 70%. But on noise and textures, every bit of background pulls at the average, and it
+finds 8% to 25% until the picture is cleaned.
+
+**And here is the catch.** We drew these pictures, so we know their rules exactly. Now put a cup or two next to the
+shape, and train a network to ignore them. "Whatever differs from the background is the object" is no longer true:
+after cleaning, 30% of the shapes are lost, whichever network comes next. To repair the rule we would have to
+write down what a cup is, and then what everything else is that is not a shape. That is what examples are for.
 
 ## What variety costs
 

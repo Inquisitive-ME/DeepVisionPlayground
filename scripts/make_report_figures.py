@@ -21,6 +21,7 @@ from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 from data.augment import augment
 from data.dataset_config import DatasetConfig, build_gpu_loader
 from scripts.image_variations import example_images
+from scripts.prepare import clean, familiar_pose
 
 REPORTS = Path("docs/reports")
 INK, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
@@ -558,6 +559,51 @@ def color_reach(out: Path) -> None:
     plt.close(fig)
 
 
+def turned_shapes(out: Path) -> None:
+    """Names by angle, for networks that saw only upright shapes, with and without random turning."""
+    d = np.load(REPORTS / "data" / "10_angles.npz")
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4), sharey=True)
+    names = ("Rectangles", "Ellipses", "Triangles")
+    for ax, run, title in zip(axes, ("upright", "upright+rotate"), (
+            "Trained on upright shapes", "The same, with half the pictures turned at random")):
+        runs = [i for i, r in enumerate(d["runs"]) if re.fullmatch(rf"img_{re.escape(run)}_s\d", r)]
+        for shape, (name, color) in enumerate(zip(names, COLORS)):
+            ys = []
+            for a in range(0, 180, 10):
+                q = (d["shape"] == shape) & (d["angle"] >= a) & (d["angle"] < a + 10)
+                ys.append(100 * mean((d["named"][q, i] == shape).mean() for i in runs))
+            ax.plot(range(5, 185, 10), ys, "o-", color=color, lw=2, ms=6, mec="white", label=name)
+        plain_axes(ax)
+        ax.set_ylim(-3, 104)
+        ax.set_xticks(range(0, 181, 45), [f"{a}\u00b0" for a in range(0, 181, 45)])
+        ax.set_xlabel("Turned by", color=MUTED)
+        ax.set_title(title, loc="left", color=INK, fontsize=11)
+    axes[0].set_ylabel("Named correctly (%)", color=MUTED)
+    axes[1].legend(frameon=False, labelcolor=INK, fontsize=10, loc="lower right")
+    fig.tight_layout()
+    fig.savefig(out / "10_turned_shapes.png", dpi=110, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def cleaned_pictures(out: Path) -> None:
+    """What the network is shown once the picture has been cleaned and the object enlarged."""
+    study = yaml.safe_load(STUDY.read_text())
+    kinds = [("thin outline", "Thin outline"), ("texture", "Textured background"), ("noise 80", "Strong noise"),
+             ("contrast 5-10", "Low contrast"), ("10-20 px", "Tiny"), ("180-240 px", "Huge"),
+             ("many colors", "Many colors"), ("cups around", "Other things around")]
+    fig, axes = plt.subplots(2, len(kinds), figsize=(2 * len(kinds), 4.4))
+    for column, (kind, label) in zip(axes.T, kinds):
+        picture = example_images(study, kind, 2, 5)[0][-1:]
+        for ax, image in zip(column, (picture, familiar_pose(clean(picture))[0])):
+            show(ax, image[0])
+        column[0].set_title(label, loc="left", color=INK, fontsize=10)
+    axes[0, 0].set_ylabel("The picture", color=MUTED)
+    axes[1, 0].set_ylabel("What the network gets", color=MUTED)
+    fig.tight_layout(w_pad=0.4)
+    fig.savefig(out / "10_cleaned_pictures.png", dpi=90, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
 # label: (test images, then what was trained on: without it, augmented, varied; what was prepared)
 WAYS_OUT = (
     ("Other colors", "plain", "warm_on_cool", "warm_on_cool+color_mix", "plain", "clean"),
@@ -568,6 +614,8 @@ WAYS_OUT = (
     ("Strong noise", "noise 80", "plain", "plain+degrade", None, "clean"),
     ("Low contrast", "contrast 5-10", "plain", "plain+degrade", None, "clean"),
     ("Tiny shapes", "10-20 px", "plain", "plain+zoom", "sizes_from_10", "clean and pose"),
+    ("Many colors", "many colors", "plain", None, "many_colors", "clean"),
+    ("Other things around", "cups around", "plain", None, "cups_around", "clean"),
 )
 
 
@@ -576,7 +624,7 @@ def three_ways_out(out: Path) -> None:
     prepared = by_training("10_prepared.json")
     looks = ((MUTED, "o", 9, "As it is"), (COLORS[0], "o", 13, "Trained on varied images"),
              (COLORS[1], "D", 7, "Trained with augmentation"), (COLORS[2], "^", 9, "Knowledge, no training"))
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.8), sharey=True)
     for ax, metric, title in zip(axes, ("found", "accuracy"), ("Found within 5 px (%)", "Named correctly (%)")):
         for y, (_, test, before, augmented, varied, preparation) in enumerate(WAYS_OUT):
             values = [score(runs[name], test, metric) if name in runs else None for name in (before, varied, augmented)]
@@ -605,7 +653,8 @@ def three_ways_out(out: Path) -> None:
 
 FIGURES = (three_ways, depth, where_before_what, small_shapes_look_alike, steady_vs_shrinking,
            joined_vs_single, branch_roles, fixed_vs_unlimited, learning_then_memorizing, stretching_a_small_set,
-           changed_images, trained_on_tested_on, hollow_shapes, color_reach, three_ways_out)
+           changed_images, trained_on_tested_on, hollow_shapes, turned_shapes, color_reach,
+           three_ways_out, cleaned_pictures)
 
 
 def main() -> None:
