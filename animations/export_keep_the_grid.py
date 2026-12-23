@@ -180,6 +180,17 @@ def hollow(data: dict[str, Any], average: Any, map_: Any, dense: Any) -> None:
         f"{k} {data[f'hollow_{k}']}" for k in ("miss", "votes_on", "hole", "there")))
 
 
+def opening(data: dict[str, Any], average: Any, dense: Any) -> None:
+    """Eight filled shapes of all sizes that both networks find, and what the dense layers say about the ring."""
+    pictures, centers, _ = draw(600, seed=31337)
+    off = np.stack([ask_dense(dense, pictures), look(average, pictures)["answer"]]) - centers
+    which = typical(off, pictures, centers, MARKERS)[:8]
+    data |= {"filled_pictures": pictures[which], "filled_centers": centers[which],
+             "filled_dense": off[0, which] + centers[which], "ring_dense": ask_dense(dense, data["hollow_pictures"])}
+    print("filled", which, np.linalg.norm(off[:, which], axis=2).round(2), "dense on the filled and the hollow one",
+          np.linalg.norm(data["ring_dense"] - data["hollow_center"], axis=1))
+
+
 def from_further_away(pictures: np.ndarray) -> np.ndarray:
     """The pictures at half their size, in the middle of a canvas in the background color. A point at c in the
     picture is at c / 2 + 63.75 on the canvas, because positions count from the middle of the first pixel."""
@@ -324,6 +335,7 @@ def main() -> None:
 
     noisy(data, average, map_)
     hollow(data, average, map_, dense)
+    opening(data, average, dense)
     very_large(data, average, map_, dense, larger, second)
     learning(data, average, args.steps, np.stack([circle, *pictures[which]]))  # last: this changes the network
     np.savez_compressed(OUT, **data)
