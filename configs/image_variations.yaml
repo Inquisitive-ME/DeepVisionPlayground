@@ -12,6 +12,7 @@ base:
   width: 16
   depth: 6
   lr: 1.0e-3
+  lr_decay: cosine
   epochs: 500
   gpu_data: true
   num_workers: 0

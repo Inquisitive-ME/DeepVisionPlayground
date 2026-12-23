@@ -111,7 +111,7 @@ def score(study: dict[str, Any], run_dirs: list[Path], num_images: int, test_see
         for result, groups in zip(results, by_size):
             result["tests"][name] = {
                 **summarize(*torch.cat(list(groups.values()), dim=1)),
-                "by_size": {size: {k: v for k, v in summarize(*group).items() if k in ("median_px", "found", "accuracy")}
+                "by_size": {size: {k: summarize(*group)[k] for k in ("median_px", "found", "accuracy")}
                             for size, group in groups.items()},
             }
         print(f"scored {name}", flush=True)
