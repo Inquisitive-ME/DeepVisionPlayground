@@ -18,10 +18,12 @@ property of the data can be changed on its own to see what breaks.
 ## Findings
 
 **What you ask a network to predict can matter more than its size.** A network that draws
-a map peaking at a shape's center finds it to within 0.7 to 6.7 px, depending on shape
-size. One that outputs x and y directly is 14 to 18 px off, with 21 times the parameters.
+a map peaking at a shape's center finds it to within 0.3 px. One that outputs x and y
+directly is 2 to 4 px off, with 46 times the parameters. Our first version made that gap
+look far bigger, because the coordinate network was badly set up. The report explains [what
+we got wrong](docs/reports/01_coordinates_vs_heatmap.md#what-we-got-wrong).
 
-![Median center error by shape size: the map model stays below 7 px, the coordinate model above 13 px](docs/reports/images/01_coordinates_vs_heatmap.png)
+![Median center error by shape size, on a log scale: the first coordinate network at 14 to 18 px, the best one at 2 to 4 px, and the best map network below 1 px](docs/reports/images/01_coordinates_vs_heatmap.png)
 
 **A model cannot find the middle of something it cannot see across.** Shallow models lost
 large shapes however they were trained. Adding one layer of depth cut the error on the

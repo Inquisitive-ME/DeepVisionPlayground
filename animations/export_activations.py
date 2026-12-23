@@ -49,18 +49,24 @@ def varied(x: torch.Tensor) -> list[int]:
     return picked
 
 
-@torch.no_grad()
-def layers(model: Any, image: torch.Tensor, keep: list[list[int]]) -> dict[str, np.ndarray]:
-    """The ``keep`` channels of every layer after its ReLU, and the output map. An empty ``keep`` is filled in."""
+def feature_maps(modules: Any, image: torch.Tensor, keep: list[list[int]]) -> dict[str, np.ndarray]:
+    """The ``keep`` channels of every layer, after its ReLU. An empty ``keep`` is filled in."""
     found: dict[str, np.ndarray] = {}
     x, picks = image[None], iter(keep[:])
-    for module in (*model.encoder, *model.decoder):
+    for module in modules:
         x = module(x)
         if isinstance(module, torch.nn.ReLU):
             channels = next(picks, None) or varied(x[0])
             found[f"layer{len(found) + 1}"] = x[0, channels].cpu().numpy().astype(np.float16)
             if len(found) > len(keep):
                 keep.append(channels)
+    return found
+
+
+@torch.no_grad()
+def layers(model: Any, image: torch.Tensor, keep: list[list[int]]) -> dict[str, np.ndarray]:
+    """What a map model computes for an image: some of every layer, the output map, and the point read off it."""
+    found = feature_maps((*model.encoder, *model.decoder), image, keep)
     out = model(image[None])
     found["heatmap"] = torch.sigmoid(out.heatmap)[0, 0].cpu().numpy().astype(np.float16)
     found["prediction"] = model.decode(out)[0][0].cpu().numpy()

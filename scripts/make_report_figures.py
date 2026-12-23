@@ -63,18 +63,23 @@ def plain_axes(ax: Any) -> None:
 
 def coordinates_vs_heatmap(out: Path) -> None:
     runs = load("01_coordinates_vs_heatmap.json")
+
+    def pick(**config: Any) -> list[Run]:
+        return [r for r in runs if all(r["config"].get(k) == v for k, v in config.items())]
+
     groups = [
-        ("Map\n0.4M parameters", [r for r in runs if r["config"].get("heatmap_stride") == 4
-                                  and r["config"]["task"] == "heatmap"]),
-        ("Coordinates\n8.5M parameters", [r for r in runs if r["config"]["task"] == "single"]),
+        ("Coordinates,\nfirst version", pick(task="single", encoder="simple")),
+        ("Coordinates, best\n8.5M parameters", pick(task="single", head_norm=True, epochs=1500)),
+        ("Map, best\n0.2M parameters", pick(task="heatmap", epochs=1500)),
     ]
-    fig, ax = plt.subplots(figsize=(8, 4.4))
-    lines_by_size(ax, groups, "median_px")
-    solved_line(ax)
-    ax.set_ylim(0, 21.5)
-    ax.set_yticks(range(0, 21, 5))
-    ax.set_ylabel("Median center error (px)", color=MUTED)
-    ax.set_title("Predicting a map locates shapes far better than predicting coordinates",
+    fig, ax = plt.subplots(figsize=(8, 4.6))
+    lines_by_size(ax, groups, "median_px", ("#b9b9b9", "#d95fb5", COLORS[1]))  # as in the animation
+    ax.set_yscale("log")
+    ax.set_ylim(0.15, 30)
+    ax.set_yticks([0.2, 0.5, 1, 2, 5, 10, 20], ["0.2", "0.5", "1", "2", "5", "10", "20"])
+    ax.minorticks_off()
+    ax.set_ylabel("Median center error (px, log scale)", color=MUTED)
+    ax.set_title("A map locates shapes more precisely, even against a coordinate network at its best",
                  loc="left", color=INK, fontsize=12, pad=12)
     fig.savefig(out / "01_coordinates_vs_heatmap.png", dpi=130, facecolor="white", bbox_inches="tight")
     plt.close(fig)

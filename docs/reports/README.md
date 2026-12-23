@@ -26,11 +26,11 @@ The numbers behind each graph are in [`data/`](data/).
 
 ## Animations
 
-Some ideas are easier to see moving. [Report 2](02_how_far_a_model_sees.md) has the first
-animation. Next are report 1 (how a map gives an answer that coordinates cannot), report 4
-(one map holding several shapes), report 7 (how two small models are joined) and report 9
-(a model memorizing a fixed training set). Reports that mostly compare numbers use graphs.
-The sources are in [`animations/`](../../animations/README.md).
+Some ideas are easier to see moving. [Report 1](01_coordinates_vs_heatmap.md) and [report
+2](02_how_far_a_model_sees.md) have animations. Next are report 4 (one map holding several
+shapes), report 7 (how two small models are joined) and report 9 (a model memorizing a
+fixed training set). Reports that mostly compare numbers use graphs. The sources are in
+[`animations/`](../../animations/README.md).
 
 ## How the experiments are kept fair
 
