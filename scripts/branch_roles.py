@@ -7,6 +7,10 @@ images, so it says the same thing whatever the image shows. Names are scored twi
 the model itself points, and at the true center, since a model that lost the position reads
 the name off the wrong spot.
 
+Silencing also upsets the balance the mixing layer had learned between the names. So the
+names are read from each branch directly too, by a linear layer trained on nothing but that
+branch's features at the true center.
+
 Each branch is also shown a different shape than the others, moved to the same place, to see
 which one the name follows.
 """
@@ -72,6 +76,37 @@ def score(
 
 
 @torch.no_grad()
+def features_at_center(model: Any, branch: int, loader: Any) -> tuple[torch.Tensor, torch.Tensor]:
+    """(one branch's features at each shape's true center, the shapes)."""
+    found, shapes = [], []
+    for images, anns in loader:
+        out = model.encoder.branches[branch](images)
+        true = torch.tensor([a[0]["center"] for a in anns], device=images.device) * out.shape[-1]
+        x, y = (true + 0.5).long().clamp(0, out.shape[-1] - 1).unbind(dim=1)
+        found.append(out[torch.arange(len(out), device=images.device), :, y, x])
+        shapes.append(torch.tensor([a[0]["shape"] for a in anns], device=images.device))
+    return torch.cat(found), torch.cat(shapes)
+
+
+def name_reader(features: torch.Tensor, shapes: torch.Tensor) -> Any:
+    """The linear layer that best tells the shapes apart from these features."""
+    middle, spread = features.mean(dim=0), features.std(dim=0) + 1e-6
+    layer = torch.nn.Linear(features.shape[1], int(shapes.max()) + 1, device=features.device)
+    torch.nn.init.zeros_(layer.weight)
+    torch.nn.init.zeros_(layer.bias)
+    optimizer = torch.optim.LBFGS(layer.parameters(), max_iter=500, line_search_fn="strong_wolfe")
+
+    def loss() -> torch.Tensor:
+        optimizer.zero_grad()
+        value = torch.nn.functional.cross_entropy(layer((features - middle) / spread), shapes)
+        value.backward()
+        return value
+
+    optimizer.step(loss)
+    return lambda new: layer((new - middle) / spread).argmax(dim=1)
+
+
+@torch.no_grad()
 def show_another_shape(model: Any, loader: Any, branch: int) -> dict[str, float]:
     """``branch`` gets the features of the next image in the batch, moved by whole cells so that
     both shapes are in the same place. Scored where the two shapes differ."""
@@ -116,6 +151,16 @@ def roles(run_dir: Path, num_images: int, test_seed: int) -> list[dict[str, Any]
             ) for size in SIZES},
         })
     for branch, name in enumerate(cfg["branches"]):
+        read = name_reader(*features_at_center(
+            model, branch, images_of((20, 128), defaults.image_size, 5000, test_seed + 2, device)))
+        by_size = {}
+        for size in SIZES:
+            features, shapes = features_at_center(
+                model, branch, images_of(size, defaults.image_size, num_images, test_seed, device))
+            by_size[f"{size[0]}-{size[1]}"] = {
+                "named_from_this_branch": round((read(features) == shapes).float().mean().item(), 4)}
+        rows.append({"run": run_dir.name, "condition": f"names_in_{name}", "by_size": by_size})
+    for branch, name in enumerate(cfg["branches"]):
         rows.append({
             "run": run_dir.name, "condition": f"another_shape_for_{name}",
             "by_size": {f"{size[0]}-{size[1]}": show_another_shape(
@@ -136,8 +181,7 @@ def main() -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(rows, indent=1) + "\n")
     for r in rows:
-        shown = "named_as_this_branch_saw" if r["condition"].startswith("another") else "accuracy_at_true_center"
-        cells = "  ".join(f"{size}px {v['median_px']:6.2f}/{v[shown]:.3f}" for size, v in r["by_size"].items())
+        cells = "  ".join(f"{size}px " + "/".join(f"{x:.3f}" for x in v.values()) for size, v in r["by_size"].items())
         print(f"{r['run']:30} {r['condition']:22} {cells}")
 
 
