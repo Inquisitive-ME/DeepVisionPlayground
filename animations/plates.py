@@ -6,6 +6,9 @@ of tilted plates, seen by a camera that can turn, pan and zoom. Things have a ``
 """
 from __future__ import annotations
 
+import os
+import wave
+from pathlib import Path
 from typing import Any, Callable, Sequence
 
 import numpy as np
@@ -533,10 +536,16 @@ def scoreboard(found: dict[str, Sequence[Any]]) -> tuple[list[Drawn], dict[str, 
     return rims, columns
 
 
+VOICE = Path(__file__).parent / "voice"  # spoken lines, if there are any: <video>/<Scene>_<n>.wav
+CAPTION = DOWN * 3.45
+
+
 class Explainer(Scene):
     """A scene with one caption line at the bottom and helpers to show, hide and hold."""
 
     line: Any = None
+    said = 0  # captions so far
+    voice_ends = 0.0  # when the last spoken line is over
 
     def setup(self) -> None:
         """Add a strip that keeps captions readable over whatever is behind them."""
@@ -544,15 +553,39 @@ class Explainer(Scene):
         self.add(strip.move_to(DOWN * 3.5).set_z_index(999))
 
     def say(self, s: str, color: str = INK, size: float = 34, parts: dict[str, str] | None = None,
-            at: Any = DOWN * 3.45) -> None:
+            at: Any = CAPTION) -> None:
+        """Show a caption, and play the spoken line with its number, if there is one.
+
+        With ``CAPTIONS=0`` in the environment, a caption that is spoken stays out of the picture.
+        """
         new = text(s, size, color, parts).move_to(at)
         if new.width > 13.4:
             new.scale_to_fit_width(13.4)
         new.set_z_index(1000)
+        self.said += 1
+        clip = VOICE / type(self).__module__.split(".")[-1] / f"{type(self).__name__}_{self.said}.wav"
+        spoken = clip.exists()
+        if spoken:
+            self.wait_for_voice(0.25)
+            with wave.open(str(clip)) as f:
+                self.voice_ends = self.renderer.time + f.getnframes() / f.getframerate()
+            # not self.add_sound: it adds nothing right after an animation that came from Manim's cache
+            self.renderer.file_writer.add_sound(str(clip), self.renderer.time)
+        if os.environ.get("CAPTIONS") == "0" and at is CAPTION and (spoken or self.voice_ends > self.renderer.time):
+            new.set_opacity(0)
         old, self.line = self.line, new
         if old:
             self.play(FadeOut(old), run_time=0.13)
         self.play(FadeIn(new), run_time=0.2)
+
+    def wait_for_voice(self, pause: float = 0) -> None:
+        """Hold the picture until the last spoken line is over, if there was one."""
+        left = self.voice_ends + pause - self.renderer.time
+        if self.voice_ends and left > 0:
+            self.wait(max(left, 1 / config.frame_rate), frozen_frame=True)
+
+    def tear_down(self) -> None:
+        self.wait_for_voice()
 
     def question(self, words: str) -> None:
         """The question of a video, large and in the middle, in place of a caption."""

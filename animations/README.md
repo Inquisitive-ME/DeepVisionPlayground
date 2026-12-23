@@ -48,6 +48,12 @@ animations/.venv/bin/python -m animations.render fixed_vs_unlimited \
 
 The text is set in Fira Sans; without it Manim falls back to another font.
 
+## Voice
+
+Recorded lines are optional and found by name: `animations/voice/<video>/<Scene>_<n>.wav` is played with the
+n-th caption of that scene, for example `animations/voice/wrong_thing/StillOff_1.wav`. A scene waits until its line
+is over, and a line can run on over captions that have none. `CAPTIONS=0` leaves out the captions that are spoken.
+
 To use other trained models, run `python -m animations.export_coordinates_vs_map` and then
 `python -m animations.export_keep_the_grid` (report 1),
 `python -m animations.export_activations` (report 2), `python -m animations.export_joined_branches`
