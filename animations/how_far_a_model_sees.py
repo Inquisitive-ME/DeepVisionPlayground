@@ -19,15 +19,15 @@ from manim import (
     FadeOut,
     LaggedStart,
     ValueTracker,
-    config,
     linear,
 )
 
 from animations.plates import (
     BG,
     INK,
-    MIDDLE,
     MUTED,
+    TILT,
+    TURN,
     UNKNOWN,
     Block,
     Cone,
@@ -36,7 +36,10 @@ from animations.plates import (
     Layer,
     Panel,
     View,
+    facing,
     heat,
+    plate_size,
+    spread,
     text,
     windows,
 )
@@ -48,17 +51,11 @@ STAGE = (-3.5, 0.5, 5.8)  # where the image sits (x, y, side) while the first la
 SEEN = (-4.6, 0.3, 4.6)  # and later, next to what one output pixel sees
 AROUND = (88, 112, 0), 176  # the part of the large image shown there: its center (column, row) and width in px
 
-TURN, TILT, IMAGE_SIZE = 47.0, 9.0, 4.4
 # layer sizes, and which of the exported channels goes in front of its stack
 NETS = {
     "shallow": ((256, 128, 64, 32, 16, 32, 64, 64), (0, 2, 1, 3, 4, 4, 0, 0)),
     "deep": ((256, 128, 64, 32, 16, 8, 16, 32, 64, 64), (0, 0, 1, 2, 5, 3, 5, 4, 3, 0)),
 }
-
-
-def plate_size(n: int) -> float:
-    """Drawn height of an n x n map. Compressed, or the 16x16 maps would be specks next to the image."""
-    return IMAGE_SIZE * (n / 256) ** 0.45
 
 
 def maps_for(which: str, net: str) -> list[list[np.ndarray]]:
@@ -70,13 +67,8 @@ def maps_for(which: str, net: str) -> list[list[np.ndarray]]:
     return [*out, [heat(D[f"{which}_{net}_heatmap"], SHALLOW if net == "shallow" else DEEP)]]
 
 
-def positions(net: str, gap: float = 0.34) -> list[float]:
-    """Spread the layers along the axis so that they are evenly spaced on screen."""
-    cos, sin = np.cos(np.radians(TURN)), np.sin(np.radians(TURN))
-    sizes, xs = [plate_size(n) for n in NETS[net][0]], [0.0]
-    for i, (a, b) in enumerate(zip(sizes, sizes[1:])):
-        xs.append(xs[-1] + ((a + b) / 2 * sin + gap) / cos + (0.45 if i else 0))
-    return xs
+def positions(net: str) -> list[float]:
+    return spread(NETS[net][0])
 
 
 def build(view: View, which: str, net: str) -> list[Layer]:
@@ -89,12 +81,6 @@ def whole(net: str) -> dict[str, Any]:
     """The pose that shows a whole network."""
     x = positions(net)[-1]
     return {"plain": (TURN, TILT, 0), "center": (x * 0.475, 0.35, 0), "width": x * np.cos(np.radians(TURN)) + 4.3}
-
-
-def facing(x: float, y: float, side: float) -> dict[str, Any]:
-    """The pose that shows the image plate flat, at this place and size on screen."""
-    k = side / IMAGE_SIZE
-    return {"plain": (90, 0, 0), "center": (0, (MIDDLE[1] - y) / k, x / k), "width": config.frame_width / k}
 
 
 def uncropped() -> tuple[float, float, float]:
@@ -241,12 +227,9 @@ class TheNetwork(Explainer):
         self.play(view.pose.animate.to(**whole("shallow")), run_time=1.6)
         self.play(*self.fade(1, net[0]), run_time=0.2)
 
-        def flow(layers: list[Layer], seconds: float, maps: Any = None) -> Any:
-            return LaggedStart(*(AnimationGroup(*self.fade(1, layer), *layer.compute(maps and maps[i]))
-                                 for i, layer in enumerate(layers)), lag_ratio=0.55, run_time=seconds)
-        self.play(flow(net[1:5], 2))
+        self.play(self.flow(net[1:5], 2))
         self.say("Then back up, to a map that should light up at the center.")
-        self.play(flow(net[5:], 1.5))
+        self.play(self.flow(net[5:], 1.5))
         self.hold(0.3)
         close = {"center": (net[7].x.get_value(), 0, 0), "width": 6}
         self.play(view.pose.animate.to(**close), run_time=1.1)
@@ -255,7 +238,7 @@ class TheNetwork(Explainer):
 
         self.say("Now a large shape.")
         self.play(view.pose.animate.to(**whole("shallow")), run_time=1)
-        self.play(flow(net, 1.9, maps_for("large", "shallow")))
+        self.play(self.flow(net, 1.9, maps_for("large", "shallow")))
         self.play(view.pose.animate.to(**close), run_time=1.1)
         self.say("A whole flat block. Why?", SHALLOW)
         self.hold(1.4)

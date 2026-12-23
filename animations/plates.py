@@ -12,9 +12,11 @@ import numpy as np
 from manim import (
     DOWN,
     RESAMPLING_ALGORITHMS,
+    AnimationGroup,
     FadeIn,
     FadeOut,
     ImageMobject,
+    LaggedStart,
     ManimColor,
     Rectangle,
     Scene,
@@ -30,6 +32,7 @@ FONT = "Fira Sans"
 config.background_color = BG
 DARK = (33, 41, 51)  # a value of zero
 UNKNOWN = (20, 25, 31)  # a cell that has not been computed yet
+TURN, TILT, IMAGE_SIZE = 47.0, 9.0, 4.4  # how a network is seen, and how tall its image is drawn
 MIDDLE = np.array([0, 0.45, 0])  # where the camera points, leaving room for a caption below
 
 Cells = tuple[tuple[float, float], tuple[float, float]]  # (first, last) row and (first, last) column, inclusive
@@ -191,6 +194,26 @@ class Panel(ImageMobject):
             m.set_segments(np.concatenate([self.spot(xs, r - half), self.spot(c - half, ys)]),
                            np.concatenate([self.spot(xs, r + half), self.spot(c + half, ys)]))
         return Drawn(draw, color, width, z=self.z_index + 0.05)
+
+
+def plate_size(n: int) -> float:
+    """Drawn height of an n x n map. Compressed, or the 16x16 maps would be specks next to the image."""
+    return IMAGE_SIZE * (n / 256) ** 0.45
+
+
+def spread(sizes: Sequence[int], turn: float = TURN, gap: float = 0.34) -> list[float]:
+    """Where to put layers of these sizes along the axis, so that they are evenly spaced on screen."""
+    cos, sin = np.cos(np.radians(turn)), np.sin(np.radians(turn))
+    drawn, xs = [plate_size(n) for n in sizes], [0.0]
+    for i, (a, b) in enumerate(zip(drawn, drawn[1:])):
+        xs.append(xs[-1] + ((a + b) / 2 * sin + gap) / cos + (0.45 if i else 0))
+    return xs
+
+
+def facing(x: float, y: float, side: float) -> dict[str, Any]:
+    """The pose that shows the image plate flat, at this place and size on screen."""
+    k = side / IMAGE_SIZE
+    return {"plain": (90, 0, 0), "center": (0, (MIDDLE[1] - y) / k, x / k), "width": config.frame_width / k}
 
 
 class View:
@@ -392,6 +415,12 @@ class Explainer(Scene):
             else:
                 out += Explainer.fade(value, t.shown, **timing)
         return out
+
+    @staticmethod
+    def flow(layers: Sequence[Layer], seconds: float, maps: Any = None) -> Any:
+        """Show layers and fill them in one after the other, optionally with new maps."""
+        return LaggedStart(*(AnimationGroup(*Explainer.fade(1, layer), *layer.compute(maps and maps[i]))
+                             for i, layer in enumerate(layers)), lag_ratio=0.55, run_time=seconds)
 
     def show(self, *things: Any, run_time: float = 0.6) -> None:
         self.play(*self.fade(1, *things), run_time=run_time)
