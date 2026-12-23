@@ -2333,7 +2333,7 @@ class AllThree(Explainer):
         self.say("On clean images, learned dense layers even beat the map, but not the average.",
                  parts={"learned dense layers": ADDS, "the map": MAP, "the average": COORDS})
         self.hold(4)
-        self.say("On heavy noise and textures, the map is the one to trust.", parts={"the map": MAP})
+        self.say("If it never saw noise or textures in training, trust the map on them.", parts={"the map": MAP})
         self.hold(4)
         self.say("Color in the shape, take the average: simple, and very exact.",
                  parts={"Color in": ADDS, "average": COORDS})
