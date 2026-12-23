@@ -9,7 +9,8 @@ the finished runs on every kind of test image:
     python -m scripts.image_variations STUDY --sweep outlines --score runs/a runs/b --out sweep.npz
 
 A sweep keeps every single answer instead of averages, next to what was in the image:
-``outlines`` has strokes of every width, ``colors`` is plain images in any color. With
+``outlines`` has strokes of every width, ``colors`` is plain images in any color, and
+``tinted`` is large thin outlines with a faint to full version of their color inside. With
 ``--examples N``, the first run's answers to the first N test images of each kind are saved.
 
 As in ``eval_by_size``, the default test images are for exploring; pass an unused
@@ -119,7 +120,10 @@ def score(study: dict[str, Any], run_dirs: list[Path], num_images: int, test_see
     return results
 
 
-SWEEPS: dict[str, dict[str, Any]] = {"outlines": {"shape_outline": ShapeOutline.RANDOM}, "colors": {}}
+SWEEPS: dict[str, dict[str, Any]] = {
+    "outlines": {"shape_outline": ShapeOutline.RANDOM}, "colors": {},
+    "tinted": {"shape_outline": ShapeOutline.THIN, "shape_size_range": (96, 128)},
+}
 
 
 @torch.no_grad()
@@ -129,18 +133,21 @@ def sweep(kind: str, run_dirs: list[Path], num_images: int, test_seed: int) -> d
     rng = random.Random(test_seed)
     batches: list[dict[str, torch.Tensor]] = []
     for _ in range(math.ceil(num_images / 100)):
-        plan = plan_batch(batch_size=100, image_size=IMAGE_SIZE, num_shapes_range=(1, 1), shape_size_range=(20, 128),
-                          shape_types=tuple(ShapeType), rotate_shapes=True, rng=rng, **SWEEPS[kind])
+        settings: dict[str, Any] = {"shape_size_range": (20, 128), **SWEEPS[kind]}
+        plan = plan_batch(batch_size=100, image_size=IMAGE_SIZE, num_shapes_range=(1, 1),
+                          shape_types=tuple(ShapeType), rotate_shapes=True, rng=rng, **settings)
         images, drawn = render_batch(plan, IMAGE_SIZE, device, with_instances=True)
-        whole = render_batch(replace(plan, outline_width=torch.zeros_like(plan.outline_width)),
-                             IMAGE_SIZE, device, with_instances=True)[1]
+        filled, whole = render_batch(replace(plan, outline_width=torch.zeros_like(plan.outline_width)),
+                                     IMAGE_SIZE, device, with_instances=True)
+        tint = torch.tensor([rng.random() for _ in plan.annotations]) if kind == "tinted" else torch.zeros(100)
+        images += tint.to(device)[:, None, None, None] * (filled - images)
         assert drawn is not None and whole is not None
         truth = torch.tensor([a[0]["center"] for a in plan.annotations], device=device) * IMAGE_SIZE[0]
         answers = [model.decode(model(images)) for model in models]
         batches.append({
             "shape": plan.classes[:, 0], "stroke_px": plan.outline_width[:, 0],
             "box": torch.tensor([list(a[0]["bbox"]) for a in plan.annotations]),
-            "share_filled": drawn.float().mean(dim=(1, 2)) / whole.float().mean(dim=(1, 2)),
+            "tint": tint.half(), "share_filled": drawn.float().mean(dim=(1, 2)) / whole.float().mean(dim=(1, 2)),
             "shape_color": plan.colors[:, 0], "background_color": plan.bg_colors,
             "error_px": torch.stack([(c - truth).norm(dim=1) for c, _ in answers], dim=1).half(),
             "named": torch.stack([k for _, k in answers], dim=1).byte(),

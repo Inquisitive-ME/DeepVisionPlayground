@@ -63,4 +63,5 @@ def test_sweep_keeps_every_answer(monkeypatch):
     not_triangle = out["shape"] != 2
     assert (out["error_px"][not_triangle] < 1).all()
     hollow = out["stroke_px"] > 0
+    assert (out["tint"] == 0).all()
     assert out["share_filled"][hollow].mean() < 0.8 and (out["share_filled"][~hollow] == 1).all()

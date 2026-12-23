@@ -211,7 +211,7 @@ def hollow_shapes(out: Path) -> None:
     box, share, hollow = d["box"].astype(float), d["share_filled"], d["share_filled"] < 0.999
     side = np.minimum(box[:, 2] - box[:, 0], box[:, 3] - box[:, 1])
     hole = side - 2 * d["stroke_px"]
-    fig, (left, right) = plt.subplots(1, 2, figsize=(12.5, 4.4))
+    fig, (left, middle, right) = plt.subplots(1, 3, figsize=(16.5, 4.4))
     edges = (0, 16, 32, 48, 64, 80, 100, 125)
     for (lo, hi), color in zip(((20, 40), (40, 64), (64, 96), (96, 128)), RAMP):
         xs, ys = [], []
@@ -221,6 +221,13 @@ def hollow_shapes(out: Path) -> None:
                 xs.append((a + b) / 2)
                 ys.append(100 * mean((d["error_px"][q, i] <= 5).mean() for i in runs))
         left.plot(xs, ys, "o-", color=color, lw=2, ms=7, mec="white", label=f"{lo}-{hi} px shapes")
+    tinted = np.load(REPORTS / "data" / "10_tinted.npz")
+    again = [i for i, r in enumerate(tinted["runs"]) if re.fullmatch(r"img_plain_long_s\d", r)]
+    ys = []
+    for a in range(0, 100, 10):
+        q = (100 * tinted["tint"] >= a) & (100 * tinted["tint"] < a + 10)
+        ys.append(100 * mean((tinted["error_px"][q, i] <= 5).mean() for i in again))
+    middle.plot(range(5, 105, 10), ys, "o-", color=RAMP[-1], lw=2, ms=7, mec="white", label="96-128 px shapes")
     for shape, color in enumerate(COLORS):
         ys = []
         for a in range(10, 100, 10):
@@ -229,12 +236,14 @@ def hollow_shapes(out: Path) -> None:
         right.plot(range(15, 105, 10), ys, "o-", color=color, lw=2, ms=7, mec="white",
                    label=f"{SHAPES[shape]}s".title())
     left.set_xlabel("Width of the hole (px)", color=MUTED)
-    left.set_title("Finding: the wider the hole, the worse (rectangles, circles)", loc="left", color=INK, fontsize=11)
+    left.set_title("Finding: the wider the hole, the worse", loc="left", color=INK, fontsize=11)
+    middle.set_xlabel("Tint inside a thin outline (% of the shape's color)", color=MUTED)
+    middle.set_title("Finding: tinting the hole fixes it", loc="left", color=INK, fontsize=11)
     left.set_ylabel("Found within 5 px (%)", color=MUTED)
     right.set_xlabel("How much of the shape is filled (%)", color=MUTED)
     right.set_title("Naming: hollow shapes are called triangles", loc="left", color=INK, fontsize=11)
     right.set_ylabel("Named correctly (%)", color=MUTED)
-    for ax in (left, right):
+    for ax in (left, middle, right):
         plain_axes(ax)
         ax.set_ylim(-3, 104)
         ax.legend(frameon=False, labelcolor=INK, fontsize=10)
