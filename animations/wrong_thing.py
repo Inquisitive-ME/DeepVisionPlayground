@@ -1,23 +1,27 @@
-"""Report 12: chasing the wrong thing. In progress: the first two parts.
+"""Report 12: chasing the wrong thing.
 
 A network that is stuck, the usual fixes that do not help, and what it is really graded on. Every image, answer
 and curve here is real, written by ``export_wrong_thing.py``. See ``animations/README.md`` for how to render this.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any, Sequence
 
 import numpy as np
-from manim import AnimationGroup, FadeIn, FadeOut, LaggedStart, ValueTracker, linear
+from manim import AnimationGroup, FadeIn, FadeOut, LaggedStart, ValueTracker, always_redraw, linear
 
 from animations.plates import INK, MUTED, Drawn, Explainer, Panel, cross, marker, put, text
 from animations.two_numbers import ADDS, COORDS
 
-G = np.load(Path(__file__).parents[1] / "docs/reports/data/12_wrong_thing.npz")
+DATA = Path(__file__).parents[1] / "docs/reports/data"
+G = np.load(DATA / "12_wrong_thing.npz")
 POSITION, NAMING, QUIET = COORDS, ADDS, "#8d98a5"  # the two parts of the grade
 NAMES = "rectangle", "circle", "triangle"
 CLOSE = 44  # px across, in the close-ups
+MORE = 4096  # how many times more the position counts after the change
+REACH = 12.0  # px from the center to the edge of the pictures of misses
 
 
 def price(sure: float) -> float:
@@ -131,7 +135,7 @@ class NoBetter(Explainer):
         lines[1].shown.set_value(1)
         self.play(FadeIn(names[1]), reach[1].animate(rate_func=linear).set_value(0.12), run_time=1.2)
         self.hold(2.4)
-        self.say("Then it comes back, to exactly where it was.")
+        self.say("Then it comes back, to where it was.")
         self.play(reach[1].animate(rate_func=linear).set_value(1), run_time=2)
         self.play(FadeIn(put(text(f"{more[-1]:.1f} px", 40, INK), right - 0.55, ys[-1] + 0.45)), run_time=0.3)
         assert f"{first[-1]:.1f}" == f"{more[-1]:.1f}"
@@ -194,7 +198,7 @@ class SamePrice(Explainer):
                 self.say("At 99.99% sure, the last bit of doubt costs as much as 4 px.",
                          parts={"99.99% sure": NAMING, "4 px": POSITION})
             self.play(FadeIn(put(text(name, 48, NAMING), xs[0], y)), run_time=0.3)
-            self.play(*self.fade(1, strip), FadeIn(put(text(f"{miss:.0f} px", 44, INK), xs[1] + miss * scale + 0.9, y)),
+            self.play(*self.fade(1, strip), FadeIn(put(text(f"{miss:.0f} px", 44, INK), xs[1] + miss * scale + 1.0, y)),
                       run_time=0.4)
             self.hold(1.2)
         assert [round(same_miss(price(s))) for _, s in sures] == [118, 36, 11, 4]
@@ -239,4 +243,210 @@ class WhoGetsTheGrade(Explainer):
         self.hold(4)
 
 
-PARTS = (StillOff, UsualFixes, NoBetter, TheGrade, SamePrice, WhoGetsTheGrade)
+class SharedWeights(Explainer):
+    """Why the balance matters: training one job moves the other."""
+
+    def construct(self) -> None:
+        steps, miss = G["names_only"].T.astype(float)
+        left, right, low, high, top = -4.6, 5.6, -2.0, 3.0, 10.0
+        self.say("Does that matter? Both jobs share the same weights.")
+        axis = Drawn(lambda m: m.set_segments(np.array([[left, high, 0], [left, low, 0]]),
+                                              np.array([[left, low, 0], [right, low, 0]])), QUIET, 2)
+        ticks = [text(f"{v} px", 24, MUTED).move_to([left - 0.55, low + (high - low) * v / top, 0])
+                 for v in (0, 5, 10)]
+        self.add(axis)
+        self.play(*self.fade(1, axis), *map(FadeIn, ticks), run_time=0.4)
+        self.hold(2.8)
+        self.say(f"So we trained the network on names only, for {steps[-1]:.0f} small steps.",
+                 parts={"names only": NAMING})
+        reach = ValueTracker(0)
+        line = curve(left + (right - left) * steps / steps[-1], low + (high - low) * miss / top, reach, POSITION, 6)
+        line.shown.set_value(1)
+        self.add(line)
+        start = put(text(f"{miss[0]:.1f} px", 40, POSITION), left + 0.95, low + (high - low) * miss[0] / top - 0.55)
+        self.play(FadeIn(start), run_time=0.3)
+        self.hold(1)
+        self.play(reach.animate(rate_func=linear).set_value(1), run_time=2.4)
+        end = put(text(f"{miss[-1]:.1f} px", 40, POSITION), right - 0.6, low + (high - low) * miss[-1] / top + 0.35)
+        self.play(FadeIn(end), run_time=0.3)
+        self.hold(1.4)
+        self.say("Learning names shakes the centers.", parts={"shakes the centers": POSITION})
+        self.hold(3.4)
+
+
+class OneNumber(Explainer):
+    """The change: the position counts more. And what costs the same afterwards."""
+
+    def construct(self) -> None:
+        self.say("So change one number: let the position count 4,096 times more.",
+                 parts={"4,096 times more": POSITION})
+        grade = [put(text("the grade", 40, INK), -4.6, 2.75), put(text("=", 40, INK), -2.75, 2.75),
+                 put(text("4,096 ×", 46, INK), -1.2, 2.75), put(text("the position", 40, POSITION), 1.6, 2.75),
+                 put(text("+", 40, INK), 3.6, 2.75), put(text("the name", 40, NAMING), 5.2, 2.75)]
+        self.play(*map(FadeIn, [grade[0], grade[1], *grade[3:]]), run_time=0.4)
+        self.hold(0.8)
+        self.play(FadeIn(grade[2]), run_time=0.5)
+        self.hold(2.2)
+        self.say("That is the same as measuring in steps of 4 px, not in whole images.")
+        assert MORE == (256 / 4) ** 2
+        self.hold(3.4)
+        self.say("Now compare again. What costs the same?")
+        heads = [put(text(s, 28, c), x, 1.75) for s, c, x in
+                 (("this sure of the name", NAMING, -4.3), ("cost as much as", MUTED, 0.6),
+                  ("now costs as much as", POSITION, 4.7))]
+        self.play(*map(FadeIn, heads), run_time=0.4)
+        self.hold(1)
+        for i, (name, sure) in enumerate((("90%", 0.9), ("99%", 0.99), ("99.9%", 0.999), ("99.99%", 0.9999))):
+            y, before = 0.85 - i * 0.95, same_miss(price(sure))
+            now = before / np.sqrt(MORE)
+            row = [put(text(name, 44, NAMING), -4.3, y), put(text(f"{before:.0f} px", 40, QUIET), 0.6, y),
+                   put(text(f"{now:.{1 if now > 1 else 2}f} px", 48, POSITION), 4.7, y)]
+            self.play(LaggedStart(*map(FadeIn, row), lag_ratio=0.3, run_time=0.6))
+            self.hold(0.4)
+        self.hold(1.6)
+        self.say("Being off by a pixel finally costs something.", parts={"finally costs something": POSITION})
+        self.hold(3.6)
+
+
+def misses(off: np.ndarray, side: int = 640) -> np.ndarray:
+    """Every answer as a dot, with the true center in the middle."""
+    picture = np.full((side, side, 3), (24, 30, 38), np.uint8)
+    at = np.round((off / REACH + 1) * side / 2).astype(int)
+    r = 5
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            if dx * dx + dy * dy <= r * r + 2:
+                x, y = at[:, 0] + dx, at[:, 1] + dy
+                inside = (x >= 0) & (x < side) & (y >= 0) & (y < side)
+                picture[y[inside], x[inside]] = (217, 95, 181)
+    return picture
+
+
+class Moving(Explainer):
+    """The same stuck network, trained on with the old grade and with the new one: every answer to 500 images."""
+
+    def construct(self) -> None:
+        rounds, off, typical = G["rounds"], G["off"].astype(float), G["off_typical"].astype(float)
+        xs, y, side = (-3.6, 3.6), 0.7, 5.0
+        now = ValueTracker(0)  # where in ``rounds``
+
+        def between(values: np.ndarray) -> Any:
+            i = int(np.clip(now.get_value(), 0, len(rounds) - 1.001))
+            t = np.clip(now.get_value() - i, 0, 1)
+            return values[i] * (1 - t) + values[i + 1] * t
+        panels = [Panel(misses(off[k][0]), (x, y), side) for k, x in enumerate(xs)]
+
+        def move(_: Any) -> None:
+            for k, p in enumerate(panels):
+                p.cells = misses(between(off[k]))
+        turn = np.linspace(0, 2 * np.pi, 97)
+        ring = side / 2 / REACH * np.stack([np.cos(turn), np.sin(turn), 0 * turn], axis=1)
+        rings = [Drawn(lambda m, x=x, r=r: m.set_points_as_corners(np.array([x, y, 0]) + r * ring), "#5d6875", 1.5, z=5)
+                 for x in xs for r in (5, 10)]
+        truths = [c for p in panels for c in cross(p, (320, 320), 0.13, width=3)]
+        tags = [text(f"{r} px", 20, INK).move_to([x, y - side / 2 / REACH * r - 0.16, 0]).set_z_index(22)
+                for x in xs for r in (5, 10)]
+        titles = [put(text(s, 32, c), x, y + side / 2 + 0.18)
+                  for s, c, x in (("the old grade", INK, xs[0]), ("position counts 4,096 times more", POSITION, xs[1]))]
+
+        def number(k: int) -> Any:
+            return put(text(f"typically {between(typical[k]):.1f} px off", 32, POSITION), xs[k], y - side / 2 - 0.45)
+        numbers = [always_redraw(lambda k=k: number(k)) for k in (0, 1)]
+        clock = always_redraw(lambda: put(text(f"round {between(rounds.astype(float)):.0f}", 30, INK), 0, -2.75))
+        self.add(*panels, *rings, *truths)
+        self.say("Every dot is one image: where the answer lands around the true center.")
+        self.play(*self.fade(1, panels, rings, truths), *map(FadeIn, [*tags, *titles]), run_time=0.6)
+        self.add(*numbers, clock)
+        self.hold(3.4)
+        self.say("We train the stuck network on. Both start with large steps, and fly apart.")
+        now.add_updater(move)
+        self.add(now)
+        self.play(now.animate(rate_func=linear).set_value(1), run_time=1.2)
+        self.hold(2.6)
+        self.say("Then both come back.")
+        self.play(now.animate(rate_func=linear).set_value(min(20, len(rounds) - 1)), run_time=4)
+        self.say("With the old grade, they stop where they were. With the new one, they do not.")
+        self.play(now.animate(rate_func=linear).set_value(len(rounds) - 1), run_time=7)
+        now.clear_updaters()
+        self.hold(3.6)
+
+
+class IsItTheBalance(Explainer):
+    """Four more trainings of the same stuck network, each to rule something out."""
+
+    def construct(self) -> None:
+        def end(name: str) -> float:
+            return float(G[f"{name}_miss"][-1])
+        self.say("But why did it help? Each answer needs its own test.")
+        heads = [put(text("what we changed", 26, MUTED), -3.7, 2.95),
+                 put(text("typical miss after 500 rounds", 26, MUTED), 3.4, 2.95)]
+        self.play(*map(FadeIn, heads), run_time=0.4)
+        self.hold(2.8)
+        scale = 3.9 / end("mse_1")
+        rows: Sequence[tuple[str, str, str, dict[str, str]]] = (
+            ("mse_1", "nothing", "", {}),
+            ("mse_cells_1", "position × 4,096", "", {}),
+            ("mse_cells_4096", "position and name × 4,096",
+             "Is it just larger numbers? Then making both larger must help, too.", {"both larger": INK}),
+            ("l1_1", "plain distance, not squared",
+             "Was squaring the problem? With plain distance, it comes unstuck, too.", {"plain distance": POSITION}),
+            ("mse_0", "the old grade, without the name",
+             "But so does the old squared grade, once the name does not count.", {"the name does not count": NAMING}))
+        for i, (name, label, caption, parts) in enumerate(rows):
+            y = 2.05 - i * 0.98
+            if caption:
+                self.say(caption, parts=parts)
+                self.hold(1)
+            value = end(name)
+
+            def bar(m: Any, y: float = y, value: float = value) -> None:
+                a, b = 0.7, 0.7 + max(value * scale, 0.03)
+                m.set_loop(np.array([[a, y + 0.42, 0], [b, y + 0.42, 0], [b, y - 0.08, 0], [a, y - 0.08, 0]]))
+            strip = Drawn(bar, QUIET if value > 2 else POSITION, 0, fill=1)
+            self.add(strip)
+            self.play(FadeIn(put(text(label, 29, INK), -3.7, y)), run_time=0.3)
+            self.play(*self.fade(1, strip), FadeIn(put(text(f"{value:.1f} px", 38, INK if value > 2 else POSITION),
+                                                       0.7 + value * scale + 0.85, y)), run_time=0.5)
+            self.hold(2.6 if caption else 1.2)
+        note = put(text("one training each, all from the same stuck network", 22, MUTED), 0, -2.82)
+        self.play(FadeIn(note), run_time=0.3)
+        self.say("So it was neither large numbers nor squaring. It was the balance.", parts={"the balance": NAMING})
+        self.hold(4)
+
+
+class NotFree(Explainer):
+    """What the change costs: names on the smallest shapes."""
+
+    def construct(self) -> None:
+        rows = json.loads((DATA / "12_unstuck.json").read_text())
+        right = {r["run"]: 100 * r["by_size"]["20-40"]["accuracy"] for r in rows}
+        self.say("Is it free? Not quite. Names on the smallest shapes:", parts={"Names": NAMING})
+        shown = (("the old grade", "unstuck_mse_s1", 2.0), ("position × 4,096", "unstuck_mse_cells_s1", 0.7),
+                 ("without the name", "unstuck_mse_noname_s1", -0.6))
+        for i, (label, run, y) in enumerate(shown):
+            if i == 2:
+                self.say("Without the name in the grade, it forgets them. A third is pure guessing.")
+            self.play(FadeIn(put(text(label, 36, INK), -2.9, y)),
+                      FadeIn(put(text(f"{right[run]:.1f}% right", 46, NAMING), 3.0, y)), run_time=0.5)
+            self.hold(1.6 if i < 1 else 3)
+        self.hold(1)
+
+
+class LookBehindTheGrade(Explainer):
+    """What to take away."""
+
+    def construct(self) -> None:
+        lines = (("Endless images, a big network, more rounds: still stuck.", INK, 2.2),
+                 ("And in the end, the grade even looked balanced.", INK, 1.1),
+                 ("So switch one part off. Can the other do better?", NAMING, -0.4),
+                 ("If it can, the balance is holding it back.", NAMING, -1.3))
+        self.say("Before you chase more data, look at what the grade rewards.")
+        for i, (line, color, y) in enumerate(lines):
+            self.play(FadeIn(put(text(line, 38, color), 0, y)), run_time=0.5)
+            self.hold(2.4)
+        self.hold(3)
+
+
+# in playing order; the sweep of how much the position counts belongs after IsItTheBalance, and is still to come
+PARTS = (StillOff, UsualFixes, NoBetter, TheGrade, SamePrice, WhoGetsTheGrade, SharedWeights, OneNumber, Moving,
+         IsItTheBalance, NotFree, LookBehindTheGrade)
