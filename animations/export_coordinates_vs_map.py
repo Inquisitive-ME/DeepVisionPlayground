@@ -166,6 +166,9 @@ def follow(data: dict[str, Any], coordinates: Any, map_: Any) -> None:
         "list": values.flatten(1).numpy().astype(np.float16),  # one row per map, in the order the network reads them
         "unit": np.array(unit), "unit_weights": folded[unit].numpy().astype(np.float16),
         "unit_sum": np.array([products.clamp(min=0).sum(), products.clamp(max=0).sum(), dense.bias[unit]]),
+        "shown_weights": folded[:, shown].numpy().astype(np.float16),  # each unit's weights for the map that is shown
+        # parameters of the shrinking steps together, and of the dense layer
+        "sizes": np.array([sum(p.numel() for p in part.parameters()) for part in (coordinates.features, dense)]),
         "folded": folded.sum(dim=1).numpy().astype(np.float16),  # each unit's weights, added up over the 128 maps
         "slide_left": steps, "slide_center": steps + circle.width / 2, "slide_numbers": slide[:, unit].numpy(),
         "numbers": numbers.numpy(), "start": (weights @ average + out.bias[:2] * 256).numpy(),
