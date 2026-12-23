@@ -97,4 +97,4 @@ python -m scripts.make_report_figures
 ```
 
 The re-check on new images is in
-[`data/02_depth_new_images.json`](data/02_depth_new_images.json), and the 24 tuning runs are in [`data/03_training_settings.json`](data/03_training_settings.json).
+[`data/02_depth_new_images.json`](data/02_depth_new_images.json), and the 24 tuning runs are in [`data/05_training_settings.json`](data/05_training_settings.json).

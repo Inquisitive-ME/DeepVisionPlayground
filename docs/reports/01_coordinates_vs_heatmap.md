@@ -57,7 +57,7 @@ Mean and spread over three seeds:
 
 - The ranking is solid: three seeds each, with no overlap between the two approaches.
 - Neither model had its training settings tuned here, so the coordinate model could
-  probably be improved. How much settings alone can change is the subject of report 3.
+  probably be improved. How much settings alone can change is the subject of report 5.
 - This is one coordinate design, on simple generated shapes.
 
 ## Reproduce it

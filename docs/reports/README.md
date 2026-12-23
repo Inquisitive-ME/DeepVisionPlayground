@@ -9,21 +9,28 @@ The numbers behind each graph are in [`data/`](data/).
 
 | # | Question | Status |
 |---|---|---|
+| | **Find one shape** | |
 | 1 | [What should the network predict: coordinates, or a map?](01_coordinates_vs_heatmap.md) | Done |
 | 2 | [How much of the image does a pixel need to see?](02_how_far_a_model_sees.md) | Done |
-| 3 | How much of "a better model" is just better training settings? | Runs done |
-| 4 | How small can the model be? | Next |
-| 5 | Do small specialists, combined, beat one bigger model? | Running |
-| 6 | How do established models do: MobileNet, EfficientNet, RF-DETR, YOLO, Faster R-CNN? | Setting up |
-| 7 | Does unlimited training data beat a fixed training set, and by how much? | After 1–6 |
+| | **Say what it is** | |
+| 3 | How does a model name a shape, and why are small circles and rectangles so hard? | First tests |
+| | **Find several** | |
+| 4 | What changes with several shapes in one image, and how do we improve it? | First tests |
+| | **Make it better** | |
+| 5 | How much of "a better model" is just better training settings? | Runs done |
+| 6 | How small can the model be? | Planned |
+| 7 | Do small models, joined together, beat one bigger model? | Running |
+| | **Put it in context** | |
+| 8 | How do established models do: MobileNet, EfficientNet, RF-DETR, YOLO, Faster R-CNN? | Running |
+| 9 | Does unlimited training data beat a fixed training set, and by how much? | Planned |
 
 ## Animations
 
 Some ideas are easier to see moving. [Report 2](02_how_far_a_model_sees.md) has the first
-animation. Next are report 1 (how a map gives an answer that coordinates cannot), report 5
-(how two small models are joined) and report 7 (a model memorizing a fixed training set).
-Reports 3, 4 and 6 compare numbers, which a graph shows better. The sources are in
-[`animations/`](../../animations/README.md).
+animation. Next are report 1 (how a map gives an answer that coordinates cannot), report 4
+(one map holding several shapes), report 7 (how two small models are joined) and report 9
+(a model memorizing a fixed training set). Reports that mostly compare numbers use graphs.
+The sources are in [`animations/`](../../animations/README.md).
 
 ## How the experiments are kept fair
 
