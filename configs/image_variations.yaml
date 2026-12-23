@@ -48,6 +48,8 @@ train_on:
   upright+rotate: {train: {rotate_shapes: false}, augment: [rotate]}
   mid_sizes: {train: {shape_size_range: [40, 64]}}
   mid_sizes+zoom: {train: {shape_size_range: [40, 64]}, augment: [zoom]}
+  sizes_from_10: {train: {shape_size_range: [10, 128]}}
+  plain+zoom: {augment: [zoom]}
 
   # The narrowest images (one color scheme, upright, one size), alone and with every augmentation.
   narrow: {train: &narrow {<<: *warm_on_cool, rotate_shapes: false, shape_size_range: [40, 64]}}
