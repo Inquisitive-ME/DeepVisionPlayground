@@ -860,7 +860,7 @@ class RunningTotal(Explainer):
         dot, truth = marker(image, guess, COORDS, 0.08), cross(image, center, 0.12, width=4)
         self.add(*dot, *truth)
         off = np.linalg.norm(guess - center)
-        self.say(f"The answer lands {off:.0f} px from the true center.", COORDS)
+        self.say(f"As trained here, the answer lands {off:.0f} px from the true center.", COORDS)
         self.play(*self.fade(1, dot, truth), *self.fade(0, lines), run_time=0.4)
         self.play(image.pose.animate.to(center=(*((center + guess) / 2), 0), width=90), run_time=1.2)
         self.hold(2.2)
