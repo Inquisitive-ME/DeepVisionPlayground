@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 import numpy as np
 import torch
@@ -22,14 +22,19 @@ SMALL, LARGE = 955, 1386  # which of the report's test images to follow, in its 
 NUM_SAMPLES = 32
 
 
-def images(size: tuple[int, int], count: int) -> tuple[torch.Tensor, np.ndarray]:
-    """The first ``count`` images the report tests on for shapes of this size, and their centers in px."""
+def test_batches(size: tuple[int, int], count: int, seed: int = TEST_SEED) -> Iterator[tuple[torch.Tensor, np.ndarray]]:
+    """The images ``eval_by_size`` tests on for shapes of this size, 100 at a time, with their centers in px."""
     config = DatasetConfig.default_for_task("heatmap").merged({"shape_size_range": size})
-    loader = build_gpu_loader(config, batch_size=100, num_images=count, image_size=(256, 256), seed=TEST_SEED,
+    loader = build_gpu_loader(config, batch_size=100, num_images=count, image_size=(256, 256), seed=seed,
                               device=torch.device("cpu"), reseed_each_epoch=True)
-    batches = list(loader)
-    centers = np.array([a[0]["center"] for _, anns in batches for a in anns]) * 256
-    return torch.cat([x for x, _ in batches])[:count], centers[:count]
+    for x, anns in loader:
+        yield x, np.array([a[0]["center"] for a in anns]) * 256
+
+
+def images(size: tuple[int, int], count: int) -> tuple[torch.Tensor, np.ndarray]:
+    """The first ``count`` of them, together."""
+    pictures, centers = zip(*test_batches(size, count))
+    return torch.cat(pictures)[:count], np.concatenate(centers)[:count]
 
 
 def to_uint8(x: torch.Tensor) -> np.ndarray:
