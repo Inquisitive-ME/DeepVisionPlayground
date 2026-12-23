@@ -2,6 +2,7 @@
 
     python -m animations.export_keep_the_grid --average runs/<--coord-head average run> \\
         --without runs/<the same, trained without normalization> --map runs/<heatmap run> \\
+        --dense runs/<--coord-head dense run> \\
         --steps runs/<the average run>/steps
 
 ``--steps`` is a folder with the network's weights along the way, named after the number of training steps:
@@ -103,30 +104,77 @@ def learning(data: dict[str, Any], model: Any, steps: Path, shown: np.ndarray) -
         print("step, share on the shape, typical miss:", *row)
 
 
-def strange(data: dict[str, Any], average: Any, map_: Any) -> None:
-    """A texture that neither network was trained on: the votes that fall far from the shape, and the map's peak."""
-    pictures, centers, _ = draw(400, seed=31337, shape_size_range=(40, 96), background="texture")
-    found = look(average, pictures)
+def ask_map(model: Any, pictures: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The map network's output maps, and the peaks it answers with, in px."""
     with torch.no_grad():
-        outs = [map_(x) for x in as_input(pictures).split(100)]
-    peaks = torch.cat([map_.decode(out)[0] for out in outs]).numpy().reshape(-1, 2)
-    maps = torch.cat([torch.sigmoid(out.heatmap) for out in outs])[:, 0].numpy()
-    place = average.head.place.numpy() * 256
-    # beyond the corner of the largest shape
-    far = np.maximum(abs(place[None, None, :] - centers[:, 0, None, None]),
-                     abs(place[None, :, None] - centers[:, 1, None, None])) > 72
-    near = np.where(far, 0, found["weights"])
-    near /= near.sum(axis=(1, 2), keepdims=True)
-    kept = np.stack([(near.sum(axis=1) * place).sum(axis=1), (near.sum(axis=2) * place).sum(axis=1)], axis=1)
-    off = np.stack([found["answer"], kept, peaks]) - centers
-    misses = np.linalg.norm(off, axis=-1)
-    astray = (found["weights"] * far).sum(axis=(1, 2))
-    print("texture: average, average without far votes, map", np.median(misses, axis=1), "far votes", astray.mean())
-    i = typical(off, pictures, centers, MARKERS)[0]
-    print("shown", i, misses[:, i], "far votes", astray[i])
-    data |= {"strange_picture": pictures[i], "strange_center": centers[i], "strange_weights": found["weights"][i],
-             "strange_far": far[i], "strange_answer": found["answer"][i], "strange_kept": kept[i],
-             "strange_map": maps[i].astype(np.float16), "strange_peak": peaks[i]}
+        outs = [model(x) for x in as_input(pictures).split(100)]
+    return (torch.cat([torch.sigmoid(out.heatmap) for out in outs])[:, 0].numpy(),
+            torch.cat([model.decode(out)[0] for out in outs]).numpy().reshape(-1, 2))
+
+
+def ask_dense(model: Any, pictures: np.ndarray) -> np.ndarray:
+    with torch.no_grad():
+        return torch.cat([model(x)[:, :2] * 256 for x in as_input(pictures).split(100)]).numpy()
+
+
+def noisy(data: dict[str, Any], average: Any, map_: Any) -> None:
+    """The same images clean and with heavy noise: scores, votes and answers."""
+    for name, size in (("noise", (64, 96)), ("noise_small", (20, 40))):
+        clean, centers, _ = draw(400, seed=31337, shape_size_range=size)
+        grain = np.random.default_rng(7).standard_normal(clean.shape, np.float32) * 50  # as the generator does it
+        pictures = np.stack([clean, np.clip(clean + grain, 0, 255).astype(np.uint8)])
+        found = [look(average, p) for p in pictures]
+        maps, peaks = zip(*(ask_map(map_, p) for p in pictures))
+        background = covered(clean, centers) == 0
+        votes = [(f["weights"] * background).sum(axis=(1, 2)) for f in found]
+        off = np.stack([found[1]["answer"], peaks[1]]) - centers
+        without_noise = np.linalg.norm(found[0]["answer"] - centers, axis=1)
+        i = typical(off, clean, centers, MARKERS)[0]
+        at = np.stack(np.meshgrid(np.arange(64), np.arange(64)), axis=-1) * 4
+        away = np.linalg.norm(at[None] - centers[:, None, None], axis=-1) > 24 + size[1] / 2
+        data |= {
+            f"{name}_pictures": pictures[:, i], f"{name}_center": centers[i], f"{name}_background": background[i],
+            f"{name}_scores": np.stack([f["scores"][i] for f in found]),
+            f"{name}_weights": np.stack([f["weights"][i] for f in found]),
+            f"{name}_answers": np.stack([f["answer"][i] for f in found]), f"{name}_map": maps[1][i].astype(np.float16),
+            f"{name}_peak": peaks[1][i],
+            # over all images, clean and noisy: typical background score, votes off the shape, misses
+            f"{name}_background_score": np.array([np.median(f["scores"][background]) for f in found]),
+            f"{name}_shape_score": np.array([np.median(f["scores"][covered(clean, centers) > 0.5]) for f in found]),
+            f"{name}_votes_off": np.array([v.mean() for v in votes]),
+            f"{name}_miss": np.median(np.linalg.norm(off, axis=2), axis=1),
+            f"{name}_clean_miss": np.median(without_noise),
+            f"{name}_map_away": np.median(np.where(away, maps[1], 0).max(axis=(1, 2)))}
+        print(name, "shown", i, "misses", np.linalg.norm(off[:, i], axis=1).round(2), "its votes off the shape",
+              [v[i].round(3) for v in votes], *(f"{k} {data[f'{name}_{k}']}" for k in (
+                  "background_score", "shape_score", "votes_off", "miss", "map_away")))
+
+
+def hollow(data: dict[str, Any], average: Any, map_: Any, dense: Any) -> None:
+    """The same large shapes filled and hollow: where the votes go, and what is left of the map's peak."""
+    filled, centers, _ = draw(400, seed=31337, shape_size_range=(96, 128))
+    ringed, _, _ = draw(400, seed=31337, shape_size_range=(96, 128), shape_outline="thick")
+    found = look(average, ringed)
+    (map_filled, _), (map_ringed, peaks) = ask_map(map_, filled), ask_map(map_, ringed)
+    ring = (ringed != ringed[:, :1, :1]).any(axis=-1).reshape(-1, 16, 16, 16, 16).mean(axis=(2, 4))
+    place, even = average.head.place.numpy() * 256, ring / ring.sum(axis=(1, 2), keepdims=True)
+    middle = np.stack([(even.sum(axis=k) * place).sum(axis=1) for k in (1, 2)], axis=1)
+    off = np.stack([found["answer"], peaks, ask_dense(dense, ringed), middle]) - centers
+    hole = (ring == 0) & (covered(filled, centers) > 0)
+    i = typical(off[:2], filled, centers, MARKERS)[0]
+    x, y = np.round(centers / 4).astype(int).T
+    data |= {
+        "hollow_pictures": np.stack([filled[i], ringed[i]]), "hollow_center": centers[i],
+        "hollow_scores": found["scores"][i], "hollow_weights": found["weights"][i], "hollow_answer": found["answer"][i],
+        "hollow_maps": np.stack([map_filled[i], map_ringed[i]]).astype(np.float16),
+        # over all images: misses of the average, the map, the dense layers, and the middle of a perfectly even ring;
+        # the share of the votes on the ring; the typical score in the hole; the map at the center, filled and hollow
+        "hollow_miss": np.median(np.linalg.norm(off, axis=2), axis=1),
+        "hollow_votes_on": (found["weights"] * (ring > 0)).sum(axis=(1, 2)).mean(),
+        "hollow_hole": np.median(found["scores"][hole]),
+        "hollow_there": np.array([np.median(m[np.arange(len(m)), y, x]) for m in (map_filled, map_ringed)])}
+    print("hollow shown", i, "misses", np.linalg.norm(off[:, i], axis=1).round(2), *(
+        f"{k} {data[f'hollow_{k}']}" for k in ("miss", "votes_on", "hole", "there")))
 
 
 def from_further_away(pictures: np.ndarray) -> np.ndarray:
@@ -142,7 +190,7 @@ def from_further_away(pictures: np.ndarray) -> np.ndarray:
     return out
 
 
-def very_large(data: dict[str, Any], average: Any) -> None:
+def very_large(data: dict[str, Any], average: Any, map_: Any, dense: Any) -> None:
     """Shapes far beyond the training sizes, as they are and seen from further away."""
     pictures, centers, _ = draw(600, seed=4711, shape_size_range=(200, 240), largest=0.95)
     away = from_further_away(pictures)
@@ -154,16 +202,21 @@ def very_large(data: dict[str, Any], average: Any) -> None:
           misses.mean(axis=1), "worst", misses.max(axis=1), "shown", i, misses[:, i])
     data |= {"huge_picture": pictures[i], "huge_away": away[i], "huge_center": centers[i],
              "huge_weights": np.stack([near["weights"][i], far["weights"][i]]),
-             "huge_answers": np.stack([near["answer"][i], far["answer"][i]]), "huge_miss": np.median(misses, axis=1)}
+             "huge_answers": np.stack([near["answer"][i], far["answer"][i]]),
+             "huge_miss": np.median(misses, axis=1)}
+    others = [np.stack([f(pictures), (f(away) - 63.75) * 2]) - centers
+              for f in (lambda p: ask_map(map_, p)[1], lambda p: ask_dense(dense, p))]
+    data["huge_others"] = np.median(np.linalg.norm(others, axis=-1), axis=-1)  # map and dense, as above
+    print("map and dense, as they are and from further away", data["huge_others"])
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("average", "without", "map", "steps"):
+    for name in ("average", "without", "map", "dense", "steps"):
         p.add_argument(f"--{name}", type=Path, required=True)
     args = p.parse_args()
-    nets: list[Any] = [_load_run(run)[0].cpu().eval() for run in (args.average, args.without, args.map)]
-    average, without, map_ = nets
+    nets: list[Any] = [_load_run(run)[0].cpu().eval() for run in (args.average, args.without, args.map, args.dense)]
+    average, without, map_, dense = nets
     followed = np.load(FOLLOWED)
     circle, center = followed["image"], followed["center"]
     color, background = circle[int(center[1]), int(center[0])], circle[0, 0]
@@ -214,8 +267,9 @@ def main() -> None:
         square[start:start + side, start:start + side] = color
     data |= {"half_sides": SIDES, "half_weights": look(average, squares)["weights"].astype(np.float16)}
 
-    strange(data, average, map_)
-    very_large(data, average)
+    noisy(data, average, map_)
+    hollow(data, average, map_, dense)
+    very_large(data, average, map_, dense)
     learning(data, average, args.steps, np.stack([circle, *pictures[which]]))  # last: this changes the network
     np.savez_compressed(OUT, **data)
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e3:.0f} KB)")

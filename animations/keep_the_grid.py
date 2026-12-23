@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 import numpy as np
-from manim import AnimationGroup, FadeIn, FadeOut, LaggedStart, ValueTracker, VGroup, always_redraw, linear
+from manim import LEFT, AnimationGroup, FadeIn, FadeOut, LaggedStart, Text, ValueTracker, VGroup, always_redraw, linear
 
 from animations import coordinates_vs_map
 from animations.plates import (
@@ -26,7 +26,6 @@ from animations.plates import (
     Picture,
     View,
     cross,
-    facing,
     heat,
     marker,
     plate_size,
@@ -41,7 +40,6 @@ from animations.two_numbers import (
     CIRCLE_HEX,
     COORDS,
     FILTER,
-    LEFT_PANEL,
     MAP,
     MAPS,
     SUBTRACTS,
@@ -253,25 +251,140 @@ def network(view: View) -> list[Layer]:
     return [Layer(view, *args) for args in zip(maps, spread(sizes, TURN), map(plate_size, sizes), names)]
 
 
-class TheRealNetwork(Explainer):
-    """How it is built: the same shrinking steps as in the first video."""
+FIXED = "#8d98a5"  # what is not learned
+
+
+class Machine:
+    """The whole network as one drawing: green is learned, gray is fixed. The parts of the lower row are in order."""
+
+    low = -1.25
+
+    def __init__(self) -> None:
+        self.view = View(TURN, TILT, (0, 0, 0), 28)
+        self.net = network(self.view)
+        end = self.net[-1].x.get_value()
+        self.view.pose.to(center=(end * 0.47 + 5.2, -2.6, 0))
+        scores, shares = G["circle_scores"].astype(float), G["circle_weights"].astype(float)
+        y = self.low
+        self.scoring = self.box(-5.75, 2.2, FILTER, "scoring layer", "129 numbers")
+        self.scores = self.sheet(-3.35, heat(np.maximum(scores + 12, 0), ADDS), "256 scores")
+        self.softmax = self.box(-1.2, 1.7, FIXED, "softmax", "adds up to 1")
+        self.shares = self.sheet(0.85, heat(shares, ADDS), "256 shares")
+        self.average = self.box(3.15, 2.1, FIXED, "average", "of the places")
+        answer = G["circle_answer"]
+        self.answer = [[], [put(text(f"{n} = {v:.1f}", 34, COORDS), 5.95, y + d)
+                            for n, v, d in zip("xy", answer, (0.12, -0.45))]]
+        self.steps = [self.scoring, self.scores, self.softmax, self.shares, self.average, self.answer]
+        edges = [(-4.65, -4.05), (-2.65, -2.05), (-0.35, 0.15), (1.55, 2.1), (4.2, 4.95)]
+        self.arrows = [self.arrow([(a + 0.05, y), (b - 0.05, y)]) for a, b in edges]
+        last = self.middle(self.net[-1])
+        self.turns = [(last[0], last[1] - 0.95), (last[0], 0.2), (-5.75, 0.2), (-5.75, y + 0.72)]
+        self.down = self.arrow(self.turns)
+        self.brace = [put(text("four shrinking layers", 30, FILTER), 3.9, 2.2),
+                      put(text(f"{int(G['sizes'][0]):,} numbers", 26, INK), 3.9, 1.65)]
+
+    def middle(self, layer: Layer) -> np.ndarray:
+        """Where the center of a layer is on screen."""
+        return self.view.screen(np.array([[layer.x.get_value(), 0, 0]]))[0]
+
+    def box(self, x: float, width: float, color: str, name: str, note: str) -> list[Any]:
+        w, y, h = width / 2, self.low, 0.65
+        rim = Drawn(lambda m: m.set_loop(np.array([[x - w, y + h, 0], [x + w, y + h, 0], [x + w, y - h, 0],
+                                                   [x - w, y - h, 0]])), color, 5, fill=0, z=3)
+        return [[rim], [put(text(name, 25, color), x, y + 0.08), put(text(note, 20, INK), x, y - 0.36)]]
+
+    def sheet(self, x: float, cells: np.ndarray, name: str) -> list[Any]:
+        return [[Panel(cells, (x, self.low), 1.4, z=2)], [put(text(name, 20, MUTED), x, self.low - 1.05)]]
+
+    @staticmethod
+    def arrow(points: Sequence[tuple[float, float]], color: str = MUTED, width: float = 3, z: float = 4) -> Drawn:
+        at = np.array([[x, y, 0] for x, y in points], float)
+        way = (at[-1] - at[-2]) / np.linalg.norm(at[-1] - at[-2])
+        side = np.array([-way[1], way[0], 0])
+        head = [at[-1] - 0.14 * way + 0.09 * side, at[-1] - 0.14 * way - 0.09 * side]
+        return Drawn(lambda m: m.set_segments(np.array([*at[:-1], at[-1], at[-1]]), np.array([*at[1:], *head])), color,
+                     width, z=z)
+
+    def everything(self) -> list[Any]:
+        """All that can be faded with ``shown``, but not the words."""
+        return [*[q for layer in self.net for q in layer.parts], *self.arrows, self.down,
+                *[d for step in self.steps for d in step[0]]]
+
+    def lower_words(self) -> list[Any]:
+        return [w for step in self.steps for w in step[1]]
+
+
+class WholeNetwork(Explainer):
+    """Everything the network is made of, before anything is explained in detail."""
 
     def construct(self) -> None:
-        view = View(0, 0, (0, 0, 0), 1)
-        view.pose.to(**facing(*LEFT_PANEL))
-        net = network(view)
-        for layer in net:
-            self.add(*layer.parts)
-        net[0].front.filled.set_value(1)
-        self.play(*self.fade(1, net[0].front), run_time=0.4)
-        self.say("Now the real network. It shrinks the image, step by step.")
-        end = net[-1].x.get_value()
-        self.play(view.pose.animate.to(plain=(TURN, TILT, 0), center=(end * 0.47, 0.5, 0), width=14.6), run_time=1.3)
-        self.play(*self.fade(1, net[0]), run_time=0.2)
-        self.play(self.flow(net[1:], 2.1))
-        self.hold(1.2)
-        self.say("What is left is a grid of 16 by 16 cells, on 128 maps.", parts={"128 maps": MAPS})
+        m = Machine()
+        self.add(*m.everything())
+        m.net[0].front.filled.set_value(1)
+        self.say("This is the whole network. First, four layers shrink the image.", parts={"four layers": FILTER})
+        self.play(*self.fade(1, m.net[0]), run_time=0.4)
+        self.play(self.flow(m.net[1:], 1.8), *map(FadeIn, m.brace), run_time=1.8)
+        self.hold(2.2)
+
+        def reveal(k: int, arrow: Drawn) -> None:
+            self.play(*self.fade(1, arrow), run_time=0.25)
+            self.play(*self.fade(1, m.steps[k][0]), *map(FadeIn, m.steps[k][1]), run_time=0.45)
+        self.say("Then a scoring layer gives each of the 256 cells one score.", parts={"scoring layer": FILTER})
+        reveal(0, m.down)
+        reveal(1, m.arrows[0])
+        self.hold(2.6)
+        self.say("Softmax turns the scores into shares. They add up to 1.")
+        reveal(2, m.arrows[1])
+        reveal(3, m.arrows[2])
+        self.hold(2.3)
+        self.say("And the answer is the average place, weighted by the shares.")
+        reveal(4, m.arrows[3])
+        reveal(5, m.arrows[4])
+        self.hold(2.6)
+        self.say("Green is learned. Gray is fixed.", parts={"Green": FILTER, "Gray": FIXED})
         self.hold(3.4)
+        self.say("Nothing runs after the network. All of this is the network.")
+        self.hold(3.6)
+        self.say("(A small layer beside it names the shape. We leave it out here.)", color=MUTED)
+        self.hold(3.2)
+
+
+def code(line: str, x: float, y: float, color: str = INK, size: float = 27) -> Any:
+    word = Text(line, font="Fira Mono", font_size=size, color=color)
+    return word.move_to([x, y, 0], aligned_edge=LEFT)
+
+
+class TheCode(Explainer):
+    """The same three steps as they are written in the network, shortened."""
+
+    def construct(self) -> None:
+        m = Machine()
+        lower = [d for step in m.steps for d in step[0]] + m.arrows
+        for d in lower:
+            d.shown.set_value(1)
+        self.add(*lower, *m.lower_words())
+        self.say("In the code of the network, it is three lines.")
+        rows = (("score  = nn.Conv2d(128, 1, 1)", "learned: 128 weights + 1", FILTER),
+                ("shares = softmax(score(features))", "fixed", FIXED),
+                ("x      = (shares * places).sum()", "fixed: 8, 24, 40, ...", FIXED))
+        lines = [code(line, -6.5, 2.75 - 0.85 * i) for i, (line, _, _) in enumerate(rows)]
+        self.play(*map(FadeIn, lines), run_time=0.5)
+        self.hold(2.6)
+        says: Sequence[tuple[str, dict[str, str]]] = (
+            ("A layer with 128 weights and one extra number, used on every cell.", {"A layer": FILTER}),
+            ("Softmax has nothing to learn. It only turns scores into shares.", {}),
+            ("The places are written down once, and never change.", {"places": ADDS}))
+        rects = [(-5.75, -3.35, 2.2, 1.4), (-1.2, 0.85, 1.7, 1.4), (3.15, 5.95, 2.1, 1.6)]
+        for i, ((_, note, color), (caption, parts), (a, b, wa, wb)) in enumerate(zip(rows, says, rects)):
+            left, right, y = a - wa / 2 - 0.12, b + wb / 2 + 0.12, m.low
+            glow = Drawn(lambda d, left=left, right=right: d.set_loop(np.array([
+                [left, y + 0.85, 0], [right, y + 0.85, 0], [right, y - 1.2, 0], [left, y - 1.2, 0]])), ADDS, 4, z=6)
+            self.add(glow)
+            self.say(caption, parts=parts)
+            word = code("# " + note, 1.9, 2.75 - 0.85 * i, color, 22)
+            self.play(*self.fade(1, glow), FadeIn(word), run_time=0.4)
+            self.hold(3)
+            self.play(*self.fade(0, glow), run_time=0.2)
 
 
 def strip(values: np.ndarray, x: float, colors: np.ndarray, width: float = 0.75, tall: float = 5.0) -> Picture:
@@ -284,8 +397,8 @@ def toned(values: np.ndarray, most: float) -> np.ndarray:
     return signed(np.sign(values) * np.sqrt(abs(values) / most), 1 / 0.69)
 
 
-class SmallFilter(Explainer):
-    """What the small filter is: 128 numbers times 128 weights, added up. For two cells, with the same weights."""
+class OneScore(Explainer):
+    """Inside the trained scoring layer: 128 numbers times 128 weights, added up. For two cells, the same weights."""
 
     def construct(self) -> None:
         features, weights, plus = G["features"].astype(float), G["filter"].astype(float), float(G["filter_plus"][0])
@@ -304,11 +417,14 @@ class SmallFilter(Explainer):
                   (("its numbers", MAPS, xs[0]), ("the weights", FILTER, xs[1]), ("multiplied", INK, xs[2]))]
         between = [text(s, 50, MUTED).move_to([x, 0.15, 0]) for s, x in (("×", 0.35), ("=", 2.55))]
         self.add(*columns, middle, *products, *marks)
-        self.say("Pick one cell. It holds 128 numbers about its patch of the image.", parts={"128 numbers": MAPS})
+        self.say("After training, let us look inside the scoring layer.", parts={"scoring layer": FILTER})
+        self.hold(3.2)
+        self.say("Pick one cell. The shrinking layers left it 128 numbers about its patch.",
+                 parts={"128 numbers": MAPS})
         self.play(*self.fade(1, marks[0]), run_time=0.4)
         self.play(*self.fade(1, columns[0]), FadeIn(titles[0]), run_time=0.6)
         self.hold(2.8)
-        self.say("The small filter is 128 weights, one for each of them.", parts={"small filter": FILTER})
+        self.say("The scoring layer has 128 weights, one for each of them.", parts={"scoring layer": FILTER})
         rim = Drawn(lambda m: m.set_loop(np.array([[xs[1] - 0.42, 2.7, 0], [xs[1] + 0.42, 2.7, 0],
                                                    [xs[1] + 0.42, -2.4, 0], [xs[1] - 0.42, -2.4, 0]])), FILTER, 5, z=5)
         self.add(rim)
@@ -344,7 +460,7 @@ class SmallFilter(Explainer):
 
 
 class EveryCell(Explainer):
-    """The same filter at all 256 cells of the image."""
+    """The same scoring layer at all 256 cells of the image."""
 
     def construct(self) -> None:
         scores = G["circle_scores"].astype(float)
@@ -370,7 +486,7 @@ class EveryCell(Explainer):
             return Drawn(draw_box, FILTER, 5, z=10)
         both = [box(image, 16), box(sheet, 1)]
         self.add(image, lines, sheet, mesh, *both)
-        self.say("The same filter visits every cell of the image.", parts={"same filter": FILTER})
+        self.say("The same scoring layer visits every cell of the image.", parts={"same scoring layer": FILTER})
         self.play(*self.fade(1, both), run_time=0.3)
         at.add_updater(fill)
         self.add(at)
@@ -457,7 +573,7 @@ class WrittenDown(Explainer):
         over.shown.set_value(1)
         ticks, labels = rulers(image)
         self.add(image, over, *ticks)
-        self.say("Now the places. We simply write them along the edges.", parts={"places": ADDS})
+        self.say("Now the fixed places. We simply write them along the edges.", parts={"fixed places": ADDS})
         self.play(*self.fade(1, ticks), LaggedStart(*map(FadeIn, labels), lag_ratio=0.08, run_time=1.4))
         self.hold(1.9)
         self.say("They are not learned, and they never change.")
@@ -539,11 +655,11 @@ class NoDenseLayer(Explainer):
         self.say("Remember the dense layer?", parts={"dense layer": ADDS})
         self.play(*self.fade(1, left, right), *map(FadeIn, [*words, *old]), run_time=0.6)
         self.hold(2.7)
-        self.say(f"The filter that scores the cells has {scoring} parameters.", parts={f"{scoring} parameters": ADDS})
+        self.say(f"The scoring layer has {scoring} parameters.", parts={f"{scoring} parameters": ADDS})
         ghost.shown.set_value(1)
         self.play(*map(FadeOut, old), run_time=0.3)
         self.play(size.animate.set_value(big * np.sqrt(scoring / dense)), run_time=1.6)
-        new = [put(text("the filter that scores", 36, ADDS), x, 0.5), put(text(f"{scoring}", 54, ADDS), x, -0.5),
+        new = [put(text("the scoring layer", 36, ADDS), x, 0.5), put(text(f"{scoring}", 54, ADDS), x, -0.5),
                put(text("parameters", 30, INK), x, -1.0)]
         point = Drawn(lambda m: m.set_segments(np.array([[x, -1.4, 0], [x, -2.4, 0], [x, -2.4, 0]]),
                                                np.array([[x, -2.4, 0], [x - 0.12, -2.22, 0], [x + 0.12, -2.22, 0]])),
@@ -563,9 +679,10 @@ class BeforeTraining(Explainer):
         over = tint(shares, image)
         dot, truth = marker(image, answer, COORDS, 0.14), cross(image, center)
         self.add(image, over, *dot, *truth)
-        self.say("How does the filter learn to color in the shape?", parts={"color in": ADDS})
+        self.say("How does the scoring layer learn to color in the shape?",
+                 parts={"scoring layer": FILTER, "color in": ADDS})
         self.hold(3)
-        self.say("Before training, every cell gets a little of the vote.")
+        self.say("At first, its 129 numbers are random. Every cell gets a little of the vote.")
         note = [put(text("largest share", 28, MUTED), 3.8, 2.1),
                 put(text(f"{100 * shares.max():.1f}%", 60, ADDS), 3.8, 1.2)]
         self.play(*self.fade(1, over), *map(FadeIn, note), run_time=0.6)
@@ -668,11 +785,54 @@ class PushedUp(Explainer):
             if i == 0:
                 self.say("Nearly all the cells on the shape. Less than half of the background.")
         self.hold(2)
-        self.say("And there is only one filter, for all the cells of all the images.", parts={"one filter": FILTER})
+        self.say("And there is only one scoring layer, for all cells of all images.",
+                 parts={"one scoring layer": FILTER})
         self.hold(3.6)
         self.say("So it learns the one rule that nearly always helps:")
         self.hold(3)
         self.say("a high score on the shape, a low score elsewhere.", parts={"a high score on the shape": ADDS})
+        self.hold(3.8)
+
+
+class ErrorTravelsBack(Explainer):
+    """One step of training changes every learned layer at once."""
+
+    def construct(self) -> None:
+        m = Machine()
+        for d in m.everything():
+            d.shown.set_value(1)
+        for layer in m.net:
+            for q in layer.parts:
+                if hasattr(q, "filled"):
+                    q.filled.set_value(1)
+        self.add(*m.everything(), *m.lower_words(), *m.brace)
+        for word in m.lower_words():
+            word.set_z_index(13)  # above the line that follows
+        self.say("How far does the push reach? The error starts at the answer.", parts={"The error": COORDS})
+        spot = ValueTracker(0)  # how far back the error has come
+        y = m.low
+        corner = [np.array(p) for p in m.turns]
+        path = np.array([[5.0, y], [2.1, y], [-2.05, y], [-5.75, y], corner[2], corner[1],
+                         *(m.middle(layer)[:2] for layer in reversed(m.net))])
+        length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+
+        def trail(d: Drawn) -> None:
+            t = spot.get_value() * length[-1]
+            ts = np.append(length[length < t], t)
+            points = np.stack([np.interp(ts, length, path[:, 0]), np.interp(ts, length, path[:, 1]), 0 * ts], axis=1)
+            d.set_points_as_corners(points if len(points) > 1 else np.repeat(points, 2, axis=0))
+        line = Drawn(trail, COORDS, 7, z=12, shown=1)
+        self.add(line)
+        self.hold(3.2)
+        self.say("It travels back through the average and softmax, to the scoring layer,",
+                 parts={"scoring layer": FILTER})
+        self.play(spot.animate(rate_func=linear).set_value(length[3] / length[-1]), run_time=2.4)
+        self.hold(1.4)
+        self.say("and on through all four shrinking layers.", parts={"four shrinking layers": FILTER})
+        self.play(spot.animate(rate_func=linear).set_value(1), run_time=2.4)
+        self.hold(1.2)
+        self.say("So in every step of training, all learned layers change together.",
+                 parts={"all learned layers": FILTER})
         self.hold(3.8)
 
 
@@ -1004,33 +1164,27 @@ class FurtherAway(Explainer):
             return put(text(f"{miss:.{i}f} px off", 60, COORDS), 3.8, -0.2)
         words = [share(v) for v in on]
         self.add(first, second, *overs, *dots[0], *truths[0], *dots[1], *truths[1])
-        self.say("Is a shape this large hopeless, then?")
-        self.play(*self.fade(1, first), *map(FadeIn, words[0]), run_time=0.5)
-        self.hold(2.7)
-        self.say("The network colors in the background, and misses.", parts={"colors in": ADDS})
-        self.play(*self.fade(1, overs[0]), run_time=0.5)
+        self.say("Such a large shape is missed. What helps?")
+        self.play(*self.fade(1, first, overs[0]), *map(FadeIn, words[0]), run_time=0.5)
         miss = off(0)
         self.play(*self.fade(1, dots[0], truths[0]), FadeIn(miss), run_time=0.4)
         self.hold(2.8)
-        self.say("But seen from further away, a large shape is a normal shape.")
+        self.say("One solution: look at it from further away.", parts={"from further away": FILTER})
         self.play(*self.fade(0, overs[0], dots[0], truths[0]), FadeOut(miss), *map(FadeOut, words[0]), run_time=0.4)
         second.shown.set_value(1)
         first.shown.set_value(0)
-        self.play(second.pose.animate.to(width=256), run_time=1.6)
-        self.play(*map(FadeIn, words[1]), run_time=0.4)
-        self.hold(1.6)
-        self.say("The same network, without any new training:", parts={"same network": FILTER})
-        self.play(*self.fade(1, overs[1]), run_time=0.6)
+        self.play(second.pose.animate.to(width=256), run_time=1.4)
+        self.play(*map(FadeIn, words[1]), run_time=0.3)
         self.hold(1)
+        self.say("Now it is a normal shape again, for the very same network.", parts={"very same network": FILTER})
+        self.play(*self.fade(1, overs[1]), run_time=0.5)
         self.play(*self.fade(1, dots[1], truths[1]), FadeIn(off(1)), run_time=0.4)
-        self.hold(2.4)
+        self.hold(2.6)
         note = put(text("on 600 shapes of 200 to 240 px", 25, MUTED), 3.8, -2.0)
         self.say(f"Typically {typical[0]:.0f} px off before, and {typical[1]:.1f} px from further away.",
                  parts={f"{typical[1]:.1f} px": COORDS})
         self.play(FadeIn(note), run_time=0.3)
         self.hold(3.4)
-        self.say("It did not learn anything new. We only asked a question it knows.")
-        self.hold(3.8)
 
 
 class TheMap(coordinates_vs_map.TheMap):
@@ -1044,101 +1198,213 @@ class Peak(coordinates_vs_map.Peak):
     """The map as a landscape, and its highest point."""
 
 
-class EveryVote(Explainer):
-    """A texture neither network was trained on: stray votes pull an average, but not a peak."""
+def sheet_of(values: np.ndarray, x: float, side: float = 6.1, y: float = 0.35) -> tuple[Panel, Drawn, list[Any]]:
+    """All 256 scores as whole numbers."""
+    colors = heat(np.maximum(values + 12, 0), ADDS)
+    sheet = Panel(colors, (x, y), side)
+    words = [signs(f"{v:.0f}").replace("−0", "0") for v in values.flatten()]
+    return sheet, sheet.grid(color="#2b343e", width=1), numbers(sheet, words, colors, 15)
+
+
+class NoisyScores(Explainer):
+    """What heavy noise does to the scores of one image."""
+
+    def construct(self) -> None:
+        pictures, scores = G["noise_pictures"], G["noise_scores"].astype(float)
+        images = [Panel(p, (-3.6, 0.35), 6.1) for p in pictures]
+        sheets = [sheet_of(v, 3.6) for v in scores]
+        clean, noise = (float(v) for v in G["noise_background_score"])
+        for image, (sheet, mesh, _) in zip(images, sheets):
+            self.add(image, sheet, mesh)
+        self.say("How does it cope with noise? These are the scores without any.")
+        self.play(*self.fade(1, images[0], *sheets[0][:2]), *map(FadeIn, sheets[0][2]), run_time=0.6)
+        self.hold(3.2)
+        self.say("Now the same image, with heavy noise. It never saw noise in training.")
+        self.play(*map(FadeOut, sheets[0][2]), run_time=0.3)
+        self.play(*self.fade(1, images[1], *sheets[1][:2]), *map(FadeIn, sheets[1][2]), run_time=0.7)
+        self.hold(3.4)
+        self.say("On the shape, the scores hardly change: still about 1.", parts={"On the shape": ADDS})
+        self.hold(3.4)
+        self.say(signs(f"But the background rises, typically from {clean:.0f} to {noise:.0f}."),
+                 parts={"the background": SUBTRACTS})
+        self.hold(4)
+
+
+class ManySmallVotes(Explainer):
+    """Weak votes from everywhere: harmless one by one, but not together. And a map, which only has a peak."""
 
     def construct(self) -> None:
         xs, y, side = (-3.6, 3.6), 0.45, 5.6
-        picture, center, shares = G["strange_picture"], G["strange_center"], G["strange_weights"].astype(float)
-        left, right = (Panel(picture, (x, y), side) for x in xs)
-        over = tint(np.minimum(shares, np.quantile(shares, 0.995)) ** 0.5, left)
-        titles = [put(text(s, 32, c), x, y + side / 2 + 0.2)
-                  for s, c, x in (("average", COORDS, xs[0]), ("map", MAP, xs[1]))]
-        note = put(text("weak votes are drawn brighter than they are", 22, MUTED), xs[0], -2.72)
-        now = ValueTracker(0)
-        at = lambda: G["strange_answer"] * (1 - now.get_value()) + G["strange_kept"] * now.get_value()  # noqa: E731
-        dot = marker(left, at, COORDS, 0.14)
-        truth = [cross(p, center, 0.13, z=18, width=3) for p in (left, right)]
-        self.add(left, right, over, *dot, *truth[0], *truth[1])
-        self.say("Which one is better? Try a texture that neither has ever seen.")
-        self.play(*self.fade(1, left, right), *map(FadeIn, titles), run_time=0.5)
-        self.play(*self.fade(1, truth), run_time=0.4)
+        off, off_small = (100 * float(G[f"{n}_votes_off"][1]) for n in ("noise", "noise_small"))
+        weights, background = G["noise_weights"][1].astype(float), G["noise_background"]
+        most, count = 100 * weights[background].max(), int(background.sum())
+        self.say(f"This image has {count} background cells. "
+                 f"None gets more than {np.ceil(most * 10) / 10:.1f}% of the vote.")
+        left = Panel((G["noise_pictures"][1] * 0.4).astype(np.uint8), (xs[0], y), side)
+        over = tint((weights / weights.max()) ** 0.35, left)
+        note = put(text("picture dimmed, weak votes drawn brighter", 22, MUTED), xs[0], -2.72)
+        self.add(left, over)
+        self.play(*self.fade(1, left, over), FadeIn(note), run_time=0.6)
+        self.hold(3.6)
+        self.say(f"But together, such cells typically get {off:.0f}%, and most are far away.")
+        lines = [put(text(f"{off:.0f}% of the vote", 44, ADDS), xs[1], 2.1),
+                 put(text("is off the shape", 30, INK), xs[1], 1.45),
+                 put(text(f"typically {G['noise_miss'][0]:.1f} px off", 44, COORDS), xs[1], -0.2),
+                 put(text(f"{G['noise_clean_miss']:.2f} px without noise", 28, MUTED), xs[1], -0.9)]
+        self.play(*map(FadeIn, lines[:2]), run_time=0.4)
+        self.hold(2)
+        self.play(*map(FadeIn, lines[2:]), run_time=0.4)
+        self.hold(2)
+        self.say("A small shape has fewer cells to vote for it, so it suffers more.", parts={"A small shape": ADDS})
+        small = Panel((G["noise_small_pictures"][1] * 0.4).astype(np.uint8), (xs[0], y), side, z=4)
+        votes = G["noise_small_weights"][1].astype(float)
+        over_small = tint((votes / votes.max()) ** 0.35, small, z=5)
+        at, center = G["noise_small_answers"][1], G["noise_small_center"]
+        marks = [*marker(small, at, COORDS, 0.14), *cross(small, center, 0.15)]
+        self.add(small, over_small, *marks)
+        self.play(*map(FadeOut, lines), *self.fade(1, small, over_small), run_time=0.5)
+        more = [put(text(f"{off_small:.0f}% of the vote", 44, ADDS), xs[1], 2.1),
+                put(text("is off the shape", 30, INK), xs[1], 1.45),
+                put(text(f"typically {G['noise_small_miss'][0]:.0f} px off", 44, COORDS), xs[1], -0.2)]
+        self.play(*map(FadeIn, more), *self.fade(1, marks), run_time=0.5)
+        self.hold(3.8)
+        self.say("A map does not count votes. It only looks at its highest point.",
+                 parts={"A map": MAP, "highest point": MAP})
+        output = G["noise_small_map"].astype(float)
+        sheet = Panel(heat(output, MAP), (xs[1], y), side, (32.5, 32.5), 64)
+        title = put(text("the map for this image", 28, MAP), xs[1], y + side / 2 + 0.2)
+        self.add(sheet)
+        self.play(*map(FadeOut, more), run_time=0.3)
+        self.play(*self.fade(1, sheet), FadeIn(title), run_time=0.5)
         self.hold(3)
-        self.say("In an average, every cell has a vote. Some far away are fooled.",
-                 parts={"every cell has a vote": ADDS})
-        self.play(*self.fade(1, over), FadeIn(note), run_time=0.6)
-        self.hold(3.3)
-        far = G["strange_answer"] - center
-        self.say(f"Together they pull the answer {np.linalg.norm(far):.0f} px away.", parts={"the answer": COORDS})
-        self.play(*self.fade(1, dot), run_time=0.4)
-        self.hold(3)
-        self.say("Take away the votes far from the shape, and it is back.")
-        kept = np.where(G["strange_far"], 0, np.asarray(over.opacity))
-        over.opacity = kept
-        over.redraw()
-        self.play(now.animate.set_value(1), run_time=1)
-        self.hold(2.7)
-        self.say("A map only looks at its peak. Weak votes elsewhere do not matter.", parts={"peak": MAP})
-        output = G["strange_map"].astype(float)
-        # output cell c is centered on pixel 4c, so in cells the picture is half a cell further along than px / 4
-        glow = Panel(np.broadcast_to(rgb(MAP), (64, 64, 3)), (xs[1], y), side, (32.5, 32.5), 64, z=2)
-        glow.opacity = np.clip(output / output.max(), 0, 1)
-        glow.solid.set_value(0)
-        turn = np.linspace(0, 2 * np.pi, 49)
-        ring = 0.3 * np.stack([np.cos(turn), np.sin(turn), 0 * turn], axis=1)
-        rim = Drawn(lambda m: m.set_points_as_corners(right.spot(*G["strange_peak"]) + ring), INK, 4, z=9)
-        self.add(glow, rim)
-        self.play(*self.fade(0, truth[1]), *self.fade(1, glow), run_time=0.5)
-        self.play(*self.fade(1, rim), run_time=0.4)
+        away = float(G["noise_small_map_away"])
+        self.say(f"Here it is {output.max():.2f}. Far from the shape, it typically stays around {away:.2f}.")
+        end = put(text(f"typically {G['noise_small_miss'][1]:.1f} px off", 30, MAP), xs[1], -2.78)
+        self.play(FadeIn(end), run_time=0.4)
+        self.hold(4)
+
+
+class HollowShape(Explainer):
+    """A ring of votes around an empty middle."""
+
+    def construct(self) -> None:
+        pictures, scores = G["hollow_pictures"], G["hollow_scores"].astype(float)
+        images = [Panel(p, (-3.6, 0.35), 6.1) for p in pictures]
+        sheet, mesh, words = sheet_of(scores, 3.6)
+        over = tint(G["hollow_weights"], images[1])
+        marks = [*marker(images[1], G["hollow_answer"], COORDS, 0.13),
+                 *cross(images[1], G["hollow_center"], 0.1, z=30, width=3)]
+        self.add(*images, sheet, mesh, over, *marks)
+        self.say("And a hollow shape? It only ever saw filled ones.")
+        self.play(*self.fade(1, images[0]), run_time=0.4)
+        self.hold(0.9)
+        self.play(*self.fade(1, images[1]), run_time=0.6)
+        self.hold(1.9)
+        self.say("The outline scores high. The hole scores as low as the background.", parts={"The outline": ADDS})
+        assert G["hollow_hole"] < -10
+        self.play(*self.fade(1, sheet, mesh), *map(FadeIn, words), run_time=0.6)
+        self.hold(4)
+        on = 100 * float(G["hollow_votes_on"])
+        self.say(f"So {on:.0f}% of the vote is on the ring, all the way around the center.",
+                 parts={"on the ring": ADDS})
+        self.play(*self.fade(1, over), run_time=0.6)
         self.hold(3.4)
+        miss, _, _, even = (float(v) for v in G["hollow_miss"])
+        self.say("The votes from all sides cancel out, and the average lands in the empty middle.")
+        self.play(*self.fade(1, marks), run_time=0.4)
+        self.hold(3.8)
+        self.say(f"Typically {miss:.1f} px off. A perfectly even ring would give {even:.1f} px, too.",
+                 parts={f"{miss:.1f} px off": COORDS})
+        self.hold(4)
 
 
-class TradeOff(Explainer):
-    """Typical misses on seven kinds of images, for both networks."""
+class HollowMap(Explainer):
+    """The map on a large shape, filled and hollow."""
+
+    def construct(self) -> None:
+        xs, y, side = (-3.6, 3.6), 0.6, 5.2
+        pictures, maps = G["hollow_pictures"], G["hollow_maps"].astype(float)
+        panels = [Panel(p, (x, y), side) for p, x in zip(pictures, xs)]
+        glows = []
+        for x, m in zip(xs, maps):
+            glow = Panel(np.broadcast_to(rgb(MAP), (64, 64, 3)), (x, y), side, (32.5, 32.5), 64, z=2)
+            glow.opacity = np.clip(m, 0, 1)
+            glow.solid.set_value(0)
+            glows.append(glow)
+        filled, hollow = (float(v) for v in G["hollow_there"])
+        miss = [float(v) for v in G["hollow_miss"]]
+        titles = [put(text(s, 30, INK), x, y + side / 2 + 0.2) for s, x in zip(("filled", "hollow"), xs)]
+        self.add(*panels, *glows)
+        self.say("A map has to light up at the center itself.", parts={"A map": MAP})
+        self.play(*self.fade(1, panels[0], glows[0]), FadeIn(titles[0]), run_time=0.6)
+        turn = np.linspace(0, 2 * np.pi, 49)
+        ring = 0.32 * np.stack([np.cos(turn), np.sin(turn), 0 * turn], axis=1)
+        rims = [Drawn(lambda m, p=p, c=c: m.set_points_as_corners(p.spot(*c) + ring), INK, 4, z=9)
+                for p, c in zip(panels, (G["hollow_center"],) * 2)]
+        self.add(*rims)
+        words = [put(text(f"at the center: {v}", 34, MAP), x, -2.6)
+                 for v, x in zip((f"{filled:.2f}", f"{hollow:.3f}"), xs)]
+        self.play(*self.fade(1, rims[0]), FadeIn(words[0]), run_time=0.4)
+        self.hold(2.6)
+        self.say("In a large hollow shape, the center looks just like background.")
+        self.play(*self.fade(1, panels[1], glows[1]), FadeIn(titles[1]), run_time=0.6)
+        self.hold(2.8)
+        self.say("Nothing lights up there. The map has no peak left to look at.", parts={"no peak left": MAP})
+        self.play(*self.fade(1, rims[1]), FadeIn(words[1]), run_time=0.4)
+        self.hold(3.6)
+        self.say(f"Typical miss on large hollow shapes: map {miss[1]:.0f} px, average {miss[0]:.1f} px.",
+                 parts={f"map {miss[1]:.0f} px": MAP, f"average {miss[0]:.1f} px": COORDS})
+        self.hold(4)
+
+
+class AllThree(Explainer):
+    """Typical misses of the dense layers, the average and the map, on clean and on strange images."""
 
     def construct(self) -> None:
         rows = json.loads((DATA / "01_changed_images.json").read_text())
 
         def score(condition: str, start: str) -> float:
-            found = [r["by_size"]["64-96"]["median_px"] for r in rows
-                     if r["condition"] == condition and r["run"].startswith(start)]
-            assert len(found) == 2
-            return float(np.mean(found))
+            return float(np.mean([r["by_size"]["64-96"]["median_px"] for r in rows
+                                  if r["condition"] == condition and r["run"].startswith(start)]))
         kinds = (("plain", "clean"), ("noise10", "light noise"), ("blur", "blurred"), ("faint", "faint colors"),
-                 ("outline", "hollow shapes"),
-                 ("noise50", "heavy noise"), ("texture", "texture"))
-        self.say("Typical misses, in px. Both were trained on clean images only.")
-        heads = [put(text(s, 34, c), x, 2.95) for s, c, x in (("average", COORDS, 1.3), ("map", MAP, 4.6))]
+                 ("outline", "hollow"), ("noise50", "heavy noise"), ("texture", "texture"))
+        starts = ("coord_l1", "coord_avg_l1", "decay_w16d6")
+        table = [(name, [score(key, start) for start in starts]) for key, name in kinds]
+        for k, name in enumerate(("200 to 240 px", "from further away")):
+            others = G["huge_others"][:, k]
+            table.append((name, [float(others[1]), float(G["huge_miss"][k]), float(others[0])]))
+        xs, colors = (0.2, 2.9, 5.6), (ADDS, COORDS, MAP)
+        self.say("And the dense layers from the first video? Here are all three.", parts={"dense layers": ADDS})
+        heads = [put(text(s, 32, c), x, 3.05) for s, c, x in zip(("dense layers", "average", "map"), colors, xs)]
         self.play(*map(FadeIn, heads), run_time=0.4)
         lines = []
-        for i, (key, name) in enumerate(kinds):
-            y = 2.15 - i * 0.74
-            a, b = score(key, "coord_avg_l1"), score(key, "decay_w16d6")
-            looks = [(44, c) if v == min(a, b) else (36, QUIET) for v, c in ((a, COORDS), (b, MAP))]
-            lines.append([put(text(name, 34, INK), -3.6, y), *(
-                put(text(f"{v:.2f}" if v < 10 else f"{v:.0f}", *look), x, y)
-                for v, look, x in zip((a, b), looks, (1.3, 4.6)))])
-        for line in lines[:5]:
+        for i, (name, values) in enumerate(table):
+            y = 2.4 - i * 0.605
+            lines.append([put(text(name, 31, INK), -4.4, y), *(
+                put(text(f"{v:.2f}" if v < 10 else f"{v:.0f}", *((41, c) if v == min(values) else (33, QUIET))), x, y)
+                for v, c, x in zip(values, colors, xs))])
+        for line in lines[:1]:
             self.play(*map(FadeIn, line), run_time=0.35)
-            self.hold(0.5)
-        self.hold(1.6)
-        self.say("On clean, blurred, faint and hollow shapes, the average is more exact.",
-                 parts={"the average": COORDS})
-        self.hold(3.6)
-        self.say("On heavy noise and textures, the map holds up better.", parts={"the map": MAP})
-        for line in lines[5:]:
-            self.play(*map(FadeIn, line), run_time=0.35)
-            self.hold(0.5)
-        self.hold(3.4)
-        note = put(text("shapes of 64 to 96 px, average of two networks each", 22, MUTED), 0, -2.82)
+        self.hold(2.2)
+        self.say("Typical misses in px. All were trained on clean, filled shapes only.")
+        for line in lines[1:]:
+            self.play(*map(FadeIn, line), run_time=0.3)
+            self.hold(0.3)
+        note = put(text("shapes of 64 to 96 px, except in the last two rows", 21, MUTED), 0, -2.85)
         self.play(FadeIn(note), run_time=0.3)
+        self.hold(1)
+        self.say("On clean images, the dense layers even beat the map, but not the average.",
+                 parts={"dense layers": ADDS, "the map": MAP, "the average": COORDS})
+        self.hold(4)
+        self.say("On heavy noise and textures, the map is the one to trust.", parts={"the map": MAP})
+        self.hold(4)
         self.say("Color in the shape, take the average: simple, and very exact.",
                  parts={"Color in": ADDS, "average": COORDS})
-        self.hold(4)
+        self.hold(4.2)
 
 
-# in playing order; training on larger shapes is still to come, after LessThanHalf
-PARTS = (ColoredByHand, RowOfBoxes, OneQuestion, TheRealNetwork, SmallFilter, EveryCell, Shares, AddUpToOne,
-         WrittenDown, NoDenseLayer, BeforeTraining, PushTheScores, ManyImages, PushedUp, Stages, HowCouldItKnow,
-         OnlyTheOutline, Unusual, ColoredIn, SameColorTwoScores, HalfAndHalf, LessThanHalf, FurtherAway, TheMap, Peak,
-         EveryVote, TradeOff)
+# in playing order; training on larger shapes, the second solution, is still to come after FurtherAway
+PARTS = (ColoredByHand, RowOfBoxes, OneQuestion, WholeNetwork, TheCode, BeforeTraining, PushTheScores, ManyImages,
+         PushedUp, ErrorTravelsBack, Stages, OneScore, EveryCell, Shares, AddUpToOne, WrittenDown, NoDenseLayer,
+         HowCouldItKnow, OnlyTheOutline, Unusual, ColoredIn, SameColorTwoScores, HalfAndHalf, LessThanHalf, FurtherAway,
+         TheMap, Peak, NoisyScores, ManySmallVotes, HollowShape, HollowMap, AllThree)
