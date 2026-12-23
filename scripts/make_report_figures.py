@@ -42,12 +42,7 @@ def lines_by_size(ax: Any, groups: list[tuple[str, list[Run]]], metric: str,
                         textcoords="offset points", va="center", color=INK, fontsize=10)
     ax.set_xticks(range(len(sizes)), [f"{s} px" for s in sizes])
     ax.set_xlabel("Shape size", color=MUTED)
-    ax.grid(axis="y", color=GRID, lw=1)
-    ax.set_axisbelow(True)
-    ax.tick_params(colors=MUTED, length=0)
-    for side in ("top", "right", "left"):
-        ax.spines[side].set_visible(False)
-    ax.spines["bottom"].set_color(GRID)
+    plain_axes(ax)
     ax.margins(x=0.06)
 
 
@@ -55,6 +50,15 @@ def solved_line(ax: Any) -> None:
     ax.axhline(SOLVED_PX, color=MUTED, lw=1.5, ls=(0, (6, 4)), zorder=1)
     ax.annotate(f"solved: {SOLVED_PX:g} px", (3, SOLVED_PX), xytext=(14, 5), textcoords="offset points",
                 color=MUTED, fontsize=9, ha="right")
+
+
+def plain_axes(ax: Any) -> None:
+    ax.grid(axis="y", color=GRID, lw=1)
+    ax.set_axisbelow(True)
+    ax.tick_params(colors=MUTED, length=0)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
 
 
 def coordinates_vs_heatmap(out: Path) -> None:
@@ -96,7 +100,36 @@ def depth(out: Path) -> None:
     plt.close(fig)
 
 
-FIGURES = (coordinates_vs_heatmap, depth)
+def where_before_what(out: Path) -> None:
+    runs = load("03_learning_curves.json")
+    fig, (top, bottom) = plt.subplots(2, 1, figsize=(8, 5.6), sharex=True, gridspec_kw={"hspace": 0.32})
+    for ax, metric, scale, color in ((top, "single/median_center_px", 1, COLORS[0]),
+                                     (bottom, "single/accuracy", 100, COLORS[1])):
+        for run in runs:
+            shown = [(e, scale * v) for e, v in zip(run["epoch"], run[metric]) if e <= 400]
+            ax.plot(*zip(*shown), color=color, lw=2, alpha=0.75)
+        plain_axes(ax)
+    top.set_yscale("log")
+    top.set_yticks([0.5, 1, 2, 5, 10, 20], ["0.5", "1", "2", "5", "10", "20"])
+    top.minorticks_off()
+    top.axhline(SOLVED_PX, color=MUTED, lw=1.5, ls=(0, (6, 4)), zorder=1)
+    top.annotate("solved: 2 px", (400, SOLVED_PX), xytext=(0, 5), textcoords="offset points", ha="right",
+                 color=MUTED, fontsize=9)
+    top.set_title("Where: median center error (px, log scale)", loc="left", color=INK, fontsize=11)
+    bottom.axhline(100 / 3, color=MUTED, lw=1.5, ls=(0, (6, 4)), zorder=1)
+    bottom.annotate("guessing: 33%", (400, 100 / 3), xytext=(0, 5), textcoords="offset points", ha="right",
+                    color=MUTED, fontsize=9)
+    bottom.set_ylim(0, 104)
+    bottom.set_yticks(range(0, 101, 25), [f"{v}%" for v in range(0, 101, 25)])
+    bottom.set_title("What: shapes named correctly", loc="left", color=INK, fontsize=11)
+    bottom.set_xlabel("Epochs of 1,000 new images", color=MUTED)
+    fig.suptitle("A model learns where a shape is long before it learns what it is",
+                 x=0.125, y=0.985, ha="left", color=INK, fontsize=12)
+    fig.savefig(out / "03_where_before_what.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+FIGURES = (coordinates_vs_heatmap, depth, where_before_what)
 
 
 def main() -> None:
