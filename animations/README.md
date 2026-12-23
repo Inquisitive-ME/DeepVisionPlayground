@@ -11,6 +11,7 @@ Every image, feature map and output shown is real, exported from trained models.
 | `how_far_a_model_sees.py` | [Report 2](../docs/reports/02_how_far_a_model_sees.md) |
 | `joined_branches.py` | [Report 7](../docs/reports/07_joining_small_models.md) |
 | `fixed_vs_unlimited.py` | [Report 9](../docs/reports/09_fixed_vs_unlimited_data.md) |
+| `wrong_thing.py` | Report 12, in progress |
 
 `plates.py` holds the drawing pieces they share: pictures you can zoom into down to the pixel, and
 a network drawn as a row of its feature maps. `render.py` renders and joins an animation's parts.
