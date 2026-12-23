@@ -1,7 +1,7 @@
 import torch
 
-from models.center_heatmap_net import CenterHeatmapNet
-from scripts.branch_roles import average_features, images_of, score
+from models.center_heatmap_net import CenterHeatmapNet, HeatmapOutput
+from scripts.branch_roles import average_features, images_of, score, show_another_shape
 
 
 def _model():
@@ -57,3 +57,40 @@ def test_names_are_also_read_at_the_true_center():
     result = score(_RightNameOnlyAtTheCenter(anns), _images())
     assert result["accuracy"] == 0
     assert result["accuracy_at_true_center"] == 1
+
+
+class _Feature(torch.nn.Module):
+    """One output channel per class, lit at the center of the shape (told apart by its color)."""
+
+    def __init__(self, stride):
+        super().__init__()
+        self.stride = stride
+
+    def forward(self, x):
+        cells = torch.nn.functional.avg_pool2d(x, self.stride)
+        return (cells == cells.amax(dim=(1, 2, 3), keepdim=True)).float()
+
+
+def test_another_shape_for_one_branch_lands_in_the_same_place():
+    """Two branches that each mark (class, place): the model takes the place from one, the name from the other."""
+    model = CenterHeatmapNet(num_classes=3, stride=4, branches=((8, 4), (8, 4)))
+    model.encoder.branches = torch.nn.ModuleList([_Feature(4), _Feature(4)])
+    model.decoder = torch.nn.Identity()
+
+    def forward(x):
+        place, name = model.encoder(x).split(3, dim=1)
+        offset = torch.full((len(x), 2, 16, 16), 0.5)
+        return HeatmapOutput(place.sum(dim=1, keepdim=True), offset, name, stride=4)
+
+    model.forward = forward
+    places = torch.tensor([[4, 7], [9, 3], [12, 12], [2, 8]])  # x, y in cells
+    images = torch.zeros(4, 3, 64, 64)
+    anns = []
+    for i, ((x, y), shape) in enumerate(zip(places.tolist(), (0, 1, 2, 1))):
+        images[i, shape, y * 4:y * 4 + 4, x * 4:x * 4 + 4] = 1
+        anns.append([{"center": (x * 4 / 64, y * 4 / 64), "shape": shape}])
+
+    names = show_another_shape(model, [(images, anns)], branch=1)
+    assert names == {"median_px": 0.0, "named_as_this_branch_saw": 1.0, "named_as_the_others_saw": 0.0}
+    place = show_another_shape(model, [(images, anns)], branch=0)
+    assert place == {"median_px": 0.0, "named_as_this_branch_saw": 0.0, "named_as_the_others_saw": 1.0}

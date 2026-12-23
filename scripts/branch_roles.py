@@ -6,6 +6,9 @@ A silenced branch still runs, but its features are replaced by their average ove
 images, so it says the same thing whatever the image shows. Names are scored twice: where
 the model itself points, and at the true center, since a model that lost the position reads
 the name off the wrong spot.
+
+Each branch is also shown a different shape than the others, moved to the same place, to see
+which one the name follows.
 """
 from __future__ import annotations
 
@@ -68,6 +71,35 @@ def score(
     }
 
 
+@torch.no_grad()
+def show_another_shape(model: Any, loader: Any, branch: int) -> dict[str, float]:
+    """``branch`` gets the features of the next image in the batch, moved by whole cells so that
+    both shapes are in the same place. Scored where the two shapes differ."""
+    errors, names, here, there = [], [], [], []
+    for images, anns in loader:
+        true = torch.tensor([a[0]["center"] for a in anns], device=images.device) * images.shape[-1]
+        shape = torch.tensor([a[0]["shape"] for a in anns], device=images.device)
+
+        def from_the_next_image(_module: Any, _input: Any, out: torch.Tensor) -> torch.Tensor:
+            cells = ((true - true.roll(-1, 0)) * out.shape[-1] / images.shape[-1]).round().long().tolist()
+            return torch.stack([f.roll((dy, dx), (1, 2)) for f, (dx, dy) in zip(out.roll(-1, 0), cells)])
+
+        hook = model.encoder.branches[branch].register_forward_hook(from_the_next_image)
+        centers, classes = model.decode(model(images))
+        hook.remove()
+        differs = shape != shape.roll(-1, 0)
+        errors.append((centers - true).norm(dim=1)[differs])
+        names.append(classes[differs])
+        here.append(shape[differs])
+        there.append(shape.roll(-1, 0)[differs])
+    given = torch.cat(names)
+    return {
+        "median_px": round(torch.cat(errors).median().item(), 3),
+        "named_as_this_branch_saw": round((given == torch.cat(there)).float().mean().item(), 4),
+        "named_as_the_others_saw": round((given == torch.cat(here)).float().mean().item(), 4),
+    }
+
+
 def roles(run_dir: Path, num_images: int, test_seed: int) -> list[dict[str, Any]]:
     model, cfg, defaults, device = _load_run(run_dir)
     if cfg["task"] != "heatmap" or not cfg.get("branches"):
@@ -81,6 +113,13 @@ def roles(run_dir: Path, num_images: int, test_seed: int) -> list[dict[str, Any]
             "condition": "both" if silenced is None else f"without_{cfg['branches'][silenced]}",
             "by_size": {f"{size[0]}-{size[1]}": score(
                 model, images_of(size, defaults.image_size, num_images, test_seed, device), silenced, average,
+            ) for size in SIZES},
+        })
+    for branch, name in enumerate(cfg["branches"]):
+        rows.append({
+            "run": run_dir.name, "condition": f"another_shape_for_{name}",
+            "by_size": {f"{size[0]}-{size[1]}": show_another_shape(
+                model, images_of(size, defaults.image_size, num_images, test_seed, device), branch,
             ) for size in SIZES},
         })
     return rows
@@ -97,9 +136,9 @@ def main() -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(rows, indent=1) + "\n")
     for r in rows:
-        cells = "  ".join(f"{size}px {v['median_px']:6.2f}/{v['accuracy_at_true_center']:.3f}"
-                          for size, v in r["by_size"].items())
-        print(f"{r['run']:30} {r['condition']:14} {cells}")
+        shown = "named_as_this_branch_saw" if r["condition"].startswith("another") else "accuracy_at_true_center"
+        cells = "  ".join(f"{size}px {v['median_px']:6.2f}/{v[shown]:.3f}" for size, v in r["by_size"].items())
+        print(f"{r['run']:30} {r['condition']:22} {cells}")
 
 
 if __name__ == "__main__":
