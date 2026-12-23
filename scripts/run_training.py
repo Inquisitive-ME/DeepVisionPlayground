@@ -222,16 +222,17 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
-        "--coord-head", choices=("dense", "average"), default="dense",
+        "--coord-head", choices=("dense", "average", "average_attention"), default="dense",
         help=(
-            "Task single: 'dense' mixes the whole last grid into x and y with dense layers; "
-            "'average' takes the average position of its cells, weighted by a learned score."
+            "Tasks single and multi: 'dense' mixes the whole last grid into x and y with dense layers; "
+            "'average' takes the average position of its cells, weighted by a learned score (per "
+            "output, for multi); 'average_attention' (multi) lets the cells look at each other first."
         ),
     )
     p.add_argument(
         "--coord-loss", default="mse",
         help=(
-            "Task single: the error function for coordinates, or several joined with +, e.g. "
+            "Tasks single and multi: the error function for coordinates, or several joined with +, e.g. "
             f"'l1' or 'mse_cells+l1'. One of mse, {', '.join(COORD_LOSSES)}; see utils/coord_loss.py."
         ),
     )
@@ -427,8 +428,10 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
     look like an architecture comparison while training the same network."""
     if cfg.head_norm and cfg.task != "single":
         raise ValueError(f"head_norm only applies to task 'single', not {cfg.task!r}")
-    if (cfg.coord_head, cfg.coord_loss) != ("dense", "mse") and cfg.task != "single":
-        raise ValueError(f"coord_head and coord_loss only apply to task 'single', not {cfg.task!r}")
+    if (cfg.coord_head, cfg.coord_loss) != ("dense", "mse") and cfg.task not in ("single", "multi"):
+        raise ValueError(f"coord_head and coord_loss only apply to tasks 'single' and 'multi', not {cfg.task!r}")
+    if cfg.coord_head == "average_attention" and cfg.task != "multi":
+        raise ValueError("coord_head 'average_attention' is for task 'multi'")
     check_coord_loss(cfg.coord_loss)
     if cfg.head_norm and cfg.coord_head != "dense":
         raise ValueError("head_norm normalizes the dense layer, which coord_head 'average' does not have")
@@ -922,6 +925,7 @@ def main() -> None:
             encoder_type=encoder_type,
             max_objects=cfg.max_objects,
             hidden_dims=list(cfg.hidden_dims) if cfg.hidden_dims else None,
+            coord_head=cfg.coord_head,
         )
     if cfg.start_from:
         model.load_state_dict(torch.load(Path(cfg.start_from) / "model.pth", map_location="cpu"))
@@ -939,6 +943,8 @@ def main() -> None:
         lambda_class=cfg.lambda_class,
         lambda_conf=cfg.lambda_conf,
         class_match_weight=cfg.class_match_weight,
+        coord_error="" if cfg.coord_loss == "mse" else cfg.coord_loss,  # "mse", the default: as it always was
+        image_size=img_size,
     )
     heatmap_loss_fn = HeatmapLoss(lambda_class=cfg.lambda_class)
     multi_heatmap_loss_fn = MultiHeatmapLoss(lambda_class=cfg.lambda_class)

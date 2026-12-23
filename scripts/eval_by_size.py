@@ -3,7 +3,7 @@
 Every run is measured on the same generated test images. The default set is for exploring:
 looking at it while choosing what to try next slowly turns it into tuning data. For the
 numbers in a report, pass a ``--test-seed`` that has not been used before.
-Works for ``single`` and ``heatmap`` runs.
+Works for ``single`` and ``heatmap`` runs, and for ``multi`` by its most confident output.
 
     python -m scripts.eval_by_size runs/heatmap_* --out docs/reports/data/my_study.json
 
@@ -31,6 +31,9 @@ def predict(model: Any, task: str, images: torch.Tensor) -> tuple[torch.Tensor, 
     out = model(images)
     if task == "heatmap":
         return model.decode(out)
+    if task == "multi":  # its most confident output
+        best = model.decode(out, max_objects=1)
+        return best.centers_px[:, 0], best.class_ids[:, 0]
     w, h = images.shape[-1], images.shape[-2]
     return out[:, :2] * torch.tensor([w, h], device=images.device), out[:, 2:].argmax(dim=1)
 
@@ -71,12 +74,12 @@ def score_run(
     test_images: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     model, cfg, defaults, device = _load_run(run_dir)
-    if cfg["task"] not in ("single", "heatmap"):
+    if cfg["task"] not in ("single", "heatmap", "multi"):
         raise SystemExit(f"{run_dir}: only single-shape tasks are supported, got {cfg['task']!r}")
     by_size: dict[str, dict[str, float]] = {}
     for lo, hi in SIZES:
         loader = build_gpu_loader(
-            DatasetConfig.default_for_task(cfg["task"]).merged({"shape_size_range": (lo, hi), **(test_images or {})}),
+            DatasetConfig.default_for_task("single").merged({"shape_size_range": (lo, hi), **(test_images or {})}),
             batch_size=100, num_images=num_images, image_size=defaults.image_size,
             seed=test_seed, device=device, reseed_each_epoch=True,
         )

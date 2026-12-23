@@ -144,6 +144,7 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
             encoder_type=encoder_type,
             max_objects=int(cfg["max_objects"]),
             hidden_dims=cfg.get("hidden_dims") or None,
+            coord_head=cfg.get("coord_head", "dense"),
         )
     model.load_state_dict(torch.load(model_path, map_location=device))
     model = model.to(device)
