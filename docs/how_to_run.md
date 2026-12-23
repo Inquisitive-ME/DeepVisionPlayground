@@ -96,7 +96,7 @@ pretty-prints the bucket sweeps as a Markdown table.
 --coord-head average / --coord-loss l1
     Task single: answer with the average position of the last grid's cells,
     weighted by a learned score, instead of dense layers; and train on plain
-    instead of squared error.
+    instead of squared error. mse_cells is squared error in the same units as l1.
 
 --head-norm
     Affects: single. Normalizes the hidden layer. Without it, training silences

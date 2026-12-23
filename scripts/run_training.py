@@ -227,10 +227,11 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
-        "--coord-loss", choices=("mse", "l1"), default="mse",
+        "--coord-loss", choices=("mse", "mse_cells", "l1"), default="mse",
         help=(
-            "Task single: squared error (nearly zero once the answer is a few px off), or plain "
-            "error in units of 4 px, as in the heatmap model's fine-tuning."
+            "Task single: 'mse' is squared error with positions from 0 to 1, nearly zero once the "
+            "answer is a few px off. 'l1' is plain error in cells of 4 px, as in the heatmap model's "
+            "fine-tuning. 'mse_cells' is squared error in those same cells."
         ),
     )
     p.add_argument(
@@ -975,8 +976,11 @@ def main() -> None:
                     mse_term = mse(out[:, :2], centers)
                     ce_term = F.cross_entropy(out[:, 2:], classes)
                     coord_term = mse_term
+                    cells = img_size[0] / 4
                     if cfg.coord_loss == "l1":
-                        coord_term = F.l1_loss(out[:, :2], centers) * img_size[0] / 4
+                        coord_term = F.l1_loss(out[:, :2] * cells, centers * cells)
+                    elif cfg.coord_loss == "mse_cells":
+                        coord_term = mse(out[:, :2] * cells, centers * cells)
                     loss = coord_term + ce_term
                     sums["mse_centers"] += float(mse_term.detach()) * images.size(0)
                     sums["ce_class"] += float(ce_term.detach()) * images.size(0)
