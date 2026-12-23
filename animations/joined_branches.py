@@ -29,6 +29,8 @@ from animations.plates import (
     heat,
     marker,
     plate_size,
+    put,
+    span,
     spread,
     text,
     windows,
@@ -74,16 +76,6 @@ def scores(run: str, key: str, rows: Any = SCORES, **match: str) -> np.ndarray:
     found = [r for r in rows if r["run"].startswith(run) and all(r[k] == v for k, v in match.items())]
     assert len(found) == 3, (run, len(found))
     return np.array([[r["by_size"][s][key] for s in SIZES] for r in found])
-
-
-def put(word: Any, x: float, y: float) -> Any:
-    """Center a word on x, with the bottom of its first letter on y, so that words in a row line up."""
-    word.move_to([x, 0, 0])
-    return word.shift([0, y - word[0].get_bottom()[1], 0])
-
-
-def span(values: np.ndarray, digits: int = 0) -> str:
-    return f"{values.min():.{digits}f} to {values.max():.{digits}f}"
 
 
 class TwoNetworks(Explainer):

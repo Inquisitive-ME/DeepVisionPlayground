@@ -43,6 +43,16 @@ def text(s: str, size: float = 30, color: str = INK, parts: dict[str, str] | Non
     return Text(s, font=FONT, font_size=size, color=color, line_spacing=0.8, t2c=parts or {})
 
 
+def put(word: Any, x: float, y: float) -> Any:
+    """Center a word on x, with the bottom of its first letter on y, so that words in a row line up."""
+    word.move_to([x, 0, 0])
+    return word.shift([0, y - word[0].get_bottom()[1], 0])
+
+
+def span(values: np.ndarray, digits: int = 0) -> str:
+    return f"{values.min():.{digits}f} to {values.max():.{digits}f}"
+
+
 def heat(values: np.ndarray, color: str, top: float | None = None) -> np.ndarray:
     """Numbers as colors: dark, through ``color``, to white at ``top`` (default: the largest value)."""
     v = np.clip(values.astype(float) / max(top or values.max(), 1e-6), 0, 1)[..., None]
