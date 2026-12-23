@@ -36,7 +36,7 @@ and a deep one, expecting them to split small shapes from large. Instead one lea
 the shape and the other to name it, in nine out of nine trainings, without being told to.
 Together they match a single network 2.5 times their size.
 
-![Silencing the shallow branch leaves position within 1 px but drops naming to guessing. Silencing the deep branch loses the position, while most names stay right](docs/reports/images/07_branch_roles.png)
+![The deep branch alone finds shapes to within 1 px, but names read from it are little better than guesses. The shallow branch alone is 4 to 63 px off, but knows nearly every name](docs/reports/images/07_branch_roles.png)
 
 **Good training was worth more than a bigger model.** A 46,350-parameter network trained well
 solves the task in three runs out of three. One four times that size, trained the simple way, never did.
