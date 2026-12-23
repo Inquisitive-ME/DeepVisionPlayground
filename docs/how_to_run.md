@@ -132,6 +132,10 @@ pretty-prints the bucket sweeps as a Markdown table.
     need ~1e-5 or they collapse to constant predictions early in
     training.
 
+--lr-decay cosine
+    Shrink the learning rate smoothly to zero over the run. Without it the
+    model keeps taking full-size steps and its accuracy wobbles to the end.
+
 --lambda-class / --lambda-conf
     Loss weights for the multi_loss. Default 1.0 each. Bumping
     lambda_class to 3.0 unblocks classification on the FC multi path.
