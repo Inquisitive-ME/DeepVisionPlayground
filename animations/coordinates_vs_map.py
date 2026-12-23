@@ -120,7 +120,7 @@ class TwoWays(Explainer):
         self.add(target, rim)
         self.play(*map(FadeOut, numbers), *self.fade(0, lines), run_time=0.4)
         self.show(target, rim, run_time=0.6)
-        self.hold(2)
+        self.hold(1.7)
         self.hide(target, rim, truth, run_time=0.4)
 
 
@@ -139,8 +139,8 @@ class Shrink(Explainer):
         end = net[-1].x.get_value()
         self.play(view.pose.animate.to(plain=(TURN, TILT, 0), center=(end * 0.47, 0.5, 0), width=14.6), run_time=1.3)
         self.play(*self.fade(1, net[0]), run_time=0.2)
-        self.play(self.flow(net[1:], 2))
-        self.hold(0.5)
+        self.play(self.flow(net[1:], 1.9))
+        self.hold(0.3)
         self.play(*self.fade(0, net[:-1], net[-1].label, net[-1].rims, net[-1].plates[:-1], run_time=0.8),
                   view.pose.animate(run_time=1.1).to(**facing(*GRID, plate_size(16))))
 
@@ -242,7 +242,7 @@ class Sum(Explainer):
             waiting = Drawn(lambda m, bars=bars: bars(m, past=False), "#5d6b7c", 9, z=4)
             used = Drawn(bars, COORDS, 9, z=5, shown=1)
             ends = np.array([[left, base, 0]]), np.array([[left + wide, base, 0]])
-            ticks = np.stack([slots[active], 0 * active + base, 0 * active], axis=1)  # so that small pushes can be counted
+            ticks = np.stack([slots[active], 0 * active + base, 0 * active], axis=1)  # makes small pushes countable
             zero = [Drawn(lambda m: m.set_segments(*ends), MUTED, 1.5, z=3),
                     Drawn(lambda m: m.set_segments(ticks - [0, 0.09, 0], ticks + [0, 0.09, 0]), MUTED, 3, z=3)]
 
@@ -280,9 +280,8 @@ class Sum(Explainer):
                 step = pushes[axis][unit]
                 since.set_value(guess[axis].get_value())
                 done.set_value(i + 1)
-                small = abs(step) < 25
                 self.play(guess[axis].animate.set_value(guess[axis].get_value() + step),
-                          run_time=(0.25 if small else 0.7) * (1 if axis == 0 else 0.7))
+                          run_time=(0.75 if abs(step) > 25 else 0.12) * (1 if axis == 0 else 0.75))
             self.play(*self.fade(0, arrow), run_time=0.2)
             total.clear_updaters()
             self.hold(0.5 if axis == 0 else 0.3)
@@ -394,7 +393,7 @@ class ReadOff(Explainer):
 class Typical(Explainer):
     """Two typical test images from each size group with both answers, all zoomed in to the same scale."""
 
-    across = 112  # px of the image shown in each panel
+    across = 80  # px of the image shown in each panel
 
     def construct(self) -> None:
         panels, marks = [], []
@@ -402,9 +401,9 @@ class Typical(Explainer):
             center = D["example_centers"][i]
             panel = Panel(D["example_pictures"][i], ((i % 4 - 1.5) * 3.3, 0.57 + (0.5 - i // 4) * 3.2), 3.05)
             panels.append(panel)
-            marks.append([*marker(panel, D["example_coordinate_guesses"][i], COORDS, 0.13),
-                          *marker(panel, D["example_map_guesses"][i], MAP, 0.13, z=22),
-                          *cross(panel, center, 0.08, z=30, width=3)])
+            marks.append([*marker(panel, D["example_coordinate_guesses"][i], COORDS, 0.1),
+                          *marker(panel, D["example_map_guesses"][i], MAP, 0.1, z=22),
+                          *cross(panel, center, 0.07, z=30, width=3)])
         self.add(*panels, *(m for group in marks for m in group))
         self.play(LaggedStart(*(AnimationGroup(*self.fade(1, p)) for p in panels), lag_ratio=0.1, run_time=0.8))
         self.say("Typical answers, zoomed in: coordinates, map, and the true center.",
