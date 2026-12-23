@@ -38,8 +38,9 @@ MIDDLE = np.array([0, 0.45, 0])  # where the camera points, leaving room for a c
 Cells = tuple[tuple[float, float], tuple[float, float]]  # (first, last) row and (first, last) column, inclusive
 
 
-def text(s: str, size: float = 30, color: str = INK) -> Any:
-    return Text(s, font=FONT, font_size=size, color=color, line_spacing=0.8)
+def text(s: str, size: float = 30, color: str = INK, parts: dict[str, str] | None = None) -> Any:
+    """One line of text. ``parts`` gives some of its words another color."""
+    return Text(s, font=FONT, font_size=size, color=color, line_spacing=0.8, t2c=parts or {})
 
 
 def heat(values: np.ndarray, color: str, top: float | None = None) -> np.ndarray:
@@ -135,6 +136,8 @@ class Panel(ImageMobject):
         super().__init__(np.zeros((2, 2, 3), np.uint8))
         self.cells, self.shown = cells, ValueTracker(shown)
         self.only: Cells | None = None  # leave out everything but these cells
+        self.opacity: np.ndarray | None = None  # how solid each cell is, 0 to 1, for laying one picture over another
+        self.solid = ValueTracker(1)  # at 1 all cells are solid, at 0 they are as see-through as ``opacity`` says
         rows, cols = cells.shape[:2]
         self.pose = Pose((at[0], at[1], side), (*(center or (cols / 2, rows / 2)), 0), width or cols)
         self.set_resampling_algorithm(RESAMPLING_ALGORITHMS["nearest"])
@@ -155,6 +158,9 @@ class Panel(ImageMobject):
             (top, bottom), (left, right) = self.only
             inside &= ((rows >= top) & (rows <= bottom))[:, None] & ((cols >= left) & (cols <= right))[None]
         rgba[..., 3] = inside * round(255 * self.shown.get_value())
+        if self.opacity is not None:
+            cover = self.opacity[np.clip(rows, 0, h - 1)][:, np.clip(cols, 0, w - 1)]
+            rgba[..., 3] = rgba[..., 3] * (cover + (1 - cover) * self.solid.get_value())
         self.pixel_array = rgba
         r = side / 2 if self.shown.get_value() > 0.001 else 0
         self.points = np.array([[x - r, y + r, 0], [x + r, y + r, 0], [x - r, y - r, 0], [x + r, y - r, 0]])
@@ -196,6 +202,36 @@ class Panel(ImageMobject):
         return Drawn(draw, color, width, z=self.z_index + 0.05)
 
 
+class Picture(ImageMobject):
+    """A picture that can be moved and stretched. ``place`` holds its center (x, y) and its (width, height)."""
+
+    def __init__(self, cells: np.ndarray, at: Sequence[float], size: Sequence[float], shown: float = 0,
+                 z: float = 0) -> None:
+        super().__init__(np.zeros((2, 2, 3), np.uint8))
+        self.cells, self.shown, self.place = cells, ValueTracker(shown), ValueTracker(0)
+        self.place.set(points=self.where(at, size))
+        self.set_resampling_algorithm(RESAMPLING_ALGORITHMS["nearest"])
+        self.set_z_index(z)
+        self.add_updater(Picture.redraw)
+        self.redraw()
+
+    @staticmethod
+    def where(at: Sequence[float], size: Sequence[float]) -> np.ndarray:
+        return np.array([[at[0], at[1], 0], [size[0], size[1], 0]], float)
+
+    def go(self, at: Sequence[float], size: Sequence[float], **timing: Any) -> Any:
+        return self.place.animate(**timing).set(points=self.where(at, size))
+
+    def redraw(self) -> None:
+        (x, y, _), (w, h, _) = self.place.points
+        if self.shown.get_value() <= 0.001:
+            w = h = 0
+        alpha = np.full((*self.cells.shape[:2], 1), round(255 * self.shown.get_value()), np.uint8)
+        self.pixel_array = np.concatenate([self.cells, alpha], axis=2)
+        w, h = w / 2, h / 2
+        self.points = np.array([[x - w, y + h, 0], [x + w, y + h, 0], [x - w, y - h, 0], [x + w, y - h, 0]])
+
+
 def plate_size(n: int) -> float:
     """Drawn height of an n x n map. Compressed, or the 16x16 maps would be specks next to the image."""
     return IMAGE_SIZE * (n / 256) ** 0.45
@@ -210,9 +246,9 @@ def spread(sizes: Sequence[int], turn: float = TURN, gap: float = 0.34) -> list[
     return xs
 
 
-def facing(x: float, y: float, side: float) -> dict[str, Any]:
-    """The pose that shows the image plate flat, at this place and size on screen."""
-    k = side / IMAGE_SIZE
+def facing(x: float, y: float, side: float, size: float = IMAGE_SIZE) -> dict[str, Any]:
+    """The pose that shows the image plate, or one of another ``size``, flat at this place and size on screen."""
+    k = side / size
     return {"plain": (90, 0, 0), "center": (0, (MIDDLE[1] - y) / k, x / k), "width": config.frame_width / k}
 
 
@@ -395,8 +431,8 @@ class Explainer(Scene):
         strip = Rectangle(width=15, height=1.2, stroke_width=0, fill_color=BG, fill_opacity=1)
         self.add(strip.move_to(DOWN * 3.5).set_z_index(999))
 
-    def say(self, s: str, color: str = INK, size: float = 34) -> None:
-        new = text(s, size, color).move_to(DOWN * 3.45)
+    def say(self, s: str, color: str = INK, size: float = 34, parts: dict[str, str] | None = None) -> None:
+        new = text(s, size, color, parts).move_to(DOWN * 3.45)
         new.set_z_index(1000)
         old, self.line = self.line, new
         if old:

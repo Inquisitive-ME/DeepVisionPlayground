@@ -1,0 +1,475 @@
+"""Report 1: two ways to say where something is, as two coordinates or as a map.
+
+Every image, feature map, number and output here is real, written by ``export_coordinates_vs_map.py``.
+See ``animations/README.md`` for how to render this.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Sequence
+
+import numpy as np
+from manim import (
+    DOWN,
+    AnimationGroup,
+    FadeIn,
+    FadeOut,
+    LaggedStart,
+    Square,
+    ValueTracker,
+    always_redraw,
+    linear,
+    smooth,
+)
+
+from animations.plates import (
+    BG,
+    INK,
+    MUTED,
+    UNKNOWN,
+    Drawn,
+    Explainer,
+    Layer,
+    Panel,
+    Picture,
+    View,
+    facing,
+    heat,
+    plate_size,
+    spread,
+    text,
+)
+
+DATA = Path(__file__).parents[1] / "docs/reports/data"
+D = np.load(DATA / "01_activations.npz")
+COORDS, MAP, MAPS = "#d95fb5", "#f47230", "#5aa9e6"  # MAP and MAPS mean the same as in report 2's animation
+LEFT_PANEL, RIGHT_PANEL = (-3.5, 0.5, 5.8), (3.5, 0.5, 5.8)  # (x, y, side)
+WIDE = 13.2  # width of the unrolled list on screen
+TURN, TILT = 38.0, 17.0  # steeper than in report 2, to fill the frame with a shorter network
+GRID, STRIP = (-4.0, 0.95, 4.6), -2.2  # where the 16x16 map sits before it is unrolled, and the height of its list
+SIZES = ("20-40", "40-64", "64-96", "96-128")
+# layer sizes of each network, and which of the exported channels goes in front of its stack
+NETS = {
+    "coordinates": ((256, 128, 64, 32, 16), (0, 3, 5, 3, 1)),
+    "map": ((256, 128, 64, 32, 16, 32, 64, 64), (0, 3, 2, 4, 0, 1, 0, 0)),
+}
+
+
+def build(view: View, net: str) -> list[Layer]:
+    sizes, fronts = NETS[net]
+    maps = [[D["image"]]]
+    for i, front in list(enumerate(fronts))[1:5 if net == "coordinates" else 7]:
+        layer = [heat(m, MAPS, m[1:-1, 1:-1].max()) for m in D[f"{net}_layer{i}"]]
+        maps.append(layer[:front] + layer[front + 1:] + [layer[front]])
+    names = [f"{n}×{n}" for n in sizes]
+    if net == "map":
+        maps.append([heat(D["map_heatmap"], MAP)])
+        names[-1] = "output"
+    return [Layer(view, *args) for args in zip(maps, spread(sizes, TURN), map(plate_size, sizes), names)]
+
+
+def cross(panel: Panel, at: Sequence[float], size: float = 0.17, z: float = 20) -> list[Drawn]:
+    """The true center: a white cross that stays the same size when the panel zooms."""
+    def draw(m: Drawn) -> None:
+        c = panel.spot(*at)
+        arms = np.array([[size, 0, 0], [0, size, 0]])
+        m.set_segments(c - arms, c + arms)
+    return [Drawn(draw, "#000000", 9, z=z), Drawn(draw, "#ffffff", 5, z=z + 0.1)]
+
+
+def marker(panel: Panel, at: Any, color: str, radius: float = 0.1, z: float = 21) -> list[Drawn]:
+    """A model's answer: a dot. ``at`` can be a function, for a dot that moves."""
+    turn = np.linspace(0, 2 * np.pi, 33)
+
+    def ring(r: float) -> Any:
+        circle = np.stack([r * np.cos(turn), r * np.sin(turn), 0 * turn], axis=1)
+        return lambda m: m.set_points_as_corners(panel.spot(*(at() if callable(at) else at)) + circle)
+    return [Drawn(ring(radius + 0.035), "#000000", 0, fill=1, z=z), Drawn(ring(radius), color, 0, fill=1, z=z + 0.1)]
+
+
+class TwoWays(Explainer):
+    """The task, and the two kinds of answer."""
+
+    def construct(self) -> None:
+        image = Panel(D["image"], (0, *LEFT_PANEL[1:2]), LEFT_PANEL[2])
+        x, y = D["center"]
+        truth = cross(image, (x, y))
+        self.add(image, *truth)
+        self.show(image, run_time=0.5)
+        self.say("Where is the center of this shape?")
+        self.hold(1.3)
+        self.show(truth, run_time=0.4)
+        self.hold(1.1)
+
+        self.say("One way to answer is two numbers.", parts={"two numbers": COORDS})
+        reach = ValueTracker(0)
+
+        def rulers(m: Drawn) -> None:
+            t = reach.get_value()
+            m.set_segments(image.spot([0, x], [y, 0]), image.spot([x * t, x], [y, y * t]))
+        lines = Drawn(rulers, COORDS, 5, z=10, shown=1)
+        self.play(image.pose.animate.to(plain=LEFT_PANEL), run_time=0.8)
+        self.add(lines)
+        numbers = [text(f"{n} = {v:.0f}", 80, COORDS).move_to([3.5, h, 0])
+                   for n, v, h in (("x", x, 1.3), ("y", y, -0.3))]
+        self.play(reach.animate.set_value(1), LaggedStart(*map(FadeIn, numbers), lag_ratio=0.5), run_time=1)
+        self.hold(1.4)
+
+        self.say("Another is a small picture that is brightest there.", parts={"a small picture": MAP})
+        target = Panel(heat(D["target"], MAP), RIGHT_PANEL[:2], RIGHT_PANEL[2])
+        rim = target.frame()
+        self.add(target, rim)
+        self.play(*map(FadeOut, numbers), *self.fade(0, lines), run_time=0.4)
+        self.show(target, rim, run_time=0.6)
+        self.hold(2.2)
+        self.say("We trained networks to answer each way, on the same task.")
+        self.hold(2.5)
+        self.hide(target, rim, truth, run_time=0.4)
+
+
+class Shrink(Explainer):
+    """The coordinate network's layers, ending face to face with one 16x16 map."""
+
+    def construct(self) -> None:
+        view = View(0, 0, (0, 0, 0), 1)
+        view.pose.to(**facing(*LEFT_PANEL))
+        net = build(view, "coordinates")
+        for layer in net:
+            self.add(*layer.parts)
+        net[0].front.shown.set_value(1)
+        net[0].front.filled.set_value(1)
+        self.say("The first network shrinks the image, layer by layer.")
+        end = net[-1].x.get_value()
+        self.play(view.pose.animate.to(plain=(TURN, TILT, 0), center=(end * 0.47, 0.15, 0), width=13.6), run_time=1.3)
+        self.play(*self.fade(1, net[0]), run_time=0.2)
+        self.play(self.flow(net[1:], 2.2))
+        self.hold(0.7)
+        self.play(*self.fade(0, net[:-1], net[-1].label, net[-1].rims, net[-1].plates[:-1], run_time=0.8),
+                  view.pose.animate(run_time=1.1).to(**facing(*GRID, plate_size(16))))
+
+
+class Unroll(Explainer):
+    """The last maps are laid out, row by row, as one long list."""
+
+    def construct(self) -> None:
+        front = D["coordinates_layer4"][NETS["coordinates"][1][4]]
+        colors = heat(front, MAPS, front[1:-1, 1:-1].max())
+        which = int(np.flatnonzero((D["list"] == front.ravel()).all(axis=1))[0])  # this map's place in the list
+        x, y, side = GRID
+        cell = side / 16
+        rows = [Picture(colors[r:r + 1], (x, y + (7.5 - r) * cell), (side, cell), shown=1) for r in range(16)]
+        back = Panel(np.full((16, 16, 3), UNKNOWN, np.uint8), (x, y), side, shown=1, z=-1)
+        rim, lines = back.frame(z=3), back.grid(color="#3a4552", width=1)
+        lines.set_z_index(-0.5)
+        image = Panel(D["image"], (-x, y), side)
+        band = ValueTracker(0)  # the row being unrolled, and the pixels of the image it stands for
+        where = Drawn(lambda m: m.set_loop(image.corners(16 * band.get_value() + np.array([0, 15]), (0, 255))),
+                      INK, 4, z=4)
+        notes = [text(s, 26, MUTED).move_to([at, y + side / 2 + 0.28, 0])
+                 for s, at in (("one of 128 maps, 16×16", x), ("the image", -x))]
+        self.add(back, lines, *rows, image, where)
+        self.play(*self.fade(1, rim, lines, image, where), *map(FadeIn, notes), run_time=0.4)
+        self.say("Then the grid is unrolled, row by row, into a list.")
+        self.play(LaggedStart(*(row.go((-WIDE / 2 + (r + 0.5) * WIDE / 16, STRIP), (WIDE / 16, 0.34))
+                                for r, row in enumerate(rows)), lag_ratio=0.35, run_time=3.8),
+                  band.animate(run_time=3.2, rate_func=linear).set_value(15))
+        self.hold(0.2)
+
+        self.say("All 128 maps together: 32,768 numbers.")
+        numbers = D["list"].astype(float)
+        high, middle = 5.2, 0.45
+        full = Picture(heat(numbers, MAPS, np.percentile(numbers[numbers > 0], 98)), (0, middle), (WIDE, high), z=2)
+        strip = Picture(colors.reshape(1, 256, 3), (0, STRIP), (WIDE, 0.34), shown=1, z=3)
+        self.add(full, strip)
+        self.remove(*rows)
+        self.play(*self.fade(0, back, rim, lines, image, where), *map(FadeOut, notes),
+                  strip.go((0, middle + high / 2 - (which + 0.5) * high / 128), (WIDE, high / 128)), run_time=0.8)
+        self.show(full, run_time=0.8)
+        self.hide(strip, run_time=0.2)
+        self.hold(1.1)
+        self.say("The triangle is still in there, as scattered stripes.")
+        self.hold(2.7)
+
+        self.say("The list is mixed down to 256 numbers.")
+        hidden = Picture(heat(D["hidden"][None], MAPS), (0, middle), (WIDE, 0.45), z=3)
+        self.add(hidden)
+        self.play(full.go((0, middle), (WIDE, 0.45)), run_time=1.2)
+        self.play(*self.fade(1, hidden), *self.fade(0, full), run_time=0.4)
+        self.hold(1)
+
+
+class Sum(Explainer):
+    """Each coordinate is a sum of 256 contributions, shown building up on the image."""
+
+    def construct(self) -> None:
+        x, y, side = -4.15, 0.55, 5.5
+        image = Panel(D["image"], (x, y), side)
+        pushes = D["weights"] * D["hidden"] * 256  # in px: how far each number moves x, and y
+        start = D["bias"] * 256
+        left, wide, base, scale = -0.9, 7.6, 0.75, 1.55 / abs(pushes).max()
+        slots = left + (np.arange(256) + 0.5) / 256 * wide
+        hidden = Picture(heat(D["hidden"][None], MAPS), (0, 0.45), (WIDE, 0.45), shown=1, z=3)
+        self.add(image, hidden)
+        self.say("x is their weighted sum: each one pushes it left or right.", parts={"[0:1]": COORDS})
+        self.play(hidden.go((left + wide / 2, 3.25), (wide, 0.3)), *self.fade(1, image), run_time=0.8)
+
+        guess = [ValueTracker(start[0]), ValueTracker(start[1])]
+        rulers = []
+        for axis, name in ((0, "x"), (1, "y")):
+            done = ValueTracker(0)
+            tips = base + pushes[axis] * scale
+
+            def bars(m: Drawn, tips: np.ndarray = tips, done: ValueTracker = done, past: bool = True) -> None:
+                n = int(done.get_value())
+                pick = np.flatnonzero(abs(pushes[axis]) > 0.05)
+                pick = pick[pick < n] if past else pick[pick >= n]
+                if not len(pick):
+                    m.clear_points()
+                    return
+                m.set_segments(np.stack([slots[pick], 0 * pick + base, 0 * pick], axis=1),
+                               np.stack([slots[pick], tips[pick], 0 * pick], axis=1))
+            waiting = Drawn(lambda m, bars=bars: bars(m, past=False), "#4a5665", 4, z=4)
+            used = Drawn(bars, COORDS, 4, z=5, shown=1)
+            zero = Drawn(lambda m: m.set_segments(np.array([[left, base, 0]]), np.array([[left + wide, base, 0]])),
+                         MUTED, 1.5, z=3)
+
+            def ruler(m: Drawn, axis: int = axis) -> None:
+                v = guess[axis].get_value()
+                ends = image.spot([v, v], [0, 256]) if axis == 0 else image.spot([0, 256], [v, v])
+                m.set_segments(ends[:1], ends[1:])
+            line = Drawn(ruler, COORDS, 5, z=6)
+            rulers.append(line)
+            words = ("pushes right", "pushes left") if axis == 0 else ("pushes down", "pushes up")
+            signs = [text(w, 26, MUTED).move_to([left + wide - 0.9, base + h, 0]) for w, h in zip(words, (1.5, -1.5))]
+            self.add(waiting, used, zero, line)
+
+            def total_at(name: str = name, axis: int = axis) -> Any:
+                return text(f"{name} = {guess[axis].get_value():.0f}", 64, COORDS).move_to([left + wide / 2, -1.75, 0])
+
+            def follow(_: Any, axis: int = axis, done: ValueTracker = done) -> None:
+                guess[axis].set_value(start[axis] + pushes[axis][:int(done.get_value())].sum())
+            if axis:
+                self.say("y is made the same way.", parts={"[0:1]": COORDS})
+            total = always_redraw(total_at)
+            self.play(*self.fade(1, waiting, zero, line), *map(FadeIn, signs), run_time=0.4)
+            done.add_updater(follow)
+            self.add(done, total)
+            self.play(done.animate.set_value(256), run_time=4 if axis == 0 else 2.2, rate_func=linear)
+            done.clear_updaters()
+            total.clear_updaters()
+            self.hold(0.6 if axis == 0 else 0.4)
+            self.play(*self.fade(0, waiting, used, zero), *map(FadeOut, signs), FadeOut(total), run_time=0.3)
+
+        center, answer = D["center"], D["coordinates_guess"]
+        assert np.allclose([g.get_value() for g in guess], answer, atol=0.01)
+        dot, truth = marker(image, answer, COORDS), cross(image, center)
+        miss = Drawn(lambda m: m.set_segments(image.spot(*center)[None], image.spot(*answer)[None]), "#ffffff", 4, z=15)
+        self.add(*dot, *truth, miss)
+        off = np.linalg.norm(answer - center)
+        self.show(dot, truth, run_time=0.3)
+        self.say(f"The answer lands {off:.0f} px from the true center.", COORDS)
+        self.play(*self.fade(1, miss), *self.fade(0, hidden, rulers, run_time=0.4),
+                  image.pose.animate.to(center=((center + answer) / 2).tolist() + [0], width=76), run_time=1.2)
+        words = [text(f"{off:.0f} px off", 76, COORDS).move_to([2.9, 1.0, 0]),
+                 text("typical for this network and shape size", 27, MUTED).move_to([2.9, 0.1, 0])]
+        self.play(*map(FadeIn, words), run_time=0.4)
+        self.hold(2.2)
+
+
+class TheMap(Explainer):
+    """The map network: shrink, grow back, and end up with a picture."""
+
+    def construct(self) -> None:
+        view = View(0, 0, (0, 0, 0), 1)
+        view.pose.to(**facing(*LEFT_PANEL))
+        net = build(view, "map")
+        for layer in net:
+            self.add(*layer.parts)
+        net[0].front.filled.set_value(1)
+        self.play(*self.fade(1, net[0].front), run_time=0.4)
+        self.say("The second network shrinks the image too,")
+        end = net[-1].x.get_value()
+        self.play(view.pose.animate.to(plain=(TURN, TILT, 0), center=(end * 0.47, 0.2, 0),
+                                       width=end * np.cos(np.radians(TURN)) + 3.6), run_time=1.3)
+        self.play(*self.fade(1, net[0]), run_time=0.2)
+        self.play(self.flow(net[1:5], 1.9))
+        self.say("then scales it back up into a picture.", MAP)
+        self.play(self.flow(net[5:], 1.6))
+        self.hold(0.8)
+        self.play(*self.fade(0, net[:-1], net[-1].label, net[-1].rims, run_time=0.4),
+                  view.pose.animate(run_time=1.2).to(**facing(*RIGHT_PANEL, plate_size(64))))
+
+
+class ReadOff(Explainer):
+    """The brightest cell is the answer, and a second output places the point inside it."""
+
+    def construct(self) -> None:
+        output = D["map_heatmap"]
+        image = Panel(D["image"], LEFT_PANEL[:2], LEFT_PANEL[2])
+        out = Panel(heat(output, MAP), RIGHT_PANEL[:2], RIGHT_PANEL[2], shown=1, z=2)
+        over = Panel(out.cells, RIGHT_PANEL[:2], RIGHT_PANEL[2], z=3)  # a copy to lay over the image
+        over.opacity = np.clip(output.astype(float) / output.max() * 1.6, 0, 1)
+        rim = out.frame()
+        row, col = np.unravel_index(output.argmax(), output.shape)
+        gap = ValueTracker(24)
+
+        def closing(m: Drawn) -> None:
+            around = gap.get_value() * np.array([-1, 1])
+            m.set_loop(out.corners(row + around, col + around))
+        aim = Drawn(closing, INK, 4, z=9)
+        self.add(image, out, over, rim, aim)
+        self.show(image, rim, run_time=0.4)
+        self.say("Its answer is wherever that picture is brightest.")
+        self.play(*self.fade(1, aim), gap.animate.set_value(0.6), run_time=1.1)
+        self.hold(1.7)
+
+        # output cell c is centered on pixel 4c, so in cells the picture is half a cell further along than px / 4
+        self.say("Laid over the image, that is right on the triangle.")
+        over.shown.set_value(1)
+        self.play(over.pose.animate.to(plain=LEFT_PANEL, center=(32.5, 32.5, 0)), over.solid.animate.set_value(0),
+                  run_time=1.2)
+        self.hold(1.7)
+
+        center, answer = D["center"], D["map_prediction"]
+        near, wide = (answer + center) / 2, 34
+        cells = {"center": (*(near / 4 + 0.5), 0), "width": wide / 4}
+        self.say("Each cell covers 4×4 pixels. A second output fine-tunes the spot.")
+        self.play(image.pose.animate.to(center=(*near, 0), width=wide), over.pose.animate.to(**cells),
+                  out.pose.animate.to(**cells), *self.fade(0, aim, run_time=0.4), run_time=1.4)
+        grids = [image.grid(color="#16883a", width=1), over.grid(color=BG, width=2), out.grid(color=BG, width=2)]
+        grids[0].set_z_index(1)
+        values = [text(f"{output[r, c]:.2f}", 25, BG if output[r, c] > 0.5 else INK)
+                  .move_to(out.spot(c + 0.5, r + 0.5)).set_z_index(6)
+                  for r in range(row - 3, row + 4) for c in range(col - 3, col + 4) if output[r, c] > 0.02]
+        self.add(*grids)
+        self.play(*self.fade(1, grids), *map(FadeIn, values), run_time=0.4)
+        self.hold(0.6)
+        slide = ValueTracker(0)
+        cell = np.array([col, row]) * 4.0
+        dot = marker(image, lambda: cell + (answer - cell) * slide.get_value(), MAP, 0.14)
+        self.add(*dot)
+        self.show(dot, run_time=0.3)
+        self.play(slide.animate.set_value(1), run_time=0.8, rate_func=smooth)
+        self.hold(1.2)
+        truth = cross(image, center, 0.22, z=30)
+        self.add(*truth)
+        off = np.linalg.norm(answer - center)
+        self.say(f"It lands {off:.0f} px from the true center.", MAP)
+        words = [text(f"{off:.0f} px off", 76, MAP).move_to([3.5, 1.0, 0]),
+                 text("typical for this network and shape size", 27, MUTED).move_to([3.5, 0.1, 0])]
+        self.play(*self.fade(1, truth), *self.fade(0, out, rim, grids[2]), *map(FadeOut, values), run_time=0.4)
+        self.play(*map(FadeIn, words), run_time=0.4)
+        self.hold(2.1)
+
+
+class Typical(Explainer):
+    """Two typical test images from each size group, with both answers."""
+
+    def construct(self) -> None:
+        panels, marks = [], []
+        for i in range(8):
+            panel = Panel(D["example_pictures"][i], ((i % 4 - 1.5) * 3.3, 0.57 + (0.5 - i // 4) * 3.2), 3.05)
+            panels.append(panel)
+            marks.append([*marker(panel, D["example_coordinate_guesses"][i], COORDS),
+                          *marker(panel, D["example_map_guesses"][i], MAP, z=22),
+                          *cross(panel, D["example_centers"][i], 0.1, z=30)])
+        self.add(*panels, *(m for group in marks for m in group))
+        self.play(LaggedStart(*(AnimationGroup(*self.fade(1, p)) for p in panels), lag_ratio=0.1, run_time=0.9))
+        self.say("Typical answers: coordinates, the map, and a white cross for the truth.",
+                 parts={"coordinates": COORDS, "the map": MAP}, size=32)
+        self.play(LaggedStart(*(AnimationGroup(*self.fade(1, m)) for m in marks), lag_ratio=0.15, run_time=1.2))
+        self.hold(3.2)
+
+
+class Misses(Explainer):
+    """The misses of three networks of each kind on the report's test images, around the true center."""
+
+    reach = 50.0  # px from the middle of a target to its edge
+
+    def cloud(self, points: np.ndarray, color: str, side: float) -> np.ndarray:
+        """All misses as small see-through dots."""
+        n = round(side * 135)
+        at = np.round((points.reshape(-1, 2) / self.reach + 1) / 2 * n).astype(int)
+        count = np.zeros((n, n))
+        for dy in range(-3, 4):
+            for dx in range(-3, 4):
+                if dx * dx + dy * dy <= 10:
+                    c, r = at[:, 0] + dx, at[:, 1] + dy
+                    ok = (c >= 0) & (c < n) & (r >= 0) & (r < n)
+                    np.add.at(count, (r[ok], c[ok]), 1)
+        cover = (1 - 0.72 ** count)[..., None]
+        low, high = np.array(UNKNOWN), np.array([int(color[i:i + 2], 16) for i in (1, 3, 5)])
+        return (low + (high - low) * cover).round().astype(np.uint8)
+
+    def construct(self) -> None:
+        runs = json.loads((DATA / "01_coordinates_vs_heatmap.json").read_text())
+        kinds = [[r for r in runs if r["config"]["task"] == "single"],
+                 [r for r in runs if r["config"].get("heatmap_stride") == 4 and r["config"]["task"] == "heatmap"]]
+        typical = [[np.mean([r["by_size"][s]["median_px"] for r in kind]) for s in SIZES] for kind in kinds]
+        side, y = 5.3, 0.15
+        clouds = [[self.cloud(D["misses"][m][:, s].astype(float), color, side) for s in range(4)]
+                  for m, color in enumerate((COORDS, MAP))]
+        targets = [Panel(clouds[m][0], (x, y), side) for m, x in enumerate((-4.05, 4.05))]
+        self.add(*targets)
+        extras: list[Any] = []
+        for target in targets:
+            middle = target.cells.shape[0] / 2
+            turn = np.linspace(0, 2 * np.pi, 97)
+            for px in (20, 40) if target is targets[1] else (40,):
+                r = px / self.reach * middle
+                extras.append(Drawn(lambda m, t=target, r=r, c=middle: m.set_points_as_corners(
+                    t.spot(c + r * np.cos(turn), c + r * np.sin(turn))), "#5d6875", 1.5, z=3))
+                label = text(f"{px} px", 21, MUTED).move_to(target.spot(middle, middle + r) + DOWN * 0.17)
+                label.shown = ValueTracker(0)
+                label.add_updater(lambda m: m.set_opacity(m.shown.get_value()))
+                extras.append(label.set_z_index(4))
+            extras += [target.frame(), *cross(target, (middle, middle), 0.1)]
+        self.add(*extras)
+        self.play(*self.fade(1, targets, extras), run_time=0.5)
+        self.say("Each dot is one test image, placed by how far off the answer was.", size=33)
+        shown: list[Any] = []
+        for s, size in enumerate(SIZES):
+            old, shown = shown, [
+                text(f"coordinates: typically {typical[0][s]:.1f} px", 30, COORDS).move_to([-4.05, 3.2, 0]),
+                text(f"map: typically {typical[1][s]:.1f} px", 30, MAP).move_to([4.05, 3.2, 0]),
+                Panel(D["example_pictures"][2 * s], (0, y + 0.45), 2.3, shown=1),
+                text("shapes of", 24, MUTED).move_to([0, y - 1.05, 0]),
+                text(f"{size.replace('-', ' to ')} px", 28, INK).move_to([0, y - 1.45, 0]),
+            ]
+            for m, target in enumerate(targets):
+                target.cells = clouds[m][s]
+            self.remove(*old)
+            self.add(*shown)
+            self.hold(3 if s == 0 else 2)
+        params = [kinds[m][0]["params"] for m in (0, 1)]
+        self.say(f"And the coordinate network has {params[0] / params[1]:.0f} times as many parameters.")
+        # squares with areas in proportion to the parameter counts
+        big, small = 2.4, 2.4 * (params[1] / params[0]) ** 0.5
+        squares = [Square(a, stroke_width=0, fill_color=c, fill_opacity=1).move_to([0, h, 0])
+                   for a, c, h in ((big, COORDS, y + 1.15), (small, MAP, y - 1.3))]
+        counts = [text(f"{n:,}", 25, INK).move_to([0, h, 0]) for n, h in zip(params, (y - 0.3, y - 1.85))]
+        self.play(*self.fade(0, shown[2]), *map(FadeOut, shown[3:]), run_time=0.3)
+        self.play(*map(FadeIn, [*squares, *counts]), run_time=0.4)
+        self.hold(2.6)
+
+
+class Next(Explainer):
+    """Large shapes are where the map slips, which is the subject of report 2."""
+
+    def construct(self) -> None:
+        image = Panel(D["large"], LEFT_PANEL[:2], LEFT_PANEL[2])
+        out = Panel(heat(D["large_heatmap"], MAP), RIGHT_PANEL[:2], RIGHT_PANEL[2])
+        rim = out.frame()
+        truth = cross(image, D["large_center"])
+        self.add(image, out, rim, *truth)
+        self.show(image, truth, run_time=0.5)
+        self.say("But the map slips too, once shapes get large.")
+        self.hold(1.1)
+        self.show(out, rim, run_time=0.6)
+        self.hold(1.4)
+        self.say("Instead of a point, it draws a block. Why?", MAP)
+        self.hold(3.2)
+
+
+PARTS = (TwoWays, Shrink, Unroll, Sum, TheMap, ReadOff, Typical, Misses, Next)  # in playing order
