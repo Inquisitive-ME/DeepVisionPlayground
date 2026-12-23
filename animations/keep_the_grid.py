@@ -1900,7 +1900,8 @@ class AllThree(Explainer):
         for i, (name, values) in enumerate(table):
             y = 2.4 - i * 0.605
             lines.append([put(text(name, 31, INK), -4.4, y), *(
-                put(text(f"{v + 1e-9:.2f}" if v < 10 else f"{v:.0f}", *((41, c) if v == min(values) else (33, QUIET))), x, y)
+                put(text(f"{v + 1e-9:.2f}" if v < 10 else f"{v:.0f}",
+                         *((41, c) if v == min(values) else (33, QUIET))), x, y)
                 for v, c, x in zip(values, colors, xs))])
         for line in lines[:1]:
             self.play(*map(FadeIn, line), run_time=0.35)

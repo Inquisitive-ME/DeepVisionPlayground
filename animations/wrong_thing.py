@@ -408,9 +408,8 @@ class IsItTheBalance(Explainer):
             self.play(*self.fade(1, strip), FadeIn(put(text(f"{value:.1f} px", 38, INK if value > 2 else POSITION),
                                                        0.7 + value * scale + 0.85, y)), run_time=0.5)
             self.hold(2.6 if caption else 1.2)
-        note = put(text("one training each, from the same stuck network, on 1,000 other images than the dots", 22, MUTED),
-                   0, -2.82)
-        self.play(FadeIn(note), run_time=0.3)
+        note = "one training each, from the same stuck network, tested on 1,000 other images than the dots"
+        self.play(FadeIn(put(text(note, 22, MUTED), 0, -2.82)), run_time=0.3)
         self.say("So it was neither large numbers nor squaring. It was the balance.", parts={"the balance": NAMING})
         self.hold(4)
 
