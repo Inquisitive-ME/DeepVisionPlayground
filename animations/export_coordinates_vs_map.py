@@ -51,7 +51,9 @@ def main() -> None:
             loaded, _, _, _ = _load_run(run)
             models[task].append(loaded.cpu().eval())
 
-    data: dict[str, Any] = {}
+    data: dict[str, Any] = {
+        "parameters": np.array([sum(p.numel() for p in nets[0].parameters()) for nets in models.values()]),
+    }
     misses = np.zeros((2, len(args.map), len(SIZES), PER_SIZE, 2), np.float32)  # model, seed, size, image, (x, y)
     examples = []
     for s, size in enumerate(SIZES):
@@ -71,6 +73,7 @@ def main() -> None:
             data["large"], data["large_center"] = pictures[LARGE], centers[LARGE]
             found = layers(models["heatmap"][0], x[LARGE], [])
             data["large_heatmap"], data["large_map_guess"] = found["heatmap"], found["prediction"]
+            data["large_coordinates_guess"] = predict(models["single"][0], "single", x[LARGE:LARGE + 1])[0][0].numpy()
     data["misses"] = misses.astype(np.float16)
     for name, values in zip(("pictures", "centers", "coordinate_guesses", "map_guesses"), zip(*examples)):
         data[f"example_{name}"] = np.stack(values)
