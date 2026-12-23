@@ -297,6 +297,38 @@ def learning_then_memorizing(out: Path) -> None:
     plt.close(fig)
 
 
+def stretching_a_small_set(out: Path) -> None:
+    plain = [r for r in load("09_fixed_vs_unlimited.json") if r["params"] == 72_342]
+    changed = load("09_augmented.json")
+    fig, (where, what) = plt.subplots(1, 2, figsize=(11, 4.4), gridspec_kw={"wspace": 0.2})
+    for ax, metric, scale in ((where, "median_px", 1), (what, "accuracy", 100)):
+        for runs, label, color in ((plain, "The images as they are", COLORS[1]),
+                                   (changed, "Zoomed, turned, moved and recolored at random", COLORS[2])):
+            points = [[scale * r["memorization"]["new"][metric] for r in runs if r["config"]["train_set_size"] == n]
+                      for n in SET_NAMES]
+            points = [vs for vs in points if vs]
+            ax.plot(range(len(points)), [mean(vs) for vs in points], color=color, lw=2, label=label)
+            for x, vs in enumerate(points):
+                ax.plot([x] * len(vs), vs, "o", ms=8, color=color, mec="white", mew=1.5)
+        ax.set_xticks(range(len(SET_NAMES)), SET_NAMES.values())
+        ax.set_xlabel("Different training images", color=MUTED)
+        plain_axes(ax)
+    where.set_yscale("log")
+    where.set_ylim(0.3, 30)
+    where.set_yticks([0.5, 1, 2, 5, 10, 20], ["0.5", "1", "2", "5", "10", "20"])
+    where.minorticks_off()
+    where.set_title("Where: median error on new images (px, log scale)", loc="left", color=INK, fontsize=11)
+    what.set_ylim(0, 104)
+    what.set_yticks(range(0, 101, 25), [f"{v}%" for v in range(0, 101, 25)])
+    what.set_title("What: new images named correctly", loc="left", color=INK, fontsize=11)
+    fig.legend(*where.get_legend_handles_labels(), frameon=False, labelcolor=INK, fontsize=10,
+               loc="upper center", bbox_to_anchor=(0.5, 0.0), ncols=2)
+    fig.suptitle("Changed at random, a hundred images do the work of ten thousand",
+                 x=0.125, y=1.0, ha="left", color=INK, fontsize=12)
+    fig.savefig(out / "09_stretching_a_small_set.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
 # ---------------------------------------------------------------- report 10
 WRONG = "#c9470b"
 STUDY = Path("configs/image_variations.yaml")
@@ -524,7 +556,7 @@ def augment_or_vary(out: Path) -> None:
 
 
 FIGURES = (coordinates_vs_heatmap, depth, where_before_what, steady_vs_shrinking, joined_vs_single, branch_roles,
-           fixed_vs_unlimited, learning_then_memorizing)
+           fixed_vs_unlimited, learning_then_memorizing, stretching_a_small_set)
 
 
 def main() -> None:

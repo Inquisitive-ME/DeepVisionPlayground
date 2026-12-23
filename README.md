@@ -46,7 +46,10 @@ and over, a 72,342-parameter network recalled nearly every one of them exactly, 
 the names of new shapes. It took about 3,000 different images to learn *where* a shape is and
 10,000 to learn *what* it is. From 100,000 on, a fixed set was as good as an endless supply.
 
-![On images it trained on the model is perfect. On new ones it is lost until it has trained on about 10,000 different images](docs/reports/images/09_fixed_vs_unlimited.png)
+**Changing images at random was worth a hundred times more of them.** Zoomed, turned, moved and recolored
+each time they were shown, 100 images did as well as 10,000 plain ones.
+
+![Error and names on new images by number of training images. As they are, sets below 10,000 fail. Changed at random, even 100 images nearly solve the task](docs/reports/images/09_stretching_a_small_set.png)
 
 Every number is an average or a count over at least three training runs, scored on images no model
 has seen. The full write-ups, one question each, are in the [reports](docs/reports/README.md). More are
