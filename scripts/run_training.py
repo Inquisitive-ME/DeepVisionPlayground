@@ -71,6 +71,7 @@ class RunConfig:
     batch_size: int = 100
     image_size: int = 256
     lr: float = 1e-4
+    lr_decay: str = "none"  # or "cosine": shrink the learning rate smoothly to zero over the run
     num_train_images: int = 1000
     num_val_images: int = 200
     max_objects: int = 5
@@ -135,6 +136,10 @@ def parse_args() -> RunConfig:
     p.add_argument("--batch-size", type=int, default=100)
     p.add_argument("--image-size", type=int, default=256)
     p.add_argument("--lr", type=float, default=1e-4)  # working default for the simple+raw-output config
+    p.add_argument(
+        "--lr-decay", choices=("none", "cosine"), default="none",
+        help="cosine: shrink the learning rate smoothly to zero over the run, so the final model settles.",
+    )
     p.add_argument("--num-train-images", type=int, default=1000)
     p.add_argument("--num-val-images", type=int, default=200)
     p.add_argument("--max-objects", type=int, default=5,
@@ -255,6 +260,7 @@ def parse_args() -> RunConfig:
         batch_size=args.batch_size,
         image_size=args.image_size,
         lr=args.lr,
+        lr_decay=args.lr_decay,
         num_train_images=args.num_train_images,
         num_val_images=args.num_val_images,
         max_objects=args.max_objects,
@@ -277,6 +283,16 @@ def parse_args() -> RunConfig:
         train=train_dc,
         val=train_dc.merged(None),
     )
+
+
+def make_lr_schedule(
+    optimizer: optim.Optimizer, decay: str, steps: int,
+) -> optim.lr_scheduler.LRScheduler:
+    if decay == "none":
+        return optim.lr_scheduler.ConstantLR(optimizer, factor=1.0)
+    if decay == "cosine":
+        return optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=steps)
+    raise ValueError(f"unknown lr_decay {decay!r}; use none or cosine")
 
 
 # Tasks whose model is built from cfg.encoder; the others have a built-in one.
@@ -758,6 +774,7 @@ def main() -> None:
     model = model.to(device)
 
     optimizer = optim.Adam(model.parameters(), lr=cfg.lr)
+    lr_schedule = make_lr_schedule(optimizer, cfg.lr_decay, steps=cfg.epochs * len(train_loader))
     mse = torch.nn.MSELoss()
     multi_loss = CenterPredictionLoss(
         model_type=model_type,
@@ -895,6 +912,7 @@ def main() -> None:
                 optimizer.zero_grad()
                 loss.backward()
                 optimizer.step()
+                lr_schedule.step()
                 sums["loss"] += loss.item() * images.size(0)
 
             dt = time.time() - t0
@@ -904,6 +922,7 @@ def main() -> None:
             ips = n_train / dt
 
             logger.log_scalar("train/loss", epoch_loss, step=epoch)
+            logger.log_scalar("train/lr", optimizer.param_groups[0]["lr"], step=epoch)
             logger.log_scalar("train/images_per_sec", ips, step=epoch)
             logger.log_scalar("train/epoch_seconds", dt, step=epoch)
             if cfg.task == "single":

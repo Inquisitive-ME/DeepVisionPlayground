@@ -56,7 +56,8 @@ def score_run(run_dir: Path, num_images: int, test_seed: int = TEST_SEED) -> dic
             "median_px": round(err.median().item(), 3), "mean_px": round(err.mean().item(), 3),
             "accuracy": round(torch.cat(correct).float().mean().item(), 4),
         }
-    keys = ("task", "encoder", "heatmap_stride", "width", "depth", "head_norm", "lr", "lambda_class", "epochs", "seed")
+    keys = ("task", "encoder", "heatmap_stride", "width", "depth", "head_norm", "lr", "lr_decay",
+            "lambda_class", "epochs", "seed")
     return {
         "test_seed": test_seed, "run": run_dir.name, "config": {k: cfg[k] for k in keys if k in cfg},
         "params": sum(p.numel() for p in model.parameters()), "by_size": by_size,

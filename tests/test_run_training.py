@@ -14,7 +14,7 @@ from torchvision import transforms
 from data.dataset_config import DatasetConfig, build_cpu_dataset
 from data.synthetic_shapes_dataset import ShapeDataset, seed_worker
 from scripts import run_training
-from scripts.run_training import RunConfig, check_model_knobs_are_used
+from scripts.run_training import RunConfig, check_model_knobs_are_used, make_lr_schedule
 
 ONE_SHAPE = DatasetConfig(num_shapes_range=(1, 1), shape_size_range=(8, 14))
 
@@ -97,3 +97,25 @@ def test_image_size_must_fit_the_depth():
     check_model_knobs_are_used(RunConfig(task="heatmap", image_size=128, depth=6))
     with pytest.raises(ValueError, match="multiple"):
         check_model_knobs_are_used(RunConfig(task="heatmap", image_size=96, depth=6))
+
+
+def test_lr_decay():
+    def rates(decay: str) -> list[float]:
+        weight = torch.nn.Parameter(torch.zeros(1))
+        optimizer = torch.optim.Adam([weight], lr=0.01)
+        schedule = make_lr_schedule(optimizer, decay, steps=10)
+        seen = []
+        for _ in range(10):
+            seen.append(optimizer.param_groups[0]["lr"])
+            optimizer.step()
+            schedule.step()
+        return [*seen, optimizer.param_groups[0]["lr"]]
+
+    assert rates("none") == [0.01] * 11
+    cosine = rates("cosine")
+    assert cosine[0] == 0.01
+    assert cosine == sorted(cosine, reverse=True)
+    assert cosine[5] == pytest.approx(0.005)
+    assert cosine[-1] == pytest.approx(0.0)
+    with pytest.raises(ValueError, match="lr_decay"):
+        make_lr_schedule(torch.optim.Adam([torch.zeros(1)]), "linear", steps=10)
