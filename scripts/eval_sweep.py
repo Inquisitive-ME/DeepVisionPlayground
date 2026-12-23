@@ -110,7 +110,7 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
     encoder_type = EncodeType[cfg["encoder"]]
     size: dict[str, Any] = {
         "width": int(cfg.get("width", DEFAULT_WIDTH)), "depth": int(cfg.get("depth", DEFAULT_DEPTH)),
-        "branches": branch_sizes(tuple(cfg.get("branches") or ())),
+        "branches": branch_sizes(tuple(cfg.get("branches") or ())), "skip": bool(cfg.get("skip", False)),
     }
 
     if cfg["task"] == "single":

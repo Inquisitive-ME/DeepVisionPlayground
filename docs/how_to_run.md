@@ -111,6 +111,10 @@ pretty-prints the bucket sweeps as a Markdown table.
     loaded and only the joining layer starts fresh. With --freeze-branches the
     trained parts stay fixed; without it everything is fine-tuned together.
 
+--skip
+    Heatmap and segmentation models: pass fine detail from the encoder straight
+    to the decoder. Needs an output stride of at least 2.
+
 --num-shapes-min / --num-shapes-max
     Range of shapes per image (multi tasks).
 
@@ -127,6 +131,10 @@ pretty-prints the bucket sweeps as a Markdown table.
     1e-4 is the working default for the simple encoder. ResNet variants
     need ~1e-5 or they collapse to constant predictions early in
     training.
+
+--lr-decay cosine
+    Shrink the learning rate smoothly to zero over the run. Without it the
+    model keeps taking full-size steps and its accuracy wobbles to the end.
 
 --lambda-class / --lambda-conf
     Loss weights for the multi_loss. Default 1.0 each. Bumping

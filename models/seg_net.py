@@ -23,9 +23,9 @@ from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, BranchSizes, build_bac
 class ShapeSegNet(nn.Module):
     def __init__(self, num_classes: int, stride: int = 1,
                  width: int = DEFAULT_WIDTH, depth: int = DEFAULT_DEPTH,
-                 branches: BranchSizes = ()) -> None:
+                 branches: BranchSizes = (), skip: bool = False) -> None:
         super().__init__()
-        self.encoder, self.decoder, channels = build_backbone(stride, width, depth, branches)
+        self.encoder, self.decoder, channels = build_backbone(stride, width, depth, branches, skip)
         # +1 channel for the background class (index == num_classes).
         self.seg_head = nn.Conv2d(channels, num_classes + 1, 1)
         self.num_classes = num_classes
