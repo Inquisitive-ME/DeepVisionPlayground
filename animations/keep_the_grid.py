@@ -242,6 +242,7 @@ class EightMillion(Explainer):
                   *self.fade(0.5, strip), strip.go((0, -2.1), (WIDE, 0.42)), run_time=0.9)
         self.question("Why throw the picture away, just to ask where something is?", -1.2)
         self.hold(3.6)
+        self.pause()
 
 
 class Ruler(two_numbers.Ruler):
@@ -363,6 +364,7 @@ class OneQuestion(Explainer):
                       run_time=0.35)
             self.hold(0.25)
         self.hold(2.4)
+        self.pause()
 
 
 def network(view: View) -> list[Layer]:
@@ -771,6 +773,7 @@ class TheCode(Explainer):
             self.play(*self.fade(1, glow), FadeIn(word), run_time=0.4)
             self.hold(3)
             self.play(*self.fade(0, glow), run_time=0.2)
+        self.pause()
 
 
 def strip(values: np.ndarray, x: float, colors: np.ndarray, width: float = 0.75, tall: float = 5.0) -> Picture:
@@ -1517,6 +1520,7 @@ class Stages(Explainer):
             words = new
             self.hold(3 if i == 1 else 1.3)
         self.hold(2.4)
+        self.pause()
 
 
 class TheRingAgain(Explainer):

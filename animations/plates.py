@@ -584,6 +584,13 @@ class Explainer(Scene):
         if self.voice_ends and left > 0:
             self.wait(max(left, 1 / config.frame_rate), frozen_frame=True)
 
+    def pause(self) -> None:
+        """End a chapter: the picture stays for a second, without its caption."""
+        self.wait_for_voice()
+        self.play(FadeOut(self.line), run_time=0.2)
+        self.line = None
+        self.hold(1)
+
     def tear_down(self) -> None:
         self.wait_for_voice()
 
