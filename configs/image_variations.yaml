@@ -1,0 +1,77 @@
+# Report 10: train on one kind of image, test on all the others.
+#
+#   python -m scripts.image_variations configs/image_variations.yaml --write-configs DIR --seeds 1 2 3
+#   python -m scripts.run_training --config DIR/<name>_s1.yaml        # for each file
+#   python -m scripts.image_variations configs/image_variations.yaml --score runs/<each run> --out out.json
+#
+# Each entry lists only what differs from the plain images every other report uses: one
+# filled, rotated shape of 20-128 px in any color on a flat background of any other color.
+
+base:
+  task: heatmap
+  width: 16
+  depth: 6
+  lr: 1.0e-3
+  epochs: 500
+  gpu_data: true
+  num_workers: 0
+  num_val_images: 200
+
+colors:
+  warm: &warm [[150, 255], [0, 140], [0, 90]]
+  cool: &cool [[0, 90], [0, 140], [150, 255]]
+
+train_on:
+  plain: {}
+
+  # The real variation, drawn by the generator.
+  thin_outlines: {train: {shape_outline: thin}}
+  fill_and_outlines: {train: {shape_outline: random, outline_chance: 0.5}}
+  textures: {train: {background: random}}
+
+  # Plain images, augmented.
+  plain+edges: {augment: [edges]}
+  plain+degrade: {augment: [low_contrast, blur, noise]}
+
+  # One color scheme only, and what augmentation makes of it.
+  warm_on_cool: {train: &warm_on_cool {shape_color_range: *warm, background_color_range: *cool}}
+  warm_on_cool+color_jitter: {train: *warm_on_cool, augment: [color_jitter]}
+  warm_on_cool+grayscale: {train: *warm_on_cool, augment: [grayscale]}
+  warm_on_cool+invert: {train: *warm_on_cool, augment: [invert]}
+  warm_on_cool+channel_shuffle: {train: *warm_on_cool, augment: [channel_shuffle]}
+  warm_on_cool+color_mix: {train: *warm_on_cool, augment: [color_mix]}
+
+  # One orientation or one size only, and the augmentations that move the shape.
+  upright: {train: {rotate_shapes: false}}
+  upright+rotate: {train: {rotate_shapes: false}, augment: [rotate]}
+  mid_sizes: {train: {shape_size_range: [40, 64]}}
+  mid_sizes+zoom: {train: {shape_size_range: [40, 64]}, augment: [zoom]}
+
+  # Everything at once, at the usual length and three times as long.
+  everything: &everything
+    train: {shape_outline: random, outline_chance: 0.5, background: random}
+    augment: [low_contrast, blur, noise]
+  everything_long: {<<: *everything, epochs: 1500}
+  plain_long: {epochs: 1500}
+
+test_on:
+  plain: {}
+  thin outline: {shape_outline: thin}
+  thick outline: {shape_outline: thick}
+  texture: {background: texture}
+  noise 10: {add_noise: true, noise_std: 10}
+  noise 20: {add_noise: true, noise_std: 20}
+  noise 40: {add_noise: true, noise_std: 40}
+  noise 80: {add_noise: true, noise_std: 80}
+  blur 1: {blur: 1}
+  blur 2: {blur: 2}
+  blur 4: {blur: 4}
+  blur 8: {blur: 8}
+  contrast 35-50: {color_threshold: 35, max_color_distance: 50}
+  contrast 20-35: {color_threshold: 20, max_color_distance: 35}
+  contrast 10-20: {color_threshold: 10, max_color_distance: 20}
+  contrast 5-10: {color_threshold: 5, max_color_distance: 10}
+  warm on cool: {shape_color_range: *warm, background_color_range: *cool}
+  cool on warm: {shape_color_range: *cool, background_color_range: *warm}
+  upright: {rotate_shapes: false}
+  10-20 px: {shape_size_range: [10, 20]}

@@ -28,6 +28,7 @@ from torch.utils.data import DataLoader
 from torchvision import transforms
 
 from data.annotations import ShapeType
+from data.augment import AUGMENTATIONS, MOVES, augment
 from data.dataset_config import DatasetConfig, build_cpu_dataset, build_gpu_loader
 from data.synthetic_shapes_dataset import ShapeDataset, seed_worker
 from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, Branches
@@ -74,6 +75,7 @@ class RunConfig:
     num_train_images: int = 1000
     num_val_images: int = 200
     train_set_size: int = 0  # 0 = every training image is new; N = reuse the same N images
+    augment: tuple[str, ...] = ()  # changes made to training images, see data/augment.py
     max_objects: int = 5
     hidden_dims: tuple[int, ...] = ()
     seed: int = 0
@@ -148,6 +150,13 @@ def parse_args() -> RunConfig:
             "0 (default): every training image is newly generated. N: train on the same N images "
             "throughout. An epoch is still --num-train-images images, so runs with different "
             "set sizes get the same amount of training. Needs --gpu-data and --seed."
+        ),
+    )
+    p.add_argument(
+        "--augment", type=str, default="",
+        help=(
+            "Comma-separated changes to make to the training images, each to a random half of "
+            f"them: {', '.join(AUGMENTATIONS)}. Validation images are never changed."
         ),
     )
     p.add_argument("--max-objects", type=int, default=5,
@@ -282,6 +291,7 @@ def parse_args() -> RunConfig:
         num_train_images=args.num_train_images,
         num_val_images=args.num_val_images,
         train_set_size=args.train_set_size,
+        augment=tuple(a for a in args.augment.split(",") if a),
         max_objects=args.max_objects,
         hidden_dims=hd,
         seed=args.seed,
@@ -366,6 +376,14 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
         raise ValueError(f"image_size={cfg.image_size} must be a multiple of 2^depth={2 ** depth}")
 
 
+def check_augment(cfg: RunConfig) -> None:
+    unknown = set(cfg.augment) - set(AUGMENTATIONS)
+    if unknown:
+        raise ValueError(f"unknown augment {sorted(unknown)}; valid: {AUGMENTATIONS}")
+    if set(cfg.augment) & set(MOVES) and cfg.task in ("segmentation", "instance_seg"):
+        raise ValueError(f"{MOVES} move the shapes but not the masks that task {cfg.task!r} trains on")
+
+
 def check_single_shape_tasks(cfg: RunConfig) -> None:
     """single / heatmap / classification look at exactly one annotation per
     image (``a[0]``), so a distribution that can yield an empty image would
@@ -406,7 +424,7 @@ def load_run_config(path: str) -> RunConfig:
     scalars: dict[str, Any] = dict(raw)
     if "hidden_dims" in scalars and scalars["hidden_dims"] is not None:
         scalars["hidden_dims"] = tuple(scalars["hidden_dims"])
-    for k in ("val_shape_counts", "val_overlaps", "branches", "branch_runs"):
+    for k in ("val_shape_counts", "val_overlaps", "branches", "branch_runs", "augment"):
         if scalars.get(k) is not None:
             scalars[k] = tuple(scalars[k])
     if scalars.get("val_shape_sizes") is not None:
@@ -723,6 +741,7 @@ def evaluate_instance_seg(model, loader, device, max_objects):
 def main() -> None:
     cfg = parse_args()
     check_single_shape_tasks(cfg)
+    check_augment(cfg)
     resolve_branch_runs(cfg)
     check_model_knobs_are_used(cfg)
     configure_for_speed(repeatable=cfg.seed != 0)
@@ -868,6 +887,8 @@ def main() -> None:
                 masks = batch[2] if len(batch) == 3 else None
                 if images.device != device:
                     images = images.to(device, non_blocking=True)
+                if cfg.augment:
+                    images, anns = augment(images, anns, cfg.augment)
                 if cfg.task == "single":
                     centers, classes = build_targets_single(anns, device)
                     out = model(images)

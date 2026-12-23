@@ -203,9 +203,8 @@ visible at a glance. Mental model for what each one tells you:
 ## Adding a new dataset
 
 The path is via `data/synthetic_shapes_dataset.py` (CPU+PIL) or
-`data/gpu_shapes.py` (GPU rasterizer). The CPU path is more flexible
-(textures, noise, outlines); the GPU path is faster but limited to
-solid backgrounds and filled shapes.
+`data/gpu_shapes.py` (GPU rasterizer). Both draw every setting of
+`DatasetConfig`; the GPU path is much faster.
 
 For an entirely new domain (e.g. lines, letters), look at
 `data/synthetic_lines_dataset.py` for the shape of the API, and

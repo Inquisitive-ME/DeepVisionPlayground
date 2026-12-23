@@ -1,6 +1,5 @@
 # Robustness-to-noise study: train on clean images, validate on noisy ones to
-# measure the clean->noisy degradation. Uses the CPU path because additive
-# noise (and textures/outlines) aren't supported by the GPU rasterizer.
+# measure the clean->noisy degradation.
 #
 #   python -m scripts.run_training --config configs/train_clean_eval_noisy.yaml
 #

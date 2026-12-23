@@ -1,0 +1,134 @@
+"""Train on one kind of image, test on all the others (report 10).
+
+A study file (``configs/image_variations.yaml``) names the kinds of images to train on
+and to test on. This script turns it into one config per training run, and later scores
+the finished runs on every kind of test image:
+
+    python -m scripts.image_variations STUDY --write-configs DIR --seeds 1 2 3
+    python -m scripts.image_variations STUDY --score runs/a runs/b --out scores.json
+
+As in ``eval_by_size``, the default test images are for exploring; pass an unused
+``--test-seed`` for the numbers in a report.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+import torch
+import yaml
+from torch.utils.data import DataLoader
+from torchvision import transforms
+
+from data.annotations import ShapeType
+from data.dataset_config import DatasetConfig, build_cpu_dataset, build_gpu_loader
+from data.synthetic_shapes_dataset import ShapeDataset
+from scripts.eval_by_size import SIZES, TEST_SEED
+from scripts.eval_sweep import _load_run
+
+IMAGE_SIZE = (256, 256)
+FOUND_PX = 5.0  # a center closer than this counts as found
+
+
+def write_configs(study: dict[str, Any], out: Path, seeds: list[int]) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    for name, row in study["train_on"].items():
+        for seed in seeds:
+            path = out / f"{name}_s{seed}.yaml"
+            path.write_text(yaml.safe_dump({**study["base"], **row, "seed": seed}))
+            print(path)
+
+
+def test_images(dc: DatasetConfig, num_images: int, seed: int, device: torch.device, pil: bool) -> Any:
+    if not pil:
+        return build_gpu_loader(dc, batch_size=100, num_images=num_images, image_size=IMAGE_SIZE,
+                                seed=seed, device=device, reseed_each_epoch=True)
+    dataset = build_cpu_dataset(dc, num_images=num_images, image_size=IMAGE_SIZE, seed=seed * 100_000,
+                                transform=transforms.ToTensor())
+    return DataLoader(dataset, batch_size=100, collate_fn=ShapeDataset.collate_function, num_workers=8)
+
+
+def summarize(errors: torch.Tensor, shape: torch.Tensor, named: torch.Tensor,
+              named_there: torch.Tensor) -> dict[str, Any]:
+    named_as = torch.bincount((shape * len(ShapeType) + named).long(), minlength=len(ShapeType) ** 2)
+    return {
+        "median_px": round(errors.median().item(), 3),
+        "p90_px": round(errors.quantile(0.9).item(), 3),
+        "found": round((errors <= FOUND_PX).float().mean().item(), 4),
+        "accuracy": round((named == shape).float().mean().item(), 4),
+        "accuracy_at_true_center": round((named_there == shape).float().mean().item(), 4),
+        # How many shapes of each type (rows) were given each name (columns).
+        "named_as": named_as.view(len(ShapeType), -1).tolist(),
+    }
+
+
+@torch.no_grad()
+def score(study: dict[str, Any], run_dirs: list[Path], num_images: int, test_seed: int,
+          pil: bool = False) -> list[dict[str, Any]]:
+    """Score every run on every kind of test image, ``num_images`` for each shape size.
+
+    ``accuracy`` names the shape at the center the model found. ``accuracy_at_true_center``
+    reads the name at the true center instead: if only that one is high, the model can
+    still name the shape and fails at finding it."""
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    runs: list[tuple[Any, dict[str, Any], Any, Any]] = [_load_run(d) for d in run_dirs]
+    results: list[dict[str, Any]] = [
+        {"run": d.name, "epochs": cfg["epochs"], "seed": cfg["seed"], "test_seed": test_seed, "tests": {}}
+        for d, (_, cfg, _, _) in zip(run_dirs, runs)
+    ]
+    plain = DatasetConfig.default_for_task("heatmap")
+    for name, overrides in study["test_on"].items():
+        dc = plain.merged(overrides)
+        sizes = SIZES if dc.shape_size_range == plain.shape_size_range else (dc.shape_size_range,)
+        by_size: list[dict[str, torch.Tensor]] = [{} for _ in runs]
+        for size in sizes:
+            found: list[list[torch.Tensor]] = [[] for _ in runs]
+            for images, anns in test_images(dc.merged({"shape_size_range": size}), num_images,
+                                            test_seed, device, pil):
+                images = images.to(device)
+                truth = torch.tensor([a[0]["center"] for a in anns], device=device) * IMAGE_SIZE[0]
+                shape = torch.tensor([a[0]["shape"] for a in anns], device=device)
+                for i, (model, _, _, _) in enumerate(runs):
+                    out = model(images)
+                    centers, classes = model.decode(out)
+                    cell = (truth / out.stride).round().long().clamp(0, out.heatmap.shape[-1] - 1)
+                    there = out.class_logits[torch.arange(len(images)), :, cell[:, 1], cell[:, 0]].argmax(dim=1)
+                    found[i].append(torch.stack(
+                        [(centers - truth).norm(dim=1), shape, classes, there]).cpu())
+            for i, parts in enumerate(found):
+                by_size[i][f"{size[0]}-{size[1]}"] = torch.cat(parts, dim=1)
+        for result, groups in zip(results, by_size):
+            result["tests"][name] = {
+                **summarize(*torch.cat(list(groups.values()), dim=1)),
+                "by_size": {size: summarize(*group) for size, group in groups.items()},
+            }
+        print(f"scored {name}", flush=True)
+    return results
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("study", type=Path)
+    p.add_argument("--write-configs", type=Path, metavar="DIR")
+    p.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
+    p.add_argument("--score", type=Path, nargs="+", metavar="RUN_DIR")
+    p.add_argument("--out", type=Path)
+    p.add_argument("--num-images", type=int, default=1000, help="Test images per kind and size group")
+    p.add_argument("--test-seed", type=int, default=TEST_SEED, help="Which test images to generate")
+    p.add_argument("--pil", action="store_true", help="Draw the test images with the CPU dataset instead")
+    args = p.parse_args()
+    study = yaml.safe_load(args.study.read_text())
+    if args.write_configs:
+        write_configs(study, args.write_configs, args.seeds)
+    if args.score:
+        if not args.out:
+            p.error("--score needs --out")
+        results = score(study, args.score, args.num_images, args.test_seed, args.pil)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(results, indent=1) + "\n")
+
+
+if __name__ == "__main__":
+    main()

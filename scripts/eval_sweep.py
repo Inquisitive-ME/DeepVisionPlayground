@@ -169,8 +169,7 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
 def _build_loader(d: _ValDefaults, device: torch.device) -> Any:
     """Build a CPU val loader for the (possibly perturbed) val distribution.
 
-    Sweeps always use the CPU dataset path because the GPU loader doesn't
-    support backgrounds / noise / outlines; the val pass is small and one-shot.
+    Sweeps always use the CPU dataset path; the val pass is small and one-shot.
     """
     ds = build_cpu_dataset(
         d.dataset, num_images=d.num_val_images, image_size=d.image_size,

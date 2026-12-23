@@ -1,11 +1,15 @@
 """Tests for the GPU-side batched shape renderer."""
 from __future__ import annotations
 
+import random
+
+import numpy as np
 import pytest
 import torch
+from PIL import Image, ImageDraw, ImageFilter
 
-from data.annotations import ShapeType
-from data.gpu_shapes import GpuShapeLoader, _bbox_overlap_ratio
+from data.annotations import BackgroundType, ShapeOutline, ShapeType
+from data.gpu_shapes import GpuShapeLoader, _bbox_overlap_ratio, gaussian_blur, plan_batch, render_batch
 
 CUDA_AVAILABLE = torch.cuda.is_available()
 DEVICE = "cuda" if CUDA_AVAILABLE else "cpu"
@@ -204,3 +208,53 @@ def test_unlimited_data_never_repeats():
 def test_fixed_set_requires_a_seed():
     with pytest.raises(ValueError, match="seed"):
         GpuShapeLoader(batch_size=2, num_images=2, device=DEVICE, fixed_set_size=4)
+
+
+@pytest.mark.parametrize("outline", [ShapeOutline.FILL, ShapeOutline.THIN, ShapeOutline.THICK, ShapeOutline.RANDOM])
+def test_drawing_matches_pil(outline):
+    """The same shapes drawn by PIL differ by at most a pixel along the edges."""
+    size = (128, 128)
+    plan = plan_batch(
+        batch_size=60, image_size=size, num_shapes_range=(1, 1), shape_size_range=(20, 64),
+        shape_types=tuple(ShapeType), rotate_shapes=True, rng=random.Random(0), shape_outline=outline)
+    images = render_batch(plan, size, torch.device("cpu"))[0] * 255
+    for b in range(60):
+        img = Image.new("RGB", size, tuple(plan.bg_colors[b].tolist()))
+        color, width = tuple(plan.colors[b, 0].tolist()), int(plan.outline_width[b, 0])
+        style = {"outline": color, "width": width} if width else {"fill": color}
+        if plan.is_ellipse[b, 0]:
+            ImageDraw.Draw(img).ellipse(list(plan.annotations[b][0]["bbox"]), **style)
+        else:
+            corners = plan.poly_vertices[b, 0, :plan.poly_v_count[b, 0]].round().tolist()
+            ImageDraw.Draw(img).polygon([tuple(c) for c in corners], **style)
+        # Everywhere, our pixel has the color PIL has there or next to it.
+        pil = np.pad(np.array(img).astype(np.float32), ((1, 1), (1, 1), (0, 0)), mode="edge")
+        near = np.stack([pil[1 + dy:129 + dy, 1 + dx:129 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1)])
+        ours = images[b].permute(1, 2, 0).numpy()
+        assert (np.abs(near - ours).max(axis=-1).min(axis=0) > 1).mean() < 0.005
+
+
+def test_blur_matches_pil():
+    images, _ = next(iter(GpuShapeLoader(batch_size=6, num_images=6, num_shapes_range=(1, 1), device="cpu", seed=0)))
+    for sigma in (1, 4):
+        ours = gaussian_blur(images, torch.full((6,), float(sigma))) * 255
+        for img, blurred in zip(images, ours):
+            pil = Image.fromarray((img * 255).round().byte().permute(1, 2, 0).numpy())
+            expected = np.array(pil.filter(ImageFilter.GaussianBlur(sigma))).astype(np.float32)
+            assert np.abs(expected - blurred.permute(1, 2, 0).numpy()).max() < 12
+
+
+@pytest.mark.parametrize("extra", [
+    {"background": BackgroundType.TEXTURE}, {"background": BackgroundType.RANDOM}, {"noise_std": 20.0}])
+def test_fixed_set_also_fixes_texture_and_noise(extra):
+    first, second = _epochs(2, fixed_set_size=12, **extra)
+    assert len(set(first)) == 12
+    assert set(first) == set(second)
+
+
+def test_random_background_mixes_solid_and_textured():
+    loader = GpuShapeLoader(batch_size=100, num_images=100, image_size=(32, 32), num_shapes_range=(1, 1),
+                            shape_size_range=(8, 14), device=DEVICE, seed=0, background=BackgroundType.RANDOM)
+    images, _ = next(iter(loader))
+    textured = sum(len(img.flatten(1).T.unique(dim=0)) > 2 for img in images)
+    assert 35 <= textured <= 65
