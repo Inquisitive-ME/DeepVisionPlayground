@@ -91,6 +91,8 @@ class RunConfig:
     width: int = DEFAULT_WIDTH
     depth: int = DEFAULT_DEPTH
     head_norm: bool = False
+    coord_head: str = "dense"
+    coord_loss: str = "mse"
     # Combine small models into one: sizes as "WIDTHxDEPTH", or trained runs to start
     # from (their sizes are then filled in here), optionally kept frozen.
     branches: tuple[str, ...] = ()
@@ -218,6 +220,20 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
+        "--coord-head", choices=("dense", "average"), default="dense",
+        help=(
+            "Task single: 'dense' mixes the whole last grid into x and y with dense layers; "
+            "'average' takes the average position of its cells, weighted by a learned score."
+        ),
+    )
+    p.add_argument(
+        "--coord-loss", choices=("mse", "l1"), default="mse",
+        help=(
+            "Task single: squared error (nearly zero once the answer is a few px off), or plain "
+            "error in units of 4 px, as in the heatmap model's fine-tuning."
+        ),
+    )
+    p.add_argument(
         "--head-norm", action="store_true",
         help="Task single: normalize the hidden layer, most of whose units otherwise stop working.",
     )
@@ -337,6 +353,8 @@ def parse_args() -> RunConfig:
         seg_stride=args.seg_stride,
         width=args.width,
         head_norm=args.head_norm,
+        coord_head=args.coord_head,
+        coord_loss=args.coord_loss,
         depth=args.depth,
         branches=tuple(b for b in args.branches.split(",") if b),
         branch_runs=tuple(r for r in args.branch_runs.split(",") if r),
@@ -402,6 +420,10 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
     look like an architecture comparison while training the same network."""
     if cfg.head_norm and cfg.task != "single":
         raise ValueError(f"head_norm only applies to task 'single', not {cfg.task!r}")
+    if (cfg.coord_head, cfg.coord_loss) != ("dense", "mse") and cfg.task != "single":
+        raise ValueError(f"coord_head and coord_loss only apply to task 'single', not {cfg.task!r}")
+    if cfg.head_norm and cfg.coord_head != "dense":
+        raise ValueError("head_norm normalizes the dense layer, which coord_head 'average' does not have")
     if cfg.split_jobs and (cfg.task != "heatmap" or len(cfg.branches) != 2):
         raise ValueError("split_jobs needs task 'heatmap' and exactly two branches")
     if cfg.task in ENCODER_TASKS:
@@ -873,6 +895,7 @@ def main() -> None:
             encoder_type=encoder_type,
             model_type=model_type,
             head_norm=cfg.head_norm,
+            coord_head=cfg.coord_head,
         )
     elif cfg.task == "heatmap":
         model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, *size, cfg.split_jobs)
@@ -951,7 +974,10 @@ def main() -> None:
                     out = model(images)
                     mse_term = mse(out[:, :2], centers)
                     ce_term = F.cross_entropy(out[:, 2:], classes)
-                    loss = mse_term + ce_term
+                    coord_term = mse_term
+                    if cfg.coord_loss == "l1":
+                        coord_term = F.l1_loss(out[:, :2], centers) * img_size[0] / 4
+                    loss = coord_term + ce_term
                     sums["mse_centers"] += float(mse_term.detach()) * images.size(0)
                     sums["ce_class"] += float(ce_term.detach()) * images.size(0)
                 elif cfg.task == "heatmap":

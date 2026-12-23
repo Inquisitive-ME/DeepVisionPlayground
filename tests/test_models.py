@@ -7,7 +7,7 @@ import torch.nn as nn
 
 from models.encoders import EncodeType, encoder
 from models.multiple_center_predictor import CenterPredictor
-from models.simple_center_net import SimpleCenterNet
+from models.simple_center_net import AveragePosition, SimpleCenterNet
 from models.types import ModelType
 
 
@@ -61,6 +61,7 @@ def test_head_norm_stops_a_shift_from_silencing_the_hidden_layer():
             num_classes=3, encoder_type=EncodeType.simple_gn,
             model_type=ModelType.center_localization_and_class_id, head_norm=head_norm,
         )
+        assert isinstance(model.head, nn.Sequential)
         first = model.head[1]
         assert isinstance(first, torch.nn.Linear)
         torch.nn.init.constant_(first.bias, -1e4)
@@ -176,3 +177,19 @@ def test_unknown_model_type_raises():
             encoder_type=EncodeType.simple_gap,
             model_type="not_a_model_type",  # type: ignore[arg-type]
         )
+
+
+def test_average_position_points_at_the_cell_that_scores_highest():
+    head = AveragePosition(channels=2, grid=4, num_classes=3)
+    with torch.no_grad():
+        head.score.weight.copy_(torch.tensor([50.0, 0.0]).view(1, 2, 1, 1))  # score = first channel
+        nn.init.zeros_(head.score.bias)  # type: ignore[arg-type]
+        head.name.weight.copy_(torch.tensor([[0.0, 0.0], [0.0, 1.0], [0.0, 0.0]]))  # second channel says "1"
+        nn.init.zeros_(head.name.bias)
+    features = torch.zeros(2, 2, 4, 4)
+    features[0, :, 1, 3] = 1  # row 1, column 3
+    features[1, 0, 2, 0] = features[1, 0, 2, 2] = 1  # a tie: the answer lies in between
+    out = head(features.flatten(1))
+    assert torch.allclose(out[0, :2], torch.tensor([3.5 / 4, 1.5 / 4]))
+    assert torch.allclose(out[1, :2], torch.tensor([1.5 / 4, 2.5 / 4]))
+    assert out[0, 2:].argmax() == 1

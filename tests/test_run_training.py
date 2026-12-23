@@ -108,6 +108,8 @@ def test_encoder_rejected_when_the_model_ignores_it(task):
     check_model_knobs_are_used(RunConfig(task=task))  # the default is fine
     with pytest.raises(ValueError, match="head_norm"):
         check_model_knobs_are_used(RunConfig(task=task, head_norm=True))
+    with pytest.raises(ValueError, match="coord_head"):
+        check_model_knobs_are_used(RunConfig(task=task, coord_loss="l1"))
 
 
 @pytest.mark.parametrize("task", ["single", "multi", "classification"])

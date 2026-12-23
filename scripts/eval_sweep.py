@@ -120,6 +120,7 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
             encoder_type=encoder_type,
             model_type=ModelType.center_localization_and_class_id,
             head_norm=bool(cfg.get("head_norm", False)),
+            coord_head=cfg.get("coord_head", "dense"),
         )
     elif cfg["task"] == "heatmap":
         model = CenterHeatmapNet(
