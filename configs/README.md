@@ -46,6 +46,7 @@ Every `DatasetConfig` knob is settable per distribution:
 | `background_color_range` | `[[lo, hi], [lo, hi], [lo, hi]]` | the same for solid backgrounds |
 | `max_overlap` | `0.0`–`1.0` | max allowed inter-shape overlap |
 | `multicolor_chance` | `0.0`–`1.0` | chance that a shape blends smoothly between four colors, none of them near the background (needs `gpu_data`) |
+| `unmarked_cups` | `[min, max]` | cups per image that no label mentions, to learn what is *not* an object (needs `gpu_data`) |
 | `largest` | `0.0`–`1.0` | no shape is wider or taller than this share of the image, whatever `shape_size_range` says (needs `gpu_data`) |
 | `center_x_range` | `[low, high]` within `0.0`–`1.0` | which part of the image, left to right, shape centers are in (needs `gpu_data`) |
 

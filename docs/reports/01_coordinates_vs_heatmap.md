@@ -95,7 +95,7 @@ size group (median error in px, 20-40 / 40-64 / 64-96 / 96-128 px shapes, mean o
 - **The average is the most precise on clean, blurred and faint images,** and the only one that copes with large
   outlines. Its answer comes from all around the shape, so an empty middle does not matter. The map has to find a middle
   that looks just like the background.
-- **The map is the one to trust on noise and textures.** In an average every cell has a vote, and in a noisy image
+- **On noise and textures it has never seen, trust the map.** In an average every cell has a vote, and in a noisy image
   hundreds of background cells each get a tiny one. Together they pull the answer away. The map only looks at its
   highest point.
 - **These are typical misses.** With light noise and faint colors the average now and then goes far wrong on a
@@ -169,7 +169,10 @@ The lesson we took from it: **when one approach loses badly, find out why before
   size. The dense network and the map trade places with size, and are close.
 - **The changed images** show large differences, but some depend on the seed. With medium noise, one averaging network
   was typically 1.5 px off on the smallest shapes and another 12.
-- **None of them were trained for those changes.** Training on noise and textures may close much of the gap. That is being tested.
+- **None of them were trained for those changes, and that matters.** Trained on noise and textures instead (every image noisy,
+  half of them textured), the average is typically 0.1 to 0.3 px off on both, and ahead of a map trained the same way. That
+  is one training each so far, scored in [`data/01_trained_on_noise.json`](data/01_trained_on_noise.json); repeats are running. It does not
+  help with changes that were not in the training: outlines stay as hard as before.
 - The map network is deeper than the other two. We compared the best version of each approach we have, not
   one single change.
 - These are plain shapes on plain backgrounds.

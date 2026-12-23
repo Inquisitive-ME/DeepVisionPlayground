@@ -34,7 +34,7 @@ def _coerce(d: dict[str, Any]) -> dict[str, Any]:
     # A null/None value means "not provided" — keep the inherited/default value
     # rather than overriding the field with None.
     out = {k: v for k, v in d.items() if v is not None}
-    for k in ("num_shapes_range", "shape_size_range", "center_x_range"):
+    for k in ("num_shapes_range", "shape_size_range", "center_x_range", "unmarked_cups"):
         if k in out:
             out[k] = tuple(out[k])
     for k in ("shape_color_range", "background_color_range"):
@@ -81,6 +81,7 @@ class DatasetConfig:
     shape_color_range: ColorRange = ANY_COLOR  # allowed (low, high) for each of R, G and B
     background_color_range: ColorRange = ANY_COLOR  # the same, for solid backgrounds
     multicolor_chance: float = 0.0  # chance that a shape blends smoothly between four colors; GPU images only
+    unmarked_cups: tuple[int, int] = (0, 0)  # cups per image that are in no label; GPU images only
     max_overlap: float = 0.6
     # Where shapes are placed, from 0 (left) to 1 (right); GPU images only. Turning a
     # triangle moves its center a little, so it can end up slightly outside.
@@ -139,8 +140,8 @@ def build_cpu_dataset(
     ``reseed_each_epoch=False`` for a train set, so a seed doesn't freeze it."""
     from data.synthetic_shapes_dataset import ShapeDataset
 
-    if cfg.center_x_range != (0.0, 1.0) or cfg.largest != 0.5 or cfg.multicolor_chance:
-        raise ValueError("center_x_range, largest and multicolor_chance need gpu_data")
+    if cfg.center_x_range != (0.0, 1.0) or cfg.largest != 0.5 or cfg.multicolor_chance or cfg.unmarked_cups[1]:
+        raise ValueError("center_x_range, largest, multicolor_chance and unmarked_cups need gpu_data")
     return ShapeDataset(
         num_images=num_images,
         seed=seed,
@@ -205,6 +206,7 @@ def build_gpu_loader(
         center_x_range=cfg.center_x_range,
         largest=cfg.largest,
         multicolor_chance=cfg.multicolor_chance,
+        unmarked_cups=cfg.unmarked_cups,
         device=device,
         reseed_each_epoch=reseed_each_epoch,
         with_masks=with_masks,
