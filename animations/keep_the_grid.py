@@ -813,7 +813,7 @@ class ErrorTravelsBack(Explainer):
         y = m.low
         corner = [np.array(p) for p in m.turns]
         path = np.array([[5.0, y], [2.1, y], [-2.05, y], [-5.75, y], corner[2], corner[1],
-                         *(m.middle(layer)[:2] for layer in reversed(m.net))])
+                         *(m.middle(layer)[:2] for layer in reversed(m.net[1:]))])
         length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
 
         def trail(d: Drawn) -> None:
