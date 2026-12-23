@@ -6,6 +6,7 @@ numpy==2.5.5
 Pillow==13.0.0
 matplotlib==3.11.2
 scipy==1.18.1
+opencv-python==5.1.0.95
 PyYAML==6.0.5
 tensorboard==2.22.0
 pytest==9.2.0
