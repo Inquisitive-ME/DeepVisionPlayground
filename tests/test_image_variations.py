@@ -7,7 +7,8 @@ import pytest
 import torch
 import yaml
 
-from scripts.image_variations import summarize, write_configs
+from scripts import image_variations
+from scripts.image_variations import summarize, sweep, write_configs
 from scripts.run_training import check_augment, check_single_shape_tasks, load_run_config
 
 STUDY = Path(__file__).parent.parent / "configs" / "image_variations.yaml"
@@ -34,3 +35,32 @@ def test_summary_separates_finding_from_naming():
     assert s["found"] == 0.5 and s["accuracy"] == 0.5 and s["accuracy_at_true_center"] == 1.0
     assert s["median_px"] == pytest.approx(1.0)
     assert s["named_as"] == [[1, 0, 0], [0, 1, 0], [2, 0, 0]]
+
+
+class _KnowsWhiteShapes(torch.nn.Module):
+    """Answers with the middle of the white pixels, and always "circle"."""
+
+    def forward(self, images):
+        return images
+
+    def decode(self, images):
+        ink = (images == 1).all(dim=1).float()
+        ys, xs = torch.meshgrid(torch.arange(256.0), torch.arange(256.0), indexing="ij")
+        total = ink.sum(dim=(1, 2))
+        centers = torch.stack([(ink * xs).sum(dim=(1, 2)), (ink * ys).sum(dim=(1, 2))], dim=1) / total[:, None]
+        return centers, torch.ones(len(images), dtype=torch.long)
+
+
+def test_sweep_keeps_every_answer(monkeypatch):
+    monkeypatch.setattr(image_variations, "_load_run", lambda d: (_KnowsWhiteShapes(), {}, None, None))
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setitem(image_variations.SWEEPS, "outlines", {
+        **image_variations.SWEEPS["outlines"], "shape_color_range": ((255, 255),) * 3,
+        "background_color_range": ((0, 0),) * 3})
+    out = sweep("outlines", [Path("a"), Path("b")], num_images=100, test_seed=0)
+    assert out["error_px"].shape == out["named"].shape == (100, 2)
+    assert (out["named"] == 1).all()
+    not_triangle = out["shape"] != 2
+    assert (out["error_px"][not_triangle] < 1).all()
+    hollow = out["stroke_px"] > 0
+    assert out["share_filled"][hollow].mean() < 0.8 and (out["share_filled"][~hollow] == 1).all()

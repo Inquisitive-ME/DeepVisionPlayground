@@ -6,6 +6,10 @@ the finished runs on every kind of test image:
 
     python -m scripts.image_variations STUDY --write-configs DIR --seeds 1 2 3
     python -m scripts.image_variations STUDY --score runs/a runs/b --out scores.json
+    python -m scripts.image_variations STUDY --sweep outlines --score runs/a runs/b --out sweep.npz
+
+A sweep keeps every single answer instead of averages, next to what was in the image:
+``outlines`` has strokes of every width, ``colors`` is plain images in any color.
 
 As in ``eval_by_size``, the default test images are for exploring; pass an unused
 ``--test-seed`` for the numbers in a report.
@@ -14,16 +18,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import random
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch
 import yaml
 from torch.utils.data import DataLoader
 from torchvision import transforms
 
-from data.annotations import ShapeType
+from data.annotations import ShapeOutline, ShapeType
 from data.dataset_config import DatasetConfig, build_cpu_dataset, build_gpu_loader
+from data.gpu_shapes import plan_batch, render_batch
 from data.synthetic_shapes_dataset import ShapeDataset
 from scripts.eval_by_size import SIZES, TEST_SEED
 from scripts.eval_sweep import _load_run
@@ -108,6 +117,35 @@ def score(study: dict[str, Any], run_dirs: list[Path], num_images: int, test_see
     return results
 
 
+SWEEPS: dict[str, dict[str, Any]] = {"outlines": {"shape_outline": ShapeOutline.RANDOM}, "colors": {}}
+
+
+@torch.no_grad()
+def sweep(kind: str, run_dirs: list[Path], num_images: int, test_seed: int) -> dict[str, Any]:
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    models: list[Any] = [_load_run(d)[0] for d in run_dirs]
+    rng = random.Random(test_seed)
+    batches: list[dict[str, torch.Tensor]] = []
+    for _ in range(math.ceil(num_images / 100)):
+        plan = plan_batch(batch_size=100, image_size=IMAGE_SIZE, num_shapes_range=(1, 1), shape_size_range=(20, 128),
+                          shape_types=tuple(ShapeType), rotate_shapes=True, rng=rng, **SWEEPS[kind])
+        images, drawn = render_batch(plan, IMAGE_SIZE, device, with_instances=True)
+        whole = render_batch(replace(plan, outline_width=torch.zeros_like(plan.outline_width)),
+                             IMAGE_SIZE, device, with_instances=True)[1]
+        assert drawn is not None and whole is not None
+        truth = torch.tensor([a[0]["center"] for a in plan.annotations], device=device) * IMAGE_SIZE[0]
+        answers = [model.decode(model(images)) for model in models]
+        batches.append({
+            "shape": plan.classes[:, 0], "stroke_px": plan.outline_width[:, 0],
+            "box": torch.tensor([list(a[0]["bbox"]) for a in plan.annotations]),
+            "share_filled": drawn.float().mean(dim=(1, 2)) / whole.float().mean(dim=(1, 2)),
+            "shape_color": plan.colors[:, 0], "background_color": plan.bg_colors,
+            "error_px": torch.stack([(c - truth).norm(dim=1) for c, _ in answers], dim=1).half(),
+            "named": torch.stack([k for _, k in answers], dim=1).byte(),
+        })
+    return {k: torch.cat([b[k].cpu() for b in batches]).numpy() for k in batches[0]}
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("study", type=Path)
@@ -115,6 +153,7 @@ def main() -> None:
     p.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
     p.add_argument("--score", type=Path, nargs="+", metavar="RUN_DIR")
     p.add_argument("--out", type=Path)
+    p.add_argument("--sweep", choices=SWEEPS, help="With --score: save every answer on this kind of image")
     p.add_argument("--num-images", type=int, default=1000, help="Test images per kind and size group")
     p.add_argument("--test-seed", type=int, default=TEST_SEED, help="Which test images to generate")
     p.add_argument("--pil", action="store_true", help="Draw the test images with the CPU dataset instead")
@@ -125,9 +164,13 @@ def main() -> None:
     if args.score:
         if not args.out:
             p.error("--score needs --out")
-        results = score(study, args.score, args.num_images, args.test_seed, args.pil)
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(results, indent=1) + "\n")
+        if args.sweep:
+            answers = sweep(args.sweep, args.score, args.num_images, args.test_seed)
+            np.savez_compressed(args.out, runs=np.array([d.name for d in args.score]), **answers)
+        else:
+            results = score(study, args.score, args.num_images, args.test_seed, args.pil)
+            args.out.write_text(json.dumps(results, indent=1) + "\n")
 
 
 if __name__ == "__main__":
