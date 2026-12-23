@@ -17,6 +17,7 @@ from animations.plates import INK, MUTED, Drawn, Explainer, Panel, cross, marker
 DATA = Path(__file__).parents[1] / "docs/reports/data"
 D = np.load(DATA / "09_answers.npz")
 SCORES = json.loads((DATA / "09_fixed_vs_unlimited.json").read_text())
+CURVES = {r["run"]: r for r in json.loads((DATA / "09_learning_curves.json").read_text())}  # averages of 5 rounds
 OLD, NEW = "#5aa9e6", "#f47230"  # images a model trained on, and new ones, as in the report's figure
 ANSWER, WRONG = "#ffd84d", "#ff6b6b"
 SETS = (100, 1000, 3000, 10000, 100000, 0)  # different training images; 0 is unlimited
@@ -154,7 +155,7 @@ class OldAndNew(Explainer):
         self.add(*old, *spots)
         self.say("Three images it was trained on, from the set of 1,000.", parts={"trained on": OLD})
         self.show(spots, run_time=0.4)
-        self.hold(0.8)
+        self.hold(1.3)
 
         def card(y: float, title: str, color: str, images: int, kind: str) -> list[Any]:
             """How a model does on one kind of image, over its three trainings."""
@@ -210,7 +211,7 @@ class LearnsThenForgets(Explainer):
     def construct(self) -> None:
         epochs, last = D["epochs"], 500
         now = ValueTracker(1)
-        side, xs, rows = 2.6, (-5.6, -2.85), (2.12, -1.2)
+        side, xs, rows = 2.5, (-5.6, -2.95), (2.16, -1.24)
         left, right, low, high, top = 0.1, 6.6, -2.0, 2.75, 16  # the chart: its edges on screen, and its px at the top
 
         def at(values: np.ndarray) -> Any:
@@ -275,14 +276,16 @@ class LearnsThenForgets(Explainer):
         def tip(k: str, color: str) -> Any:
             """The value at the end of a line, above it, or below it while the other line is close above."""
             px = at(D[f"median_{k}"])
-            up = -0.32 if k == "old" and px > 2 else 0.32
+            up = -0.32 if k == "old" and px > 2 else 0.4
             return text(f"{px:.1f}", 30, color).move_to(place(now.get_value(), px) + [-0.1, up, 0]).set_z_index(8)
         tips = [always_redraw(lambda k=k, color=color: tip(k, color)) for k, color in (("old", OLD), ("val", NEW))]
         clock = always_redraw(lambda: put(text(f"round {int(now.get_value() + 1e-6)}", 40, INK), 5.2, high + 0.28))
         self.add(*shown, rules, *lines)
         self.play(*self.fade(1, shown, rules), *map(FadeIn, [*labels, *scale, axis, clock]), run_time=0.6)
-        turn = int(epochs[D["median_val"].argmin()])  # when it does best on new images
-        best = D["median_val"].min()
+        # when it does best on new images, going by averages of 5 rounds: a single round can be lucky
+        smooth_curve = CURVES["fixed_joint_n1000_s1"]
+        best = min(smooth_curve["single/median_center_px"])
+        turn = smooth_curve["epoch"][smooth_curve["single/median_center_px"].index(best)]
 
         def level(m: Drawn) -> None:
             """A dashed line at its best result, from there to now."""
@@ -301,7 +304,7 @@ class LearnsThenForgets(Explainer):
         self.say("At first it really learns: new images get better too.", parts={"new images": NEW})
         self.play(now.animate.set_value(turn), run_time=4, rate_func=linear)
         self.add(*tips, dashes)
-        self.say(f"After {turn} rounds it is {best:.0f} px off on new ones. Its best.", parts={"new ones": NEW})
+        self.say(f"After {turn} rounds it is about {best:.0f} px off on new ones. Its best.", parts={"new ones": NEW})
         self.hold(3)
         self.say("From here on, it learns its 1,000 images by heart,", parts={"its 1,000 images": OLD})
         self.play(now.animate.set_value(100), run_time=4, rate_func=linear)
