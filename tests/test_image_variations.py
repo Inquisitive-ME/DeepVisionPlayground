@@ -8,7 +8,7 @@ import torch
 import yaml
 
 from scripts import image_variations
-from scripts.image_variations import Rule, score, summarize, sweep, write_configs
+from scripts.image_variations import score, summarize, sweep, write_configs
 from scripts.run_training import check_augment, check_single_shape_tasks, load_run_config
 
 STUDY = Path(__file__).parent.parent / "configs" / "image_variations.yaml"
