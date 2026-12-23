@@ -73,7 +73,8 @@ class StillOff(Explainer):
         self.play(*self.fade(1, truth), run_time=0.4)
         self.hold(2)
         off = np.linalg.norm(G["answers"] - G["centers"], axis=1)
-        self.say(f"Every one of them is off. The typical miss is {G['stuck_miss'][-1]:.1f} px.", parts={"off": POSITION})
+        self.say(f"Every one of them is off. The typical miss is {G['stuck_miss'][-1]:.1f} px.",
+                 parts={"off": POSITION})
         notes = [text(f"{v:.1f} px", 30, INK).move_to([x, y - side / 2 - 0.26, 0])
                  for v, (x, y) in zip(off, places)]
         self.play(*map(FadeIn, notes), run_time=0.4)
