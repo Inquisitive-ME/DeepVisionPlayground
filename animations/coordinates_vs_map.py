@@ -338,8 +338,8 @@ class OneUnit(Explainer):
         drop = Drawn(lambda m: m.set_segments(np.array([[end, -1.2, 0]]), np.array([[end, -1.95, 0]])), INK, 2)
         number = float(D["numbers"][D["unit"]])
         result = put(text(f"{total:.0f}", 44, INK), end, -2.4)
-        after = [put(text("rescaled with the others:", 26, MUTED), end + 2.6, -2.36),
-                 put(text(f"{number:.1f}", 44, INK), end + 5.0, -2.4)]
+        after = [put(text("rescaled with the others:", 25, MUTED), end + 2.5, -2.36),
+                 put(text(f"{number:.1f}", 44, INK), end + 5.1, -2.4)]
         self.add(drop)
         self.say("What is left is one new number.")
         self.play(*self.fade(1, drop), FadeIn(result), run_time=0.4)
@@ -480,7 +480,7 @@ class RunningTotal(Explainer):
         top, step = 3.0, 0.62
         first = [put(text("start: the network's average answer", 24, MUTED), 1.85, top),
                  put(text(f"{start[0]:.1f}", 34, COORDS), 5.75, top)]
-        note = put(text("each push is measured against that unit's own average", 21, MUTED), x, -2.6)
+        note = put(text("pushes: compared with each unit's average", 20, MUTED), x, -2.6)
         self.say("x is a running total. It starts in the middle of the image.", parts={"[0:1]": COORDS})
         self.play(*self.fade(1, lines[0]), *map(FadeIn, [*heads, *first]), run_time=0.6)
         self.hold(2.8)
