@@ -82,6 +82,8 @@ def test_encoder_rejected_when_the_model_ignores_it(task):
     with pytest.raises(ValueError, match="encoder"):
         check_model_knobs_are_used(RunConfig(task=task, encoder="resnet18_spatial"))
     check_model_knobs_are_used(RunConfig(task=task))  # the default is fine
+    with pytest.raises(ValueError, match="head_norm"):
+        check_model_knobs_are_used(RunConfig(task=task, head_norm=True))
 
 
 @pytest.mark.parametrize("task", ["single", "multi", "classification"])

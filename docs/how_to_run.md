@@ -93,6 +93,10 @@ pretty-prints the bucket sweeps as a Markdown table.
     Generate batches directly on the GPU. ~3x faster than the PIL
     workers. Solid backgrounds and filled shapes only.
 
+--head-norm
+    Affects: single. Normalizes the hidden layer. Without it, training silences
+    most of that layer's units for good (4 to 16 of 256 still work).
+
 --heatmap-stride {1, 2, 4, 8}
     Output stride for heatmap models. 1 = exact-pixel, 4 = fast.
 

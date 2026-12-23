@@ -53,6 +53,21 @@ def test_simple_center_net_centers_only_mode():
     assert out.shape == (2, 2)
 
 
+def test_head_norm_stops_a_shift_from_silencing_the_hidden_layer():
+    """Training pushed every hidden unit's input below zero, where ReLU outputs nothing."""
+    x = torch.randn(4, 3, 64, 64)
+    for head_norm in (False, True):
+        model = SimpleCenterNet(
+            num_classes=3, encoder_type=EncodeType.simple_gn,
+            model_type=ModelType.center_localization_and_class_id, head_norm=head_norm,
+        )
+        first = model.head[1]
+        assert isinstance(first, torch.nn.Linear)
+        torch.nn.init.constant_(first.bias, -1e4)
+        hidden = model.head[:-1](model.features(x))
+        assert bool((hidden > 0).any()) == head_norm
+
+
 def test_center_predictor_confidence_in_unit_range():
     """Confidence is sigmoided (the loss BCEs it). Centers are raw — see
     the SimpleCenterNet sigmoid-revert commit for why; same logic here."""

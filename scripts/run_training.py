@@ -86,6 +86,7 @@ class RunConfig:
     seg_stride: int = 1
     width: int = DEFAULT_WIDTH
     depth: int = DEFAULT_DEPTH
+    head_norm: bool = False
     val_shape_counts: tuple[int, ...] = ()
     val_shape_sizes: tuple[tuple[int, int], ...] = ()
     val_overlaps: tuple[float, ...] = ()
@@ -186,6 +187,10 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
+        "--head-norm", action="store_true",
+        help="Task single: normalize the hidden layer, most of whose units otherwise stop working.",
+    )
+    p.add_argument(
         "--width", type=int, default=DEFAULT_WIDTH,
         help="Heatmap/segmentation models: channels of the first conv; params grow with width^2.",
     )
@@ -264,6 +269,7 @@ def parse_args() -> RunConfig:
         heatmap_stride=args.heatmap_stride,
         seg_stride=args.seg_stride,
         width=args.width,
+        head_norm=args.head_norm,
         depth=args.depth,
         val_shape_counts=val_shape_counts,
         val_shape_sizes=tuple(val_shape_sizes),
@@ -280,6 +286,8 @@ ENCODER_TASKS = ("single", "multi", "classification")
 def check_model_knobs_are_used(cfg: RunConfig) -> None:
     """Reject a model knob the task would silently ignore, which would otherwise
     look like an architecture comparison while training the same network."""
+    if cfg.head_norm and cfg.task != "single":
+        raise ValueError(f"head_norm only applies to task 'single', not {cfg.task!r}")
     if cfg.task in ENCODER_TASKS:
         if (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH):
             raise ValueError(
@@ -727,6 +735,7 @@ def main() -> None:
             num_classes=num_classes,
             encoder_type=encoder_type,
             model_type=model_type,
+            head_norm=cfg.head_norm,
         )
     elif cfg.task == "heatmap":
         model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth)

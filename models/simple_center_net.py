@@ -15,12 +15,16 @@ class SimpleCenterNet(nn.Module):
     and on this synthetic-shapes task it turned a model that converged in a
     few epochs into one that crawled to Pearson ~0.4 over 100 epochs. Raw
     regression matches the original working config.
+
+    ``head_norm`` normalizes the hidden layer before its ReLU. Without it, most of
+    the layer's units output zero for every image and never recover.
     """
 
     def __init__(self,
                  num_classes: int,
                  encoder_type: EncodeType,
-                 model_type: ModelType) -> None:
+                 model_type: ModelType,
+                 head_norm: bool = False) -> None:
         super().__init__()
         self.model_type = model_type
         self.features, features_out_size = encoder(encoder_type)
@@ -35,6 +39,7 @@ class SimpleCenterNet(nn.Module):
         self.head = nn.Sequential(
             nn.Flatten(),
             nn.Linear(features_out_size, 256),
+            *([nn.LayerNorm(256)] if head_norm else []),
             nn.ReLU(),
             nn.Linear(256, output_size),
         )
