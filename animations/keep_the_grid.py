@@ -982,6 +982,57 @@ class LessThanHalf(Explainer):
         self.hold(2.4)
 
 
+class FurtherAway(Explainer):
+    """A shape that is far too large, and the same shape seen from further away."""
+
+    def construct(self) -> None:
+        near, away, center = G["huge_picture"], G["huge_away"], G["huge_center"]
+        weights, answers, typical = G["huge_weights"], G["huge_answers"], G["huge_miss"]
+        on = [100 * (p == p[127, 127]).all(axis=-1).mean() for p in (near, away)]
+        at, side = (-2.6, 0.5), 5.9
+        first, second = Panel(near, at, side), Panel(away, at, side, width=128)  # at first, both fill the frame
+        overs = [tint(w, Panel(near, at, side)) for w in weights]
+        dots = [marker(first, answers[0], COORDS, 0.14), marker(second, answers[1], COORDS, 0.14)]
+        truths = [cross(first, center), cross(second, center / 2 + 63.75, 0.1, z=30, width=3)]
+
+        def share(v: float) -> list[Any]:
+            return [put(text(f"{v:.0f}%", 72, INK), 3.8, 2.2),
+                    put(text("of the picture is shape", 28, MUTED), 3.8, 1.6)]
+
+        def off(i: int) -> Any:
+            miss = np.linalg.norm(answers[i] - (center, center / 2 + 63.75)[i]) * (1, 2)[i]
+            return put(text(f"{miss:.{i}f} px off", 60, COORDS), 3.8, -0.2)
+        words = [share(v) for v in on]
+        self.add(first, second, *overs, *dots[0], *truths[0], *dots[1], *truths[1])
+        self.say("Is a shape this large hopeless, then?")
+        self.play(*self.fade(1, first), *map(FadeIn, words[0]), run_time=0.5)
+        self.hold(2.7)
+        self.say("The network colors in the background, and misses.", parts={"colors in": ADDS})
+        self.play(*self.fade(1, overs[0]), run_time=0.5)
+        miss = off(0)
+        self.play(*self.fade(1, dots[0], truths[0]), FadeIn(miss), run_time=0.4)
+        self.hold(2.8)
+        self.say("But seen from further away, a large shape is a normal shape.")
+        self.play(*self.fade(0, overs[0], dots[0], truths[0]), FadeOut(miss), *map(FadeOut, words[0]), run_time=0.4)
+        second.shown.set_value(1)
+        first.shown.set_value(0)
+        self.play(second.pose.animate.to(width=256), run_time=1.6)
+        self.play(*map(FadeIn, words[1]), run_time=0.4)
+        self.hold(1.6)
+        self.say("The same network, without any new training:", parts={"same network": FILTER})
+        self.play(*self.fade(1, overs[1]), run_time=0.6)
+        self.hold(1)
+        self.play(*self.fade(1, dots[1], truths[1]), FadeIn(off(1)), run_time=0.4)
+        self.hold(2.4)
+        note = put(text("on 600 shapes of 200 to 240 px", 25, MUTED), 3.8, -2.0)
+        self.say(f"Typically {typical[0]:.0f} px off before, and {typical[1]:.1f} px from further away.",
+                 parts={f"{typical[1]:.1f} px": COORDS})
+        self.play(FadeIn(note), run_time=0.3)
+        self.hold(3.4)
+        self.say("It did not learn anything new. We only asked a question it knows.")
+        self.hold(3.8)
+
+
 class TheMap(coordinates_vs_map.TheMap):
     """The map network, layer by layer."""
 
@@ -1086,8 +1137,8 @@ class TradeOff(Explainer):
         self.hold(4)
 
 
-# in playing order; the test with larger shapes belongs after LessThanHalf, and is still to come
+# in playing order; training on larger shapes is still to come, after LessThanHalf
 PARTS = (ColoredByHand, RowOfBoxes, OneQuestion, TheRealNetwork, SmallFilter, EveryCell, Shares, AddUpToOne,
          WrittenDown, NoDenseLayer, BeforeTraining, PushTheScores, ManyImages, PushedUp, Stages, HowCouldItKnow,
-         OnlyTheOutline, Unusual, ColoredIn, SameColorTwoScores, HalfAndHalf, LessThanHalf, TheMap, Peak, EveryVote,
-         TradeOff)
+         OnlyTheOutline, Unusual, ColoredIn, SameColorTwoScores, HalfAndHalf, LessThanHalf, FurtherAway, TheMap, Peak,
+         EveryVote, TradeOff)

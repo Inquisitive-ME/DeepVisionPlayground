@@ -129,6 +129,34 @@ def strange(data: dict[str, Any], average: Any, map_: Any) -> None:
              "strange_map": maps[i].astype(np.float16), "strange_peak": peaks[i]}
 
 
+def from_further_away(pictures: np.ndarray) -> np.ndarray:
+    """The pictures at half their size, in the middle of a canvas in the background color. A point at c in the
+    picture is at c / 2 + 63.75 on the canvas, because positions count from the middle of the first pixel."""
+    out = np.empty_like(pictures)
+    small = pictures.reshape(len(pictures), 128, 2, 128, 2, 3).mean(axis=(2, 4)).round()
+    for canvas, picture, half in zip(out, pictures, small):
+        border = np.concatenate([picture[0], picture[-1], picture[:, 0], picture[:, -1]])
+        colors, counts = np.unique(border, axis=0, return_counts=True)
+        canvas[:] = colors[counts.argmax()]
+        canvas[64:192, 64:192] = half
+    return out
+
+
+def very_large(data: dict[str, Any], average: Any) -> None:
+    """Shapes far beyond the training sizes, as they are and seen from further away."""
+    pictures, centers, _ = draw(600, seed=4711, shape_size_range=(200, 240), largest=0.95)
+    away = from_further_away(pictures)
+    near, far = look(average, pictures), look(average, away)
+    off = np.stack([near["answer"], (far["answer"] - 63.75) * 2]) - centers
+    misses = np.linalg.norm(off, axis=-1)
+    i = typical(off, pictures, centers, MARKERS)[0]
+    print("very large shapes: as they are, from further away: typical", np.median(misses, axis=1), "mean",
+          misses.mean(axis=1), "worst", misses.max(axis=1), "shown", i, misses[:, i])
+    data |= {"huge_picture": pictures[i], "huge_away": away[i], "huge_center": centers[i],
+             "huge_weights": np.stack([near["weights"][i], far["weights"][i]]),
+             "huge_answers": np.stack([near["answer"][i], far["answer"][i]]), "huge_miss": np.median(misses, axis=1)}
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ("average", "without", "map", "steps"):
@@ -187,6 +215,7 @@ def main() -> None:
     data |= {"half_sides": SIDES, "half_weights": look(average, squares)["weights"].astype(np.float16)}
 
     strange(data, average, map_)
+    very_large(data, average)
     learning(data, average, args.steps, np.stack([circle, *pictures[which]]))  # last: this changes the network
     np.savez_compressed(OUT, **data)
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e3:.0f} KB)")
