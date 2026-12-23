@@ -27,6 +27,9 @@ The numbers behind each graph are in [`data/`](data/).
 | 10 | Can a model learn to handle colors, outlines and backgrounds it never saw? | Running |
 | | **Learn from the big models** | |
 | 11 | What sets the well-known architectures apart, and can we measure it? | Planned |
+| | **When it does not work** | |
+| 12 | Are you training on the wrong error? | Running |
+| 13 | My model is not good enough. What do I fix? | Running |
 
 ## Animations
 
