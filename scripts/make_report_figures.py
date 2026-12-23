@@ -177,7 +177,8 @@ def trained_on_tested_on(out: Path) -> None:
             ("everything_long", "All variation, 3x longer")]
     cols = [("plain", "plain"), ("thin outline", "thin\noutline"), ("thick outline", "thick\noutline"),
             ("texture", "texture"), ("noise 80", "strong\nnoise"), ("blur 4", "blur"),
-            ("contrast 5-10", "low\ncontrast"), ("cool on warm", "cool on\nwarm"), ("plain:20-40", "20-40\npx"), ("plain:96-128", "96-128\npx"),
+            ("contrast 5-10", "low\ncontrast"), ("cool on warm", "cool on\nwarm"),
+            ("plain:20-40", "20-40\npx"), ("plain:96-128", "96-128\npx"),
             ("10-20 px", "10-20\npx")]
     cmap = LinearSegmentedColormap.from_list("wrong", ["#c9470b", "#f47230", "#f9b48f", "#fdeee6", "#ffffff"])
     fig, axes = plt.subplots(1, 2, figsize=(16.5, 5), sharey=True)
