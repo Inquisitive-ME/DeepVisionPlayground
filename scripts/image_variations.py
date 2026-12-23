@@ -111,7 +111,8 @@ def score(study: dict[str, Any], run_dirs: list[Path], num_images: int, test_see
         for result, groups in zip(results, by_size):
             result["tests"][name] = {
                 **summarize(*torch.cat(list(groups.values()), dim=1)),
-                "by_size": {size: summarize(*group) for size, group in groups.items()},
+                "by_size": {size: {k: v for k, v in summarize(*group).items() if k in ("median_px", "found", "accuracy")}
+                            for size, group in groups.items()},
             }
         print(f"scored {name}", flush=True)
     return results
@@ -170,7 +171,7 @@ def main() -> None:
             np.savez_compressed(args.out, runs=np.array([d.name for d in args.score]), **answers)
         else:
             results = score(study, args.score, args.num_images, args.test_seed, args.pil)
-            args.out.write_text(json.dumps(results, indent=1) + "\n")
+            args.out.write_text("[\n" + ",\n".join(json.dumps(r) for r in results) + "\n]\n")
 
 
 if __name__ == "__main__":
