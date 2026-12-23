@@ -199,7 +199,7 @@ class DenseLayer(Explainer):
         cells = view.screen(front.world(cols.ravel(), rows.ravel()))  # where each cell of the front map is on screen
         weights = D["shown_weights"].astype(float)
         # the 256 units as 32 rows of 8 dots, the followed one first
-        spots = np.array([[4.75 + 0.2 * c, 3.45 - 0.192 * r, 0] for r in range(32) for c in range(8)])
+        spots = np.array([[4.75 + 0.2 * c, 3.5 - 0.177 * r, 0] for r in range(32) for c in range(8)])
         first, second = 10 * 8, 21 * 8
         others = np.random.default_rng(0).permutation([i for i in range(256) if i not in (first, second)])
         order = [first, second, *others]  # which dot appears when
@@ -248,7 +248,7 @@ class DenseLayer(Explainer):
         self.hold(1.7)
 
         # all of them: too many lines to draw one by one, so they are added up in a picture
-        left, right, low, high = -6.2, 6.3, -2.2, 3.85
+        left, right, low, high = -6.2, 6.3, -2.1, 3.85
         shots = [2, 3, 4, 6, 9, 14, 22, 34, 52, 80, 120, 180, 256]
         haze = lines_added_up(cells, spots[order], weights[units].reshape(256, 256), (left, right, low, high), shots)
         cloud = Picture(haze[0], ((left + right) / 2, (low + high) / 2), (right - left, high - low), z=1)
