@@ -31,9 +31,9 @@ The numbers behind each graph are in [`data/`](data/).
 ## Animations
 
 Some ideas are easier to see moving. Reports [1](01_coordinates_vs_heatmap.md),
-[2](02_how_far_a_model_sees.md) and [7](07_joining_small_models.md) have animations. Next are
-report 4 (one map holding several shapes) and report 9 (a model memorizing a fixed training
-set). Reports that mostly compare numbers use graphs. The sources are in
+[2](02_how_far_a_model_sees.md), [7](07_joining_small_models.md) and
+[9](09_fixed_vs_unlimited_data.md) have animations. Next is report 4 (one map holding several
+shapes). Reports that mostly compare numbers use graphs. The sources are in
 [`animations/`](../../animations/README.md).
 
 ## How the experiments are kept fair

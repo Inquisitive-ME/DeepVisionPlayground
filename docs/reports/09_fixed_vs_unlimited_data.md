@@ -10,6 +10,10 @@ shape is to within 2 px. Learning *what* it is took about 10,000.
 
 ![Two graphs against the number of different training images. With 100 or 1,000 images the model is perfect on the images it trained on, but 9 to 21 px off and only guessing names on new ones. From 100,000 images on, the two lines meet](images/09_fixed_vs_unlimited.png)
 
+**Watch it happen** (70 seconds, with the models' real answers at every stage of training):
+
+![Animation: two trainings of the same small network. One sees the same 1,000 images 500 times each, the other 500,000 different ones. The first finds the centers of its own images to a thousandth of a pixel, but on new images it is 9 to 10 px off and little better than guessing at names. A chart shows its error on new images falling to about 7 px in 20 rounds, then climbing to 9, while the error on its own images goes to zero](images/09_fixed_vs_unlimited_data.gif)
+
 ## The question
 
 Our images are generated, so a model can train on a new one every time and never see any of them
@@ -54,9 +58,10 @@ If we had tested only on training images, this would have looked like our best m
 
 ![Error on new images during training. With 1,000 images it falls to about 7 px in the first 20 epochs, then climbs to between 8.6 and 10 px. With 3,000 or more it keeps falling](images/09_learning_then_memorizing.png)
 
-With 1,000 images, the model does start by learning something general: after 15 to 19 epochs it finds new
-shapes to within about 7 px. From then on it gets *worse* on new images, by 21% to 32%, while its
-score on the old ones climbs to perfect. More training on too little data did harm.
+With 1,000 images, the model does start by learning something general: within the first 20 epochs it
+finds new shapes to within about 7 px. From then on it gets *worse* on new images, by 21% to 32%, while
+its score on the old ones climbs to perfect. Names go the same way: correct ones peak early at about 40%
+and fall back to about 35%. More training on too little data did harm.
 
 ### The awkward middle
 
