@@ -110,3 +110,15 @@ def test_coord_error_sets_how_much_a_miss_costs():
     kind = ModelType.center_localization_and_class_id
     assert CenterPredictionLoss(kind)(pred, truth, names) < 0.001
     assert CenterPredictionLoss(kind, coord_error="l1")(pred, truth, names).item() == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("coord_error", ["", "l1"])
+def test_every_image_counts_the_same_however_many_shapes_it_has(coord_error):
+    """A batch is scored in one go; that must equal scoring its images one by one."""
+    torch.manual_seed(0)
+    pred = torch.rand(5, 3, 6)
+    centers = [torch.rand(n, 2) for n in (0, 1, 3, 2, 0)]
+    names = [torch.randint(0, 3, (len(c),)) for c in centers]
+    loss = CenterPredictionLoss(ModelType.center_localization_and_class_id, coord_error=coord_error)
+    alone = [loss(pred[i:i + 1], centers[i:i + 1], names[i:i + 1]) for i in range(5)]
+    assert loss(pred, centers, names).item() == pytest.approx(torch.stack(alone).mean().item(), rel=1e-5)
