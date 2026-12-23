@@ -15,12 +15,15 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import torch
 
 from data.dataset_config import DatasetConfig, build_gpu_loader
 from scripts.eval_sweep import _load_run
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 SIZES = ((20, 40), (40, 64), (64, 96), (96, 128))
 TEST_SEED = 99
@@ -71,13 +74,13 @@ def score_memorization(
 
 def score_run(
     run_dir: Path, num_images: int, test_seed: int = TEST_SEED, memorization: bool = False,
-    test_images: dict[str, Any] | None = None,
+    test_images: dict[str, Any] | None = None, sizes: Sequence[tuple[int, int]] = SIZES,
 ) -> dict[str, Any]:
     model, cfg, defaults, device = _load_run(run_dir)
     if cfg["task"] not in ("single", "heatmap", "multi"):
         raise SystemExit(f"{run_dir}: only single-shape tasks are supported, got {cfg['task']!r}")
     by_size: dict[str, dict[str, float]] = {}
-    for lo, hi in SIZES:
+    for lo, hi in sizes:
         loader = build_gpu_loader(
             DatasetConfig.default_for_task("single").merged({"shape_size_range": (lo, hi), **(test_images or {})}),
             batch_size=100, num_images=num_images, image_size=defaults.image_size,
@@ -108,8 +111,10 @@ def main() -> None:
     p.add_argument("--memorization", action="store_true", help="Also score each run on its own training images")
     p.add_argument("--test-images", type=json.loads, default={}, metavar="JSON",
                    help="Generator settings of the test images, e.g. '{\"center_x_range\": [0.65, 1]}'")
+    p.add_argument("--sizes", default=",".join(f"{lo}-{hi}" for lo, hi in SIZES), help="Size groups in px")
     args = p.parse_args()
-    results = [score_run(d, args.num_images, args.test_seed, args.memorization, args.test_images)
+    sizes = [(int(lo), int(hi)) for lo, hi in (group.split("-") for group in args.sizes.split(","))]
+    results = [score_run(d, args.num_images, args.test_seed, args.memorization, args.test_images, sizes)
                for d in args.run_dirs]
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(results, indent=1) + "\n")
