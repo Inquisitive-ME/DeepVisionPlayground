@@ -410,7 +410,7 @@ def hollow_shapes(out: Path) -> None:
     for a in range(0, 100, 10):
         q = (100 * tinted["tint"] >= a) & (100 * tinted["tint"] < a + 10)
         ys.append(100 * mean((tinted["error_px"][q, i] <= 5).mean() for i in again))
-    middle.plot(range(5, 105, 10), ys, "o-", color=RAMP[-1], lw=2, ms=7, mec="white", label="96-128 px shapes")
+    middle.plot(range(5, 105, 10), ys, "o-", color=RAMP[-1], lw=2, ms=7, mec="white")
     for shape, color in enumerate(COLORS):
         ys = []
         for a in range(10, 100, 10):
@@ -420,7 +420,7 @@ def hollow_shapes(out: Path) -> None:
                    label=f"{SHAPES[shape]}s".title())
     left.set_xlabel("Width of the hole (px)", color=MUTED)
     left.set_title("Finding: the wider the hole, the worse", loc="left", color=INK, fontsize=11)
-    middle.set_xlabel("Tint inside a thin outline (% of the shape's color)", color=MUTED)
+    middle.set_xlabel("Tint inside a 96-128 px thin outline (% of its color)", color=MUTED)
     middle.set_title("Finding: tinting the hole fixes it", loc="left", color=INK, fontsize=11)
     left.set_ylabel("Found within 5 px (%)", color=MUTED)
     right.set_xlabel("How much of the shape is filled (%)", color=MUTED)
@@ -429,7 +429,8 @@ def hollow_shapes(out: Path) -> None:
     for ax in (left, middle, right):
         plain_axes(ax)
         ax.set_ylim(-3, 104)
-        ax.legend(frameon=False, labelcolor=INK, fontsize=10)
+    left.legend(frameon=False, labelcolor=INK, fontsize=10)
+    right.legend(frameon=False, labelcolor=INK, fontsize=10)
     fig.tight_layout()
     fig.savefig(out / "10_hollow_shapes.png", dpi=110, facecolor="white", bbox_inches="tight")
     plt.close(fig)
@@ -524,7 +525,8 @@ def augment_or_vary(out: Path) -> None:
 
 
 FIGURES = (coordinates_vs_heatmap, depth, where_before_what, steady_vs_shrinking, joined_vs_single, branch_roles,
-           fixed_vs_unlimited, learning_then_memorizing)
+           fixed_vs_unlimited, learning_then_memorizing, changed_images, trained_on_tested_on, hollow_shapes,
+           color_reach, augment_or_vary)
 
 
 def main() -> None:
