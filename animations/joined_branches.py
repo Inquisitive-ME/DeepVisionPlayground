@@ -26,6 +26,7 @@ from animations.plates import (
     Picture,
     View,
     cross,
+    diagnosis,
     facing,
     heat,
     marker,
@@ -773,5 +774,24 @@ class Worth(Explainer):
         self.hold(3.6)
 
 
+class Diagnosis(Explainer):
+    """The card, and the question the next video opens with."""
+
+    def construct(self) -> None:
+        rim, lines = diagnosis("Good at one job, weak at the other.",
+                               "Show each part something different. Whose answer comes out?",
+                               "Give each job its own small network, and train them together.")
+        self.add(rim)
+        self.say("If your model has two jobs, find out which part does which.")
+        self.play(*self.fade(1, rim), FadeIn(lines[0]), run_time=0.5)
+        for line in lines[1:]:
+            self.hold(2.6)
+            self.play(FadeIn(line), run_time=0.5)
+        self.hold(3.4)
+        self.say("But what if you do not know what is wrong? What do you fix first?")
+        self.hold(4)
+
+
 # in playing order
-PARTS = (Opening, TwoNetworks, Join, Expected, Swap, AllPairs, ReadNames, Silenced, WhatBreaks, Split, Worth)
+PARTS = (Opening, TwoNetworks, Join, Expected, Swap, AllPairs, ReadNames, Silenced, WhatBreaks, Split, Worth,
+         Diagnosis)

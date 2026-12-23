@@ -235,8 +235,12 @@ class EightMillion(Explainer):
         self.play(*self.fade(0.5, others), *self.fade(1, dots), FadeIn(note), grown.animate.set_value(1), run_time=1.8)
         self.hold(2.6)
         count.clear_updaters()
-        self.play(*self.fade(0, strip, first, others, dots), *map(FadeOut, (count, name, note)), run_time=0.4)
-        self.question("Why throw the picture away, just to ask where something is?")
+        grid = Panel(painted(), (0, 1.5), 3.7, z=2)
+        lines = grid.grid(color="#3a4552", width=1)
+        self.add(grid, lines)
+        self.play(*self.fade(0, first, others, dots), *map(FadeOut, (count, name, note)), *self.fade(0.5, grid, lines),
+                  *self.fade(0.5, strip), strip.go((0, -2.1), (WIDE, 0.42)), run_time=0.9)
+        self.question("Why throw the picture away, just to ask where something is?", -1.2)
         self.hold(3.6)
 
 
@@ -801,7 +805,7 @@ class OneScore(Explainer):
         self.add(*columns, middle, *products, *marks)
         self.say("Let us look inside the scoring layer of the trained network.", parts={"scoring layer": FILTER})
         self.hold(3.2)
-        self.say("Pick one cell. The shrinking layers left it 128 numbers about its patch.",
+        self.say("Pick one cell. 128 numbers hold what the four shrinking layers found out about it.",
                  parts={"128 numbers": MAPS})
         self.play(*self.fade(1, marks[0]), run_time=0.4)
         self.play(*self.fade(1, columns[0]), FadeIn(titles[0]), run_time=0.6)

@@ -587,9 +587,9 @@ class Explainer(Scene):
     def tear_down(self) -> None:
         self.wait_for_voice()
 
-    def question(self, words: str) -> None:
-        """The question of a video, large and in the middle, in place of a caption."""
-        self.say(words, "#ffd84d", 58, at=MIDDLE)
+    def question(self, words: str, y: float = MIDDLE[1]) -> None:
+        """The question of a video, large and in the picture, in place of a caption."""
+        self.say(words, "#ffd84d", 58, at=[0, y, 0])
 
     @staticmethod
     def fade(value: float, *things: Any, **timing: Any) -> list[Any]:
