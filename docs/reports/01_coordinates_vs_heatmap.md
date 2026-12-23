@@ -4,7 +4,7 @@
 peaking at the center is off by 0.7 to 6.7 px. One that outputs the x and y coordinates
 directly is off by 14 to 18 px, despite having 21 times as many parameters.
 
-**Watch how each one answers** (one minute, using the models' real feature maps and outputs):
+**Watch how each one answers** (a minute and a half, using the models' real feature maps and outputs):
 
 ![Animation: the coordinate network unrolls its last grid of features into a list of 32,768 numbers, and builds x and y as running sums that land 15 px off. The map network scales its features back up into a picture whose brightest cell lands 1 px off. Clouds of all their misses, by shape size, follow](images/01_coordinates_vs_heatmap_explained.gif)
 

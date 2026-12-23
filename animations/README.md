@@ -29,6 +29,8 @@ Then, from the top of the repository:
 animations/.venv/bin/python -m animations.render how_far_a_model_sees --draft --parts Trace
 
 # the whole video in 1080p, and the GIF in the report
+animations/.venv/bin/python -m animations.render coordinates_vs_map \
+    --gif docs/reports/images/01_coordinates_vs_heatmap_explained.gif --gif-clean
 animations/.venv/bin/python -m animations.render how_far_a_model_sees \
     --gif docs/reports/images/02_how_far_a_model_sees.gif --gif-parts Trace Sees OneMoreLayer SeesFurther
 ```
