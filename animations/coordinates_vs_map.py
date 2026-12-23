@@ -39,7 +39,7 @@ from animations.plates import (
 )
 
 D = np.load(Path(__file__).parents[1] / "docs/reports/data/01_activations.npz")
-SHAPE = "triangle"  # what is in D["image"]
+SHAPE = "circle"  # what is in D["image"]
 # the last three mean the same as in report 2's animation: the simple map network, the deeper one, and feature maps
 COORDS, MAP, DEEPER, MAPS = "#d95fb5", "#f47230", "#00b894", "#5aa9e6"
 LEFT_PANEL, RIGHT_PANEL = (-3.5, 0.5, 5.8), (3.5, 0.5, 5.8)  # (x, y, side)

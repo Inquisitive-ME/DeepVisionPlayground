@@ -31,7 +31,8 @@ MARKERS = np.array([(217, 95, 181), (244, 114, 48)])  # the colors that mark the
 def typical(misses: np.ndarray, pictures: np.ndarray, centers: np.ndarray) -> list[int]:
     """Images from most to least typical: both models miss by close to their own median.
 
-    Leaves out those where a marker would not stand out from the picture.
+    Leaves out those that are hard to look at: where a marker would not stand out from the picture, or the
+    shape from its background.
     """
     size = np.linalg.norm(misses, axis=-1)  # (model, image)
     order = np.abs(np.log(size / np.median(size, axis=1, keepdims=True))).sum(axis=0).argsort()
@@ -39,7 +40,8 @@ def typical(misses: np.ndarray, pictures: np.ndarray, centers: np.ndarray) -> li
     def readable(i: int) -> bool:
         x, y = centers[i].astype(int)
         seen = np.array([pictures[i][y, x], pictures[i][0, 0], pictures[i][-1, -1]]).astype(int)
-        return bool(np.linalg.norm(seen[:, None] - MARKERS, axis=-1).min() > 110)
+        return bool(np.linalg.norm(seen[:, None] - MARKERS, axis=-1).min() > 110
+                    and np.linalg.norm(seen[0] - seen[1:], axis=-1).min() > 110)
     return [int(i) for i in order[:200] if readable(i)]
 
 
