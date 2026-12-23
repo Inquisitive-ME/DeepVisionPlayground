@@ -248,11 +248,15 @@ class LearnsThenForgets(Explainer):
                              0 * epoch], axis=-1)
 
         def curve(values: np.ndarray, until: Any) -> Any:
+            """The line up to this round, from where it first comes down into the chart."""
+            enters = np.interp(-top, -values[:12], epochs[:12])
+
             def draw(m: Drawn) -> None:
-                past = np.unique(np.append(epochs[epochs <= until()], until()))
-                m.set_points_as_corners(place(past, np.interp(past, epochs, values)))
-                if len(past) < 2:
+                if until() <= enters:
                     m.clear_points()
+                    return
+                past = np.unique([enters, *epochs[(epochs > enters) & (epochs < until())], until()])
+                m.set_points_as_corners(place(past, np.interp(past, epochs, values)))
             return draw
         ticks = np.array([0, 5, 10, 15])
         rules = Drawn(lambda m: m.set_segments(place(0, ticks), place(reach(), ticks)), "#2b343e", 1.5)
@@ -267,29 +271,48 @@ class LearnsThenForgets(Explainer):
         axis = always_redraw(steps)
         lines = [Drawn(curve(D[f"median_{k}"], now.get_value), color, 5, z=5 + i)
                  for i, (k, color) in enumerate((("old", OLD), ("val", NEW)))]
-        tips = [always_redraw(lambda k=k, color=color, up=up: text(f"{at(D[f'median_{k}']):.1f}", 30, color).move_to(
-            place(now.get_value(), at(D[f"median_{k}"])) + [-0.1, up, 0]).set_z_index(8))
-            for k, color, up in (("old", OLD, -0.3), ("val", NEW, 0.32))]
+
+        def tip(k: str, color: str) -> Any:
+            """The value at the end of a line, above it, or below it while the other line is close above."""
+            px = at(D[f"median_{k}"])
+            up = -0.32 if k == "old" and px > 2 else 0.32
+            return text(f"{px:.1f}", 30, color).move_to(place(now.get_value(), px) + [-0.1, up, 0]).set_z_index(8)
+        tips = [always_redraw(lambda k=k, color=color: tip(k, color)) for k, color in (("old", OLD), ("val", NEW))]
         clock = always_redraw(lambda: put(text(f"round {int(now.get_value() + 1e-6)}", 40, INK), 5.2, high + 0.28))
         self.add(*shown, rules, *lines)
         self.play(*self.fade(1, shown, rules), *map(FadeIn, [*labels, *scale, axis, clock]), run_time=0.6)
+        turn = int(epochs[D["median_val"].argmin()])  # when it does best on new images
+        best = D["median_val"].min()
+
+        def level(m: Drawn) -> None:
+            """A dashed line at its best result, from there to now."""
+            a, b = place([turn, max(now.get_value(), turn)], best)
+            starts = np.arange(a[0], b[0], 0.22)
+            if not len(starts):
+                m.clear_points()
+                return
+            m.set_segments(np.stack([starts, 0 * starts + a[1], 0 * starts], 1),
+                           np.stack([np.minimum(starts + 0.12, b[0]), 0 * starts + a[1], 0 * starts], 1))
+        dashes = Drawn(level, NEW, 2.5, z=4, shown=1)
         self.say("Now watch the training with 1,000 images from its first round.")
         self.play(*self.fade(1, lines), run_time=0.3)
-        self.hold(1)
-        self.play(now.animate.set_value(8), run_time=2.2, rate_func=linear)
+        self.hold(0.7)
+        self.play(now.animate.set_value(6), run_time=2, rate_func=linear)
         self.say("At first it really learns: new images get better too.", parts={"new images": NEW})
-        self.play(now.animate.set_value(20), run_time=3.2, rate_func=linear)
-        self.add(*tips)
-        self.hold(1.6)
-        self.say("Then the two part ways.")
-        self.play(now.animate.set_value(60), run_time=3.4, rate_func=linear)
-        self.say("The old ones become perfect. The new ones get worse.", parts={"old ones": OLD, "new ones": NEW})
-        self.play(now.animate(rate_func=linear).set_value(last), run_time=6)
-        self.hold(2.2)
+        self.play(now.animate.set_value(turn), run_time=4, rate_func=linear)
+        self.add(*tips, dashes)
+        self.say(f"After {turn} rounds it is {best:.0f} px off on new ones. Its best.", parts={"new ones": NEW})
+        self.hold(3)
+        self.say("From here on, it learns its 1,000 images by heart,", parts={"its 1,000 images": OLD})
+        self.play(now.animate.set_value(100), run_time=4, rate_func=linear)
+        self.say("and gets worse on all others.", parts={"all others": NEW})
+        self.play(now.animate(rate_func=linear).set_value(last), run_time=5)
+        self.hold(2)
 
         drawn = ValueTracker(1)
         other = Drawn(curve(D["median_unlimited"], drawn.get_value), INK, 4, z=4, shown=1)
-        end = put(text(f"{D['median_unlimited'][-1]:.1f}", 30, INK), right - 0.15, low + 0.35)
+        end = text(f"unlimited images: {D['median_unlimited'][-1]:.1f}", 28, INK)
+        end.move_to([right, low + 0.42, 0], [1, 0, 0])
         self.say("With new images every time, it just keeps learning.")
         self.add(other)
         self.play(drawn.animate(rate_func=linear).set_value(last), FadeOut(tips[0]), run_time=2)

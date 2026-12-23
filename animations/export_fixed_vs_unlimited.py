@@ -88,39 +88,34 @@ def history(runs: str, cfg: dict[str, Any], old: Images, new: Images) -> dict[st
     folders = {n: Path(runs.format(n)) for n in (1000, 0)}
     epochs = sorted(int(f.stem) for f in (folders[1000] / "epochs").iterdir())
     val = draw(loader(cfg, cfg["val_seed"]))  # the new images that training itself reports its error on
-    points: dict[str, list[np.ndarray]] = {"old": [], "new": []}
-    names: dict[str, list[np.ndarray]] = {"old": [], "new": []}
-    out: dict[str, Any] = {"epochs": np.array(epochs)}
-    curves: dict[str, list[float]] = {k: [] for k in ("old", "val", "unlimited")}
-    named: dict[str, list[float]] = {k: [] for k in curves}
     models = {n: _load_run(folder)[0].cpu().eval() for n, folder in folders.items()}
 
-    def score(curve: str, images: Images, model: Any) -> tuple[np.ndarray, np.ndarray]:
-        at, called = answers(model, images[0])
-        curves[curve].append(float(np.median(np.linalg.norm(at - images[1], axis=1))))
-        named[curve].append(float((called == images[2]).mean()))
-        return at, called
-    for epoch in epochs:
-        for n, model in models.items():
-            model.load_state_dict(torch.load(folders[n] / "epochs" / f"{epoch:03d}.pth", map_location="cpu"))
-        for kind, found in (("old", score("old", old, models[1000])), ("new", answers(models[1000], new[0]))):
-            points[kind].append(found[0])
-            names[kind].append(found[1])
-        score("val", val, models[1000])
-        score("unlimited", val, models[0])
-    for kind, images in (("old", old), ("new", new)):
+    def at(epoch: int, n: int) -> Any:
+        """The model as it was after this epoch."""
+        weights = torch.load(folders[n] / "epochs" / f"{epoch:03d}.pth", map_location="cpu")
+        models[n].load_state_dict(weights)
+        return models[n]
+    out: dict[str, Any] = {"epochs": np.array(epochs)}
+    kept: dict[str, torch.Tensor] = {}
+    for kind, (x, centers, shapes) in (("old", old), ("new", new)):
         # the two images whose misses stay closest to typical: early on, at the turning point, later, and at the end
-        moments = [epochs.index(e) for e in (10, 20, 100, 500)]
-        found_at = np.stack(points[kind])
-        order = typical(found_at[moments] - images[1], to_uint8(images[0]), images[1], MARKERS)
-        which = [i for i in order if contrast(images, i) > 170][:2]
-        out |= {f"then_{kind}_index": np.array(which), f"then_{kind}_pictures": to_uint8(images[0][which]),
-                f"then_{kind}_centers": images[1][which], f"then_{kind}_shapes": images[2][which],
-                f"then_{kind}_points": found_at[:, which], f"then_{kind}_names": np.stack(names[kind])[:, which]}
-        print(kind, which, "misses", np.linalg.norm(found_at[moments][:, which] - images[1][which], axis=2).round(3))
-    for curve in curves:
-        out[f"median_{curve}"], out[f"named_{curve}"] = np.array(curves[curve]), np.array(named[curve])
-    return out
+        misses = np.stack([answers(at(epoch, 1000), x)[0] - centers for epoch in (10, 20, 100, 500)])
+        order = typical(misses, to_uint8(x), centers, MARKERS)
+        which = [i for i in order if contrast((x, centers, shapes), i) > 170][:2]
+        kept[kind] = x[which]
+        out |= {f"then_{kind}_index": np.array(which), f"then_{kind}_pictures": to_uint8(x[which]),
+                f"then_{kind}_centers": centers[which], f"then_{kind}_shapes": shapes[which]}
+        print(kind, which, "misses", np.linalg.norm(misses[:, which], axis=2).round(3).tolist())
+    curves: dict[str, list[Any]] = {}
+    for epoch in epochs:
+        for curve, (x, centers, shapes), n in (("old", old, 1000), ("val", val, 1000), ("unlimited", val, 0)):
+            points, called = answers(at(epoch, n), x)
+            curves.setdefault(f"median_{curve}", []).append(np.median(np.linalg.norm(points - centers, axis=1)))
+            curves.setdefault(f"named_{curve}", []).append((called == shapes).mean())
+        for kind, x in kept.items():
+            for name, value in zip(("points", "names"), answers(at(epoch, 1000), x)):
+                curves.setdefault(f"then_{kind}_{name}", []).append(value)
+    return out | {name: np.array(values) for name, values in curves.items()}
 
 
 def main() -> None:
