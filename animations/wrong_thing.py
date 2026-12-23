@@ -347,7 +347,7 @@ class Moving(Explainer):
         tags = [text(f"{r} px", 20, INK).move_to([x, y - side / 2 / REACH * r - 0.16, 0]).set_z_index(22)
                 for x in xs for r in (5, 10)]
         titles = [put(text(s, 32, c), x, y + side / 2 + 0.18)
-                  for s, c, x in (("the old grade", INK, xs[0]), ("position counts 4,096 times more", POSITION, xs[1]))]
+                  for s, c, x in (("the old grade", INK, xs[0]), ("the new grade: position × 4,096", POSITION, xs[1]))]
 
         def number(k: int) -> Any:
             return put(text(f"typically {between(typical[k]):.1f} px off", 32, POSITION), xs[k], y - side / 2 - 0.45)
@@ -408,7 +408,8 @@ class IsItTheBalance(Explainer):
             self.play(*self.fade(1, strip), FadeIn(put(text(f"{value:.1f} px", 38, INK if value > 2 else POSITION),
                                                        0.7 + value * scale + 0.85, y)), run_time=0.5)
             self.hold(2.6 if caption else 1.2)
-        note = put(text("one training each, all from the same stuck network", 22, MUTED), 0, -2.82)
+        note = put(text("one training each, from the same stuck network, on 1,000 other images than the dots", 22, MUTED),
+                   0, -2.82)
         self.play(FadeIn(note), run_time=0.3)
         self.say("So it was neither large numbers nor squaring. It was the balance.", parts={"the balance": NAMING})
         self.hold(4)
