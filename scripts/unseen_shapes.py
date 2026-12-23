@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 import torch
 
 from data.annotations import ShapeType
+from data.cup import cup, cup_body
 from data.gpu_shapes import _pixel_grid, _sample_color_avoiding
 from scripts.eval_by_size import SIZES, TEST_SEED, predict
 from scripts.image_variations import load
@@ -32,21 +33,6 @@ def hexagon(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
     """Regular, with its corners on the unit circle."""
     sides = [(x * math.cos(a) + y * math.sin(a)).abs() for a in (math.pi / 6, math.pi / 2, 5 * math.pi / 6)]
     return torch.stack(sides).amax(dim=0) <= math.sqrt(3) / 2
-
-
-CUP_BODY = (-0.95, 0.35, -0.75, 0.75)  # left, right, top, bottom
-
-
-def cup_body(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
-    left, right, top, bottom = CUP_BODY
-    return (x >= left) & (x <= right) & (y >= top) & (y <= bottom)
-
-
-def cup(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
-    """A mug from the side: a body, and half a ring as its handle."""
-    from_handle = torch.hypot(x - CUP_BODY[1], y)
-    handle = (from_handle <= 0.55) & (from_handle >= 0.3) & (x >= CUP_BODY[1])
-    return cup_body(x, y) | handle
 
 
 def star(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:

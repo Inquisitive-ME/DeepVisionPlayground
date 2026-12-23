@@ -3,7 +3,8 @@ import math
 import pytest
 import torch
 
-from scripts.unseen_shapes import SHAPES, cup_body, draw
+from data.cup import cup_body
+from scripts.unseen_shapes import SHAPES, draw
 
 CPU = torch.device("cpu")
 

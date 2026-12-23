@@ -1,44 +1,48 @@
-# 1. What should the network predict: coordinates, or a map?
+# 1. How should a network say where something is?
 
-**Short answer: a map.** With both networks set up and trained as well as we know how, one
-that draws a map peaking at the shape's center is off by 0.2 to 0.3 px. One that outputs
-the x and y coordinates directly is off by 2.3 to 4.0 px, with 46 times the parameters.
+**Short answer: keep the picture a picture, and make sure position counts.** The best network we found
+turns the image into a small grid, colors in the cells that lie on the shape, and answers with their
+average position. It is typically 0.04 to 0.12 px off, with 98,436 parameters. A network that gives up the
+grid and works the position out with dense layers needs 86 times as many, and is less precise.
 
-> **Corrected on December 23, 2026.** The first version of this report said coordinates were
-> 14 to 18 px off. That coordinate network was badly set up, and much of the gap came from
-> that. The answer is still a map.
-> [What we got wrong](#what-we-got-wrong) explains it.
+![Median center error by shape size for four networks. Dense layers trained our first way: 2 to 4 px. A map: about 0.2 px. Dense layers with position counting more: 0.14 to 0.34 px. The average: 0.04 to 0.12 px](images/01_three_ways.png)
 
-![Median center error by shape size, on a log scale: the first coordinate network at 14 to 18 px, the best one at 2 to 4 px, and the best map network below 1 px](images/01_coordinates_vs_heatmap.png)
+> **Rewritten on December 23, 2026.** The first version of this report said that a map beats coordinates, by a
+> lot. Most of that gap came from how we had trained the coordinate network.
+> [What we got wrong](#what-we-got-wrong) tells the story.
 
 ## The question
 
-There are two natural ways to ask a network where something is:
+There is one shape in the image. Where is its center? All our networks start the same way: a few layers
+shrink the image step by step, until a small grid is left in which each cell describes one patch of the
+picture. They differ in how they get from that grid to a position.
 
-- **Coordinates.** Squeeze the image down to a list of features and output two numbers,
-  x and y. Simple, and the obvious first attempt.
-- **A map.** Output a small image that is bright where the center is, and read off the
-  brightest point. A second output corrects for the map being coarser than the image.
+**1. Dense layers.** Lay the grid's 32,768 numbers out in one long list, and let every unit of the next layer look
+at all of them. A last layer adds the results up to x and y. Adding can give a position: if cell 3 has weight 3
+and cell 6 has weight 6, then the sum tells you which one is lit. But nobody tells the network those
+weights. It has to find 8.4 million of them from examples, and in the list it can no longer see which cells
+were neighbors.
 
-Both are small convolutional networks written for this project, and both also name the
-shape (rectangle, circle or triangle).
+**2. A map.** Scale the grid back up into a small picture that is bright where the center is, and read off the
+brightest point. A second output corrects for the map being coarser than the image.
 
-**Watch how each one answers** (under two minutes, using the models' real feature maps and outputs):
+**3. The average.** Keep the grid. One small layer (128 weights plus 1, the same for every cell) gives each cell a
+score: does this look like part of the shape? A softmax turns the 256 scores into shares that add up to 1. Then
+comes a dense layer whose weights are written in by hand and locked: the position of each cell, 8, 24,
+40 and so on. Multiply and add, and out comes the average position of everything on the shape, which is its
+center. We know where the cells are, so there is nothing to learn about that.
 
-![Animation: the coordinate network unrolls its last grid of features into a list of 32,768 numbers, mixes it down to 256, and builds x and y as sums that land 8 px off. The map network scales its features back up into a picture whose brightest cell lands 1 px off. Clouds of their misses follow, by shape size: with simple settings the map's lead shrinks to 6.7 against 8.4 px on the largest shapes. With both at their best, it is 0.2 to 0.3 px against 2.3 to 4.0. On a large shape the simple map draws a block, and a deeper one a point](images/01_coordinates_vs_heatmap_explained.gif)
+The third way is not our invention. It is known as a *soft-argmax*, and has been used to find people's joints in photos
+([Sun et al., 2018](https://arxiv.org/abs/1711.08229), [Nibali et al., 2018](https://arxiv.org/abs/1801.07372)).
+
+Every network also names the shape: rectangle, circle or triangle.
 
 ## What was run
 
-One shape per 256 px image, 20 to 128 px in size, randomly placed, colored and rotated.
-Each epoch is 1,000 newly generated images. We compared the two twice, with three seeds each:
-
-- **Same simple settings:** 1,000 epochs with Adam at a learning rate of 1e-4.
-- **Best settings:** 1,500 epochs at 1e-3, shrinking smoothly to zero by the end. The
-  coordinate network also has its hidden layer repaired (see below), and the map network is
-  deeper, for reasons [report 2](02_how_far_a_model_sees.md) explains.
-
-Every model was scored on the same 10,000 images per size group, generated after the last
-model was trained.
+One shape per 256 px image, 20 to 128 px in size, randomly placed, colored and turned. Each network trained for
+1,500 epochs of 1,000 newly generated images, with Adam and a learning rate that shrinks from 1e-3 to zero. Three
+seeds each. All were scored on the same 10,000 images per size group, generated after the last of them was
+trained.
 
 ## Results
 
@@ -46,97 +50,152 @@ Median center error in px, mean and spread over three seeds:
 
 | | Parameters | 20-40 px | 40-64 px | 64-96 px | 96-128 px |
 |---|---:|---:|---:|---:|---:|
-| **Simple settings** |  |  |  |  |  |
-| Coordinates, first version | 8,487,589 | 18.3 ± 2.8 | 13.8 ± 0.7 | 13.9 ± 0.7 | 16.5 ± 1.2 |
-| Coordinates, normalized | 8,488,069 | 13.5 ± 1.7 | 7.4 ± 0.6 | 5.9 ± 0.4 | 6.5 ± 0.7 |
-| Coordinates, normalized, hidden layer repaired | 8,488,581 | 10.6 ± 0.6 | 8.3 ± 0.5 | 8.1 ± 0.5 | 8.4 ± 0.2 |
-| Map, 1/4 resolution | 405,414 | 0.7 ± 0.0 | 0.9 ± 0.1 | 2.4 ± 0.1 | 6.7 ± 0.1 |
-| Map, 1/2 resolution | 421,862 | 0.6 ± 0.1 | 0.8 ± 0.2 | 1.8 ± 0.3 | 6.0 ± 0.4 |
-| Map, full resolution | 438,310 | 0.6 ± 0.1 | 0.7 ± 0.0 | 1.6 ± 0.0 | 5.8 ± 0.2 |
-| **Best settings** |  |  |  |  |  |
-| Coordinates, normalized | 8,488,069 | 10.8 ± 2.4 | 5.2 ± 0.6 | 3.7 ± 0.3 | 4.4 ± 0.2 |
-| **Coordinates, all repairs** | 8,488,581 | **4.0 ± 0.5** | **2.6 ± 0.3** | **2.3 ± 0.2** | **2.4 ± 0.3** |
-| **Map, deeper network** | 184,086 | **0.3 ± 0.0** | **0.2 ± 0.0** | **0.2 ± 0.0** | **0.2 ± 0.0** |
+| Dense layers, first way of training | 8,488,581 | 3.98 ± 0.49 | 2.63 ± 0.24 | 2.24 ± 0.22 | 2.40 ± 0.27 |
+| Dense layers, position counts more | 8,488,581 | 0.34 ± 0.02 | 0.18 ± 0.01 | 0.14 ± 0.00 | 0.15 ± 0.01 |
+| Map | 184,086 | 0.26 ± 0.01 | 0.20 ± 0.01 | 0.20 ± 0.01 | 0.25 ± 0.01 |
+| **Average** | **98,436** | **0.12 ± 0.01** | **0.05 ± 0.00** | **0.04 ± 0.00** | **0.05 ± 0.00** |
 
-Shapes named correctly:
+Shapes named correctly, lowest and highest of the three seeds:
 
-| | Parameters | 20-40 px | 40-64 px | 64-96 px | 96-128 px |
-|---|---:|---:|---:|---:|---:|
-| **Simple settings** |  |  |  |  |  |
-| Coordinates, first version | 8,487,589 | 63.2% ± 3.4 | 82.0% ± 4.9 | 92.4% ± 3.7 | 96.2% ± 3.0 |
-| Coordinates, normalized | 8,488,069 | 95.6% ± 1.3 | 99.7% ± 0.1 | 99.8% ± 0.0 | 98.8% ± 1.1 |
-| Coordinates, normalized, hidden layer repaired | 8,488,581 | 95.3% ± 1.3 | 99.6% ± 0.3 | 99.7% ± 0.4 | 99.0% ± 1.0 |
-| Map, 1/4 resolution | 405,414 | 97.5% ± 0.7 | 99.9% ± 0.1 | 100.0% ± 0.0 | 99.5% ± 0.3 |
-| Map, 1/2 resolution | 421,862 | 96.3% ± 0.8 | 99.7% ± 0.1 | 99.3% ± 0.4 | 99.0% ± 0.6 |
-| Map, full resolution | 438,310 | 96.0% ± 0.6 | 99.8% ± 0.1 | 98.6% ± 2.2 | 94.8% ± 3.6 |
-| **Best settings** |  |  |  |  |  |
-| Coordinates, normalized | 8,488,069 | 99.7% ± 0.2 | 100.0% ± 0.0 | 100.0% ± 0.0 | 100.0% ± 0.0 |
-| **Coordinates, all repairs** | 8,488,581 | **99.9% ± 0.1** | **100.0% ± 0.0** | **100.0% ± 0.0** | **100.0% ± 0.0** |
-| **Map, deeper network** | 184,086 | **100.0% ± 0.0** | **100.0% ± 0.0** | **100.0% ± 0.0** | **100.0% ± 0.0** |
+| | 20-40 px | Larger shapes |
+|---|---:|---:|
+| Dense layers, first way of training | 99.9% | 100.0% |
+| Dense layers, position counts more | 97.7% to 98.9% | 99.9% to 100.0% |
+| Map | 99.9% to 100.0% | 100.0% |
+| **Average** | 100.0% | 100.0% |
+
+Two things made the difference, one after the other:
+
+- **What the network is graded on: 12 to 16 times more precise.** The two dense networks in the table are identical. The
+  first was trained with squared error on positions from 0 to 1, where a 2.5 px miss costs 0.0001. Next to the
+  naming part of the grade, position counted for almost nothing, and the network treated it that way. In
+  the second, the plain distance counts instead of its square, in units of 4 px, so a small miss costs far more. The price is in the names: the smallest shapes
+  drop from 99.9% to about 98%. Report 12 takes this apart.
+- **Keeping the grid: another 3 times, with 86 times fewer parameters.**
+
+Neither is enough alone. The averaging network trained with the old grading is 8 to 9 px off (one run).
+
+## When the images change
+
+None of these networks saw noise, textures or outlines in training. The same ones, tested on 1,000 changed images per
+size group (median error in px, 20-40 / 40-64 / 64-96 / 96-128 px shapes, mean over three seeds):
+
+| | Dense layers | Map | Average |
+|---|---:|---:|---:|
+| Unchanged | 0.34 / 0.18 / 0.14 / 0.15 | 0.26 / 0.20 / 0.20 / 0.25 | **0.12 / 0.05 / 0.04 / 0.05** |
+| Blurred | 0.35 / 0.21 / 0.17 / 0.19 | 0.26 / 0.21 / 0.20 / 0.26 | **0.14 / 0.08 / 0.06 / 0.07** |
+| Faint colors | 0.99 / 0.29 / 0.23 / 0.23 | 0.33 / 0.23 / 0.21 / 0.28 | **0.24 / 0.09 / 0.07 / 0.08** |
+| Light noise | 4.7 / 1.9 / 0.92 / 0.69 | 0.29 / 0.22 / 0.22 / 0.28 | **0.20 / 0.10 / 0.08 / 0.10** |
+| Medium noise | 33 / 14 / 5.8 / 3.2 | **0.43 / 0.28 / 0.27 / 0.35** | 6.2 / 2.4 / 1.1 / 0.91 |
+| Heavy noise | 61 / 37 / 17 / 8.9 | **0.88 / 0.47 / 0.39 / 0.49** | 33 / 12 / 4.3 / 2.6 |
+| Textured background | 77 / 63 / 46 / 35 | **2.9 / 1.2 / 0.81 / 0.83** | 68 / 39 / 20 / 12 |
+| Outlines only | 1.3 / 3.4 / 5.5 / 6.4 | 0.46 / 0.98 / 2.7 / 36 | **0.59 / 0.66 / 0.82 / 1.0** |
+| Shapes blended from four colors | 1.4 / 2.4 / 4.3 / 7.8 | 1.2 / 2.3 / 4.1 / 8.1 | **1.0 / 1.7 / 2.7 / 4.9** |
+
+- **The average is the most precise on clean, blurred and faint images,** and the only one that copes with large
+  outlines. Its answer comes from all around the shape, so an empty middle does not matter. The map has to find a middle
+  that looks just like the background.
+- **The map is the one to trust on noise and textures.** In an average every cell has a vote, and in a noisy image
+  hundreds of background cells each get a tiny one. Together they pull the answer away. The map only looks at its
+  highest point.
+- **These are typical misses.** With light noise and faint colors the average now and then goes far wrong on a
+  small shape, so its *mean* error there is larger than the map's (1.2 against 0.3 px with light noise).
+- **All of them find shapes they never saw.** On hexagons they are as precise as on their own shapes. On cups they
+  land close to the center of mass, handle included: 0.2 to 0.5 px away, and up to 2 px for the map on large cups. Report 10 will have more on this.
+
+**The average has a limit the map does not have.** One average is one answer. With two shapes in the image it usually
+lands between them, where there is nothing. A map can have two peaks. Report 4 will look at several shapes, including
+networks with several averages.
+
+It also works because "center" means the center of mass here, for all three shapes. It would not find the
+handle of a cup.
+
+## Does this need a network at all?
+
+**Not on these images.** Here is a hand-written finder with no training at all: blur the image a little, split the pixels
+into two groups by how far they are from the background color, keep the largest piece, fill its holes, and take the
+average position. Its median error in px on the same kinds of images, next to the best of our networks (the larger
+shapes come last, as above; 0 means less than 0.005):
+
+| | Hand-written | Best network |
+|---|---:|---:|
+| Unchanged | 0 / 0 / 0 / 0 | 0.12 / 0.05 / 0.04 / 0.05 (average) |
+| Blurred | 0 / 0 / 0 / 0 | 0.14 / 0.08 / 0.06 / 0.07 (average) |
+| Faint colors | 0 / 0 / 0 / 0 | 0.24 / 0.09 / 0.07 / 0.08 (average) |
+| Light noise | 0.05 / 0.03 / 0.03 / 0.03 | 0.20 / 0.10 / 0.08 / 0.10 (average) |
+| Medium noise | 0.09 / 0.06 / 0.05 / 0.04 | 0.43 / 0.28 / 0.27 / 0.35 (map) |
+| Heavy noise | 0.15 / 0.11 / 0.09 / 0.08 | 0.88 / 0.47 / 0.39 / 0.49 (map) |
+| Textured background | 0.22 / 0.15 / 0.12 / 0.11 | 2.9 / 1.2 / 0.81 / 0.83 (map) |
+| Outlines only | 0 / 0 / 0 / 0 | 0.59 / 0.66 / 0.82 / 1.0 (average) |
+| Shapes blended from four colors | 0.69 / 0.86 / 0.92 / 1.0 | 1.0 / 1.7 / 2.7 / 4.9 (average) |
+
+It locates shapes better on every kind of image we tried, because we know the rules these images were made by, and wrote them in: the
+border is background, and everything that hangs together is one shape. We also knew which changes were coming,
+while the networks had only seen plain images.
+
+Such rules hold only as long as what they assume. A simpler finder that takes everything off the background's exact
+color for the shape is perfect on plain images, and 57 to 90 px off as soon as there is light noise. The blur that saves the other
+one from noise also rounds off corners: it names only 73% of the smallest shapes correctly on plain images, where the
+networks name 98 to 100%.
+
+So these images are not a case for networks. They are a place to study how networks learn, because we know
+the right answer, and can change one thing at a time. Networks earn their keep where nobody can write the rules down.
 
 ## What this shows
 
-- **A map is more precise at every size once both are at their best**, by 10 to 15 times.
-- **The coordinate network was not hopeless, just badly set up.** Three repairs cut its
-  error by about 80%, and it now names almost every shape correctly.
-- **With the simple settings, the map loses its lead on large shapes.** At 96-128 px
-  the normalized coordinate network ties with it. The coordinate network always sees the
-  whole image. That map network does not, which is the subject of report 2.
-- **Training settings mattered as much as design.** The same coordinate network is 3 to 4
-  times as precise with the better training. Report 5 looks at this.
-- **A finer map helps a little.** Going from 1/4 to full resolution takes the 64-96 px
-  error from 2.4 to 1.6 px, but does not fix large shapes.
+- **Do not make a network learn what you already know.** The position of a grid cell is known. Writing it in replaced 8.4
+  million learned numbers by 512 fixed ones, and made the answer more precise.
+- **Before you blame the design, look at the grade.** The dense network looked like a bad idea for most of this project. It
+  was a reasonable idea with a grading that ignored half of its job.
+- **The most precise network is not always the best one.** It depends on what the images will be like.
 
 ## What we got wrong
 
-The first version compared a map network against a coordinate network with three handicaps:
+This report has been wrong twice, and each correction taught us more than the first answer did.
 
-1. **No normalization layers.** The map network had them and the coordinate network did
-   not, so we were comparing two things at once. We found this while making the animation:
-   recoloring an image without moving the shape shifted the coordinate answers by 6 to
-   11 px, and the map's by 0.1 to 0.2 px.
-2. **A hidden layer that shut down.** With normalization added, only 4 to 16 of the 256
-   units in its hidden layer still responded to any image. Before training, 252 did.
-   Normalizing that layer too kept at least 251 of them responding.
-3. **Too little training.** Its error was still falling when training stopped.
+1. **First version: coordinates are 14 to 18 px off, a map 1 to 7.** The coordinate network had no normalization
+   layers, although the map network did. Most of the units in its hidden layer had also shut down during training, and it
+   had not trained long enough.
+2. **Second version: coordinates are 2 to 4 px off, a map 0.2 to 0.3.** We had repaired all that, and called both networks
+   "trained as well as we know how". The question whether the coordinate network could be made any better showed that we
+   had not looked at its grading.
+3. **This version:** with that fixed, dense layers are about as good as the map, and the averaging network is better than both.
 
-No single repair was enough. Fixing the hidden layer without the longer training helped on
-small shapes and hurt on larger ones.
-
-We also made much of the coordinate network having 21 times the parameters. Nearly all of
-them feed that one hidden layer, and more than half of it was not working in two of the
-three original runs, so the comparison said little.
-
-The lesson we took from this: **before saying an approach is bad, check that it was given a
-fair chance.**
+The lesson we took from it: **when one approach loses badly, find out why before you believe it.**
 
 ## How sure we are
 
-- The ranking at the best settings is solid: three seeds each, no overlap between the two
-  at any size, on images nobody had looked at.
-- The best settings are the best *we found*, not the best possible, for both networks.
-- The two best networks differ in depth as well as in how they answer, and the repairs were
-  only tried in the combinations shown.
-- This is one coordinate design, on simple generated shapes.
+- **The ranking on clean images** is solid: three seeds each and little spread. The average is ahead of the others at every
+  size. The dense network and the map trade places with size, and are close.
+- **The changed images** show large differences, but some depend on the seed. With medium noise, one averaging network
+  was typically 1.5 px off on the smallest shapes and another 12.
+- **None of them were trained for those changes.** Training on noise and textures may close much of the gap. That is being tested.
+- The map network is deeper than the other two. We compared the best version of each approach we have, not
+  one single change.
+- These are plain shapes on plain backgrounds.
+- **The hand-written finder** was tested on 1,000 images per size group and change (2,500 for unchanged images), drawn with the same
+  settings and seed as for the networks.
 
 ## Reproduce it
 
 ```bash
-# Simple settings
-python -m scripts.run_training --task single --encoder simple_gn --gpu-data \
-    --epochs 1000 --num-val-images 1000 --seed 1        # add --head-norm for the repaired layer;
-                                                        # --encoder simple is the first version
-python -m scripts.run_training --task heatmap --gpu-data \
-    --epochs 1000 --num-val-images 1000 --seed 1        # --heatmap-stride 2 and 1 for finer maps
-
-# Best settings
-python -m scripts.run_training --task single --encoder simple_gn --head-norm --gpu-data \
-    --epochs 1500 --lr 1e-3 --lr-decay cosine --num-val-images 1000 --seed 1
-python -m scripts.run_training --task heatmap --width 16 --depth 6 --gpu-data \
-    --epochs 1500 --lr 1e-3 --lr-decay cosine --num-val-images 1000 --seed 1
+COMMON="--gpu-data --epochs 1500 --lr 1e-3 --lr-decay cosine --num-val-images 1000 --seed 1"
+SINGLE="--task single --encoder simple_gn"
+python -m scripts.run_training $SINGLE --head-norm $COMMON                              # dense, first way
+python -m scripts.run_training $SINGLE --head-norm --coord-loss l1 $COMMON              # dense, position counts more
+python -m scripts.run_training $SINGLE --coord-head average --coord-loss l1 $COMMON     # average
+python -m scripts.run_training --task heatmap --width 16 --depth 6 $COMMON              # map
 
 # Repeat with --seed 2 and 3, then:
-python -m scripts.eval_by_size runs/<each run> --num-images 10000 --test-seed 20261227 \
-    --out docs/reports/data/01_coordinates_vs_heatmap.json
+python -m scripts.eval_by_size runs/<each run> --num-images 10000 --test-seed 20270114 \
+    --out docs/reports/data/01_three_ways.json
+python -m scripts.eval_by_size runs/<each run> --num-images 1000 --test-seed 20270114 \
+    --test-images '{"add_noise": true, "noise_std": 25}' --out noise25.json    # and so on for each change
+python -m scripts.classical_finder --test-seed 20270114 --test-images '{"add_noise": true, "noise_std": 25}' \
+    --out hand_written_noise25.json    # and so on
 python -m scripts.make_report_figures
 ```
+
+The scores on changed images are in [`data/01_changed_images.json`](data/01_changed_images.json), those of the hand-written
+finders in [`data/01_hand_written.json`](data/01_hand_written.json). The numbers behind the two
+earlier versions are in [`data/01_coordinates_vs_heatmap.json`](data/01_coordinates_vs_heatmap.json).

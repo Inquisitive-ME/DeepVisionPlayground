@@ -29,6 +29,8 @@ train_on:
   thin_outlines: {train: {shape_outline: thin}}
   fill_and_outlines: {train: {shape_outline: random, outline_chance: 0.5}}
   textures: {train: {background: random}}
+  many_colors: {train: {multicolor_chance: 0.5}}
+  cups_around: {train: {unmarked_cups: [0, 2]}}
 
   # Plain images, augmented.
   plain+edges: {augment: [edges]}
@@ -89,3 +91,4 @@ test_on:
   128-180 px: {shape_size_range: [128, 180], largest: 0.95}
   180-240 px: {shape_size_range: [180, 240], largest: 0.95}
   many colors: {multicolor_chance: 1.0}
+  cups around: {unmarked_cups: [1, 2]}

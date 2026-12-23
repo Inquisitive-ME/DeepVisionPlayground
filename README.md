@@ -17,15 +17,24 @@ property of the data can be changed on its own to see what breaks.
 
 ## Findings
 
-**What you ask a network to predict can matter more than its size.** A network that draws
-a map peaking at a shape's center finds it to within 0.3 px. One that outputs x and y
-directly is 2 to 4 px off, with 46 times the parameters. Our first version made that gap
-look far bigger, because the coordinate network was badly set up. The report explains [what
-we got wrong](docs/reports/01_coordinates_vs_heatmap.md#what-we-got-wrong).
+**Do not make a network learn what you already know.** To say where a shape is, the usual
+network flattens its last grid into a list and works out x and y with millions of weights.
+We kept the grid, let the network only decide which cells lie on the shape, and wrote the
+positions of the cells in ourselves. It is typically 0.04 to 0.12 px off, about three
+times as precise, with 86 times fewer parameters. (On images this simple, [a few
+hand-written
+rules](docs/reports/01_coordinates_vs_heatmap.md#does-this-need-a-network-at-all) are more
+precise still. What we study here is how networks learn.)
 
-![Median center error by shape size, on a log scale: the first coordinate network at 14 to 18 px, the best one at 2 to 4 px, and the best map network below 1 px](docs/reports/images/01_coordinates_vs_heatmap.png)
+![Median center error by shape size for four networks: dense layers trained our first way at 2 to 4 px, a map at about 0.2 px, dense layers with position counting more at 0.14 to 0.34 px, and the average at 0.04 to 0.12 px](docs/reports/images/01_three_ways.png)
 
-**A model cannot find the middle of something it cannot see across.** Shallow models lost
+**Before blaming the design, look at the grade.** For most of this project our coordinate
+network looked like a bad idea. It named every shape right and was always a few px off. In
+the number it was trained on, position counted for almost nothing next to the name.
+Changing that one line made the same network 12 to 16 times more precise. The report tells
+[how we got it wrong twice](docs/reports/01_coordinates_vs_heatmap.md#what-we-got-wrong).
+
+**A map cannot mark the middle of something it cannot see across.** Shallow map models lost
 large shapes however they were trained. Adding one layer of depth cut the error on the
 largest shapes from 7.6 to 1.2 px, for 10,000 extra parameters.
 

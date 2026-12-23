@@ -6,7 +6,7 @@ import pytest
 import torch
 
 from data.dataset_config import DatasetConfig, build_gpu_loader
-from data.prepare import PREPARE, SHAPE, background, clean, familiar_pose, object_mask, rule
+from scripts.prepare import PREPARE, SHAPE, background, clean, familiar_pose, object_mask
 
 
 def _batch(n: int = 24, **settings):
@@ -14,6 +14,10 @@ def _batch(n: int = 24, **settings):
     images, anns = next(iter(build_gpu_loader(
         dc, batch_size=n, num_images=n, image_size=(128, 128), seed=2, device="cpu")))
     return images, torch.tensor([a[0]["center"] for a in anns]) * 128, torch.tensor([a[0]["shape"] for a in anns])
+
+
+def _center_of_mass(images: torch.Tensor) -> torch.Tensor:
+    return torch.stack([m.nonzero().float().mean(dim=0).flip(0) for m in object_mask(images)])
 
 
 @pytest.mark.parametrize("change", ["outline", "faint", "recolored"])
@@ -45,7 +49,7 @@ def test_centers_are_carried_back(name):
     assert shown.shape == images.shape
     if name == "nothing":
         assert shown is images
-    assert (carry_back(rule(shown)[0]) - truth).norm(dim=1).max() < 1.5
+    assert (carry_back(_center_of_mass(shown)) - truth).norm(dim=1).max() < 1.5
 
 
 def test_familiar_pose_turns_shapes_upright_and_to_one_size():
@@ -54,10 +58,3 @@ def test_familiar_pose_turns_shapes_upright_and_to_one_size():
     wide, high = mask.any(dim=1).sum(dim=1), mask.any(dim=2).sum(dim=1)
     assert ((torch.maximum(wide, high) - 64).abs() <= 4).all()
     assert (mask.flatten(1).sum(dim=1) / (wide * high) > 0.9).all()  # fills its box, so it stands straight
-
-
-def test_rule_finds_and_names_plain_shapes():
-    images, truth, shape = _batch(60)
-    centers, names = rule(images)
-    assert (centers - truth).norm(dim=1).max() < 1.0
-    assert (names == shape).float().mean() > 0.95

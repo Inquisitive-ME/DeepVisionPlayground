@@ -10,7 +10,8 @@ the finished runs on every kind of test image:
 
 A sweep keeps every single answer instead of averages, next to what was in the image:
 ``outlines`` has strokes of every width, ``colors`` is plain images in any color, and
-``tinted`` is large thin outlines with a faint to full version of their color inside. With
+``tinted`` is large thin outlines with a faint to full version of their color inside.
+``angles`` is all three shapes, also ellipses, turned by up to half a circle. With
 ``--examples N``, the first run's answers to the first N test images of each kind are saved.
 
 As in ``eval_by_size``, the default test images are for exploring; pass an unused
@@ -34,11 +35,12 @@ from torchvision import transforms
 
 from data.annotations import ShapeOutline, ShapeType
 from data.dataset_config import DatasetConfig, build_cpu_dataset, build_gpu_loader
-from data.gpu_shapes import plan_batch, render_batch
-from data.prepare import PREPARE, rule
+from data.gpu_shapes import _pixel_grid, _sample_color_avoiding, plan_batch, render_batch
 from data.synthetic_shapes_dataset import ShapeDataset
+from scripts.classical_finder import answers, smooth_and_split
 from scripts.eval_by_size import SIZES, TEST_SEED, predict
 from scripts.eval_sweep import _load_run
+from scripts.prepare import PREPARE
 
 IMAGE_SIZE = (256, 256)
 FOUND_PX = 5.0  # a center closer than this counts as found
@@ -77,16 +79,14 @@ def summarize(errors: torch.Tensor, shape: torch.Tensor, named: torch.Tensor,
 
 
 class Rule(torch.nn.Module):
-    """``rule`` from data/prepare.py, dressed up as a coordinate network, to be scored like one."""
+    """The rules of scripts/classical_finder.py, to be scored like a coordinate network."""
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        centers, names = rule(x)
-        size = torch.tensor([x.shape[-1], x.shape[-2]], device=x.device)
-        return torch.cat([centers / size, torch.nn.functional.one_hot(names, len(ShapeType))], dim=1)
+        return answers(smooth_and_split, x).to(x.device)
 
 
 def load(run_dir: Path) -> tuple[Any, dict[str, Any]]:
-    """(model, training config); the name "rule" stands for the rule without a network."""
+    """(model, training config); the name "rule" stands for hand-written rules."""
     if run_dir.name == "rule":
         return Rule(), {"task": "single"}
     model, cfg, _, _ = _load_run(run_dir)
@@ -97,7 +97,7 @@ def load(run_dir: Path) -> tuple[Any, dict[str, Any]]:
 def score(study: dict[str, Any], run_dirs: list[Path], num_images: int, test_seed: int,
           pil: bool = False, prepare: str = "nothing") -> list[dict[str, Any]]:
     """Score every run on every kind of test image, ``num_images`` for each shape size.
-    ``prepare`` names what is done to a picture before the network sees it (data/prepare.py).
+    ``prepare`` names what is done to a picture before the network sees it (scripts/prepare.py).
 
     ``accuracy`` names the shape at the center the model found. ``accuracy_at_true_center``
     reads the name at the true center instead: if only that one is high, the model can
@@ -145,35 +145,72 @@ def score(study: dict[str, Any], run_dirs: list[Path], num_images: int, test_see
 
 SWEEPS: dict[str, dict[str, Any]] = {
     "outlines": {"shape_outline": ShapeOutline.RANDOM}, "colors": {},
-    "tinted": {"shape_outline": ShapeOutline.THIN, "shape_size_range": (96, 128)},
+    "tinted": {"shape_outline": ShapeOutline.THIN, "shape_size_range": (96, 128)}, "angles": {},
 }
+
+
+def draw_angles(rng: random.Random, device: torch.device) -> dict[str, torch.Tensor]:
+    """The generator never turns ellipses, so these are drawn here. At 0 degrees a rectangle and
+    an ellipse lie straight, and a triangle has its base at the bottom."""
+    grid = _pixel_grid(IMAGE_SIZE, device)
+    drawn: dict[str, list[Any]] = {"images": [], "truth": [], "shape": [], "angle": []}
+    for i in range(100):
+        shape, degrees = i % 3, rng.uniform(0, 180)
+        a, b = rng.uniform(40, 90) / 2, rng.uniform(40, 90) / 2
+        room = math.hypot(a, b) + 1
+        cx, cy = (rng.uniform(room, side - 1 - room) for side in IMAGE_SIZE)
+        dx, dy, turn = grid[..., 0] - cx, grid[..., 1] - cy, math.radians(degrees)
+        u, v = (dx * math.cos(turn) + dy * math.sin(turn)) / a, (dy * math.cos(turn) - dx * math.sin(turn)) / b
+        if shape == ShapeType.CIRCLE.value:
+            mask = u ** 2 + v ** 2 <= 1
+        elif shape == ShapeType.TRIANGLE.value:  # from the tip at the top, both sides widen towards the base
+            tip, down = rng.uniform(-1, 1), (v + 1) / 2
+            mask = (down >= 0) & (down <= 1) & (u >= tip - (1 + tip) * down) & (u <= tip + (1 - tip) * down)
+        else:
+            mask = torch.maximum(u.abs(), v.abs()) <= 1
+        ground = (rng.randint(0, 255), rng.randint(0, 255), rng.randint(0, 255))
+        colors = torch.tensor([ground, _sample_color_avoiding(rng, ground)], device=device) / 255
+        for key, value in (("images", colors[mask.long()].permute(2, 0, 1)), ("truth", grid[mask].mean(dim=0)),
+                           ("shape", shape), ("angle", degrees)):
+            drawn[key].append(value)
+    return {k: torch.stack(v) if isinstance(v[0], torch.Tensor) else torch.tensor(v) for k, v in drawn.items()}
+
+
+def draw_sweep(kind: str, rng: random.Random, device: torch.device) -> dict[str, torch.Tensor]:
+    """100 images, their true centers, and what is in them."""
+    if kind == "angles":
+        return draw_angles(rng, device)
+    settings: dict[str, Any] = {"shape_size_range": (20, 128), **SWEEPS[kind]}
+    plan = plan_batch(batch_size=100, image_size=IMAGE_SIZE, num_shapes_range=(1, 1),
+                      shape_types=tuple(ShapeType), rotate_shapes=True, rng=rng, **settings)
+    images, drawn = render_batch(plan, IMAGE_SIZE, device, with_instances=True)
+    filled, whole = render_batch(replace(plan, outline_width=torch.zeros_like(plan.outline_width)),
+                                 IMAGE_SIZE, device, with_instances=True)
+    assert drawn is not None and whole is not None
+    tint = torch.tensor([rng.random() for _ in plan.annotations]) if kind == "tinted" else torch.zeros(100)
+    return {
+        "images": images + tint.to(device)[:, None, None, None] * (filled - images),
+        "truth": torch.tensor([a[0]["center"] for a in plan.annotations], device=device) * IMAGE_SIZE[0],
+        "shape": plan.classes[:, 0], "stroke_px": plan.outline_width[:, 0],
+        "box": torch.tensor([list(a[0]["bbox"]) for a in plan.annotations]),
+        "tint": tint.half(), "share_filled": drawn.float().mean(dim=(1, 2)) / whole.float().mean(dim=(1, 2)),
+        "shape_color": plan.colors[:, 0], "background_color": plan.bg_colors,
+    }
 
 
 @torch.no_grad()
 def sweep(kind: str, run_dirs: list[Path], num_images: int, test_seed: int) -> dict[str, Any]:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    models: list[Any] = [_load_run(d)[0] for d in run_dirs]
+    runs = [load(d) for d in run_dirs]
     rng = random.Random(test_seed)
     batches: list[dict[str, torch.Tensor]] = []
     for _ in range(math.ceil(num_images / 100)):
-        settings: dict[str, Any] = {"shape_size_range": (20, 128), **SWEEPS[kind]}
-        plan = plan_batch(batch_size=100, image_size=IMAGE_SIZE, num_shapes_range=(1, 1),
-                          shape_types=tuple(ShapeType), rotate_shapes=True, rng=rng, **settings)
-        images, drawn = render_batch(plan, IMAGE_SIZE, device, with_instances=True)
-        filled, whole = render_batch(replace(plan, outline_width=torch.zeros_like(plan.outline_width)),
-                                     IMAGE_SIZE, device, with_instances=True)
-        tint = torch.tensor([rng.random() for _ in plan.annotations]) if kind == "tinted" else torch.zeros(100)
-        images += tint.to(device)[:, None, None, None] * (filled - images)
-        assert drawn is not None and whole is not None
-        truth = torch.tensor([a[0]["center"] for a in plan.annotations], device=device) * IMAGE_SIZE[0]
-        answers = [model.decode(model(images)) for model in models]
+        seen = draw_sweep(kind, rng, device)
+        images, truth = seen.pop("images"), seen.pop("truth")
+        found = [predict(model, cfg["task"], images) for model, cfg in runs]
         batches.append({
-            "shape": plan.classes[:, 0], "stroke_px": plan.outline_width[:, 0],
-            "box": torch.tensor([list(a[0]["bbox"]) for a in plan.annotations]),
-            "tint": tint.half(), "share_filled": drawn.float().mean(dim=(1, 2)) / whole.float().mean(dim=(1, 2)),
-            "shape_color": plan.colors[:, 0], "background_color": plan.bg_colors,
-            "error_px": torch.stack([(c - truth).norm(dim=1) for c, _ in answers], dim=1).half(),
-            "named": torch.stack([k for _, k in answers], dim=1).byte(),
+            **seen, "error_px": torch.stack([(c - truth).norm(dim=1) for c, _ in found], dim=1).half(),
+            "named": torch.stack([k for _, k in found], dim=1).byte(),
         })
     return {k: torch.cat([b[k].cpu() for b in batches]).numpy() for k in batches[0]}
 

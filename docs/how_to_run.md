@@ -99,6 +99,10 @@ pretty-prints the bucket sweeps as a Markdown table.
     instead of squared error. utils/coord_loss.py lists all error functions;
     join several with +.
 
+--second-look
+    With --coord-head average: the same network also looks at the image shrunk to
+    half its size, and learns which of the two looks to trust.
+
 --start-from runs/a
     Continue from a trained run of the same model, for example with another
     error function.

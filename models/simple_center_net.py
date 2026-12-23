@@ -1,8 +1,19 @@
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 from models.encoders import EncodeType, encoder
 from models.types import ModelType
+
+
+def seen_from_further_away(images: torch.Tensor) -> torch.Tensor:
+    """Each image at half its size, in the middle of a canvas of the old size. The canvas gets
+    the usual color of the image's border, which is the background of a plain image."""
+    border = torch.cat([images[:, :, 0], images[:, :, -1], images[:, :, :, 0], images[:, :, :, -1]], dim=2)
+    canvas = border.median(dim=2).values[:, :, None, None].expand_as(images).clone()
+    h, w = images.shape[-2:]
+    canvas[:, :, h // 4:h // 4 + h // 2, w // 4:w // 4 + w // 2] = F.interpolate(images, scale_factor=0.5, mode="area")
+    return canvas
 
 
 class AveragePosition(nn.Module):
@@ -22,11 +33,16 @@ class AveragePosition(nn.Module):
         self.register_buffer("place", (torch.arange(grid) + 0.5) / grid, persistent=False)
 
     def forward(self, flat: torch.Tensor) -> torch.Tensor:
+        return self.look(flat)[0]
+
+    def look(self, flat: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """(the answer, the average features of what it was found on)."""
         features = flat.unflatten(1, (-1, self.grid, self.grid))
         weights = self.score(features).flatten(1).softmax(dim=1).view(-1, 1, self.grid, self.grid)
         x = (weights.sum(dim=2) * self.place).sum(dim=2)
         y = (weights.sum(dim=3) * self.place).sum(dim=2)
-        return torch.cat([x, y, self.name((features * weights).sum(dim=(2, 3)))], dim=1)
+        seen = (features * weights).sum(dim=(2, 3))
+        return torch.cat([x, y, self.name(seen)], dim=1), seen
 
 
 class SimpleCenterNet(nn.Module):
@@ -43,7 +59,9 @@ class SimpleCenterNet(nn.Module):
     ``head_norm`` normalizes the hidden layer before its ReLU. Without it, most of
     the layer's units output zero for every image and never recover.
 
-    ``coord_head="average"`` replaces the dense layers with ``AveragePosition``.
+    ``coord_head="average"`` replaces the dense layers with ``AveragePosition``. With
+    ``second_look``, the same network also looks at the image from further away, where a very
+    large shape has an ordinary size, and one small layer learns how far to trust each look.
     """
 
     def __init__(self,
@@ -51,7 +69,8 @@ class SimpleCenterNet(nn.Module):
                  encoder_type: EncodeType,
                  model_type: ModelType,
                  head_norm: bool = False,
-                 coord_head: str = "dense") -> None:
+                 coord_head: str = "dense",
+                 second_look: bool = False) -> None:
         super().__init__()
         self.model_type = model_type
         self.features, features_out_size = encoder(encoder_type)
@@ -77,7 +96,24 @@ class SimpleCenterNet(nn.Module):
                 nn.Linear(256, output_size),
             )
         self.num_classes = num_classes
+        self.trust = None
+        if second_look:
+            if coord_head != "average":
+                raise ValueError("second_look needs coord_head 'average'")
+            self.trust = nn.Linear(features_out_size // 16 ** 2, 1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.features(x)
-        return self.head(x)
+        if self.trust is None:
+            return self.head(self.features(x))
+        trust, near, far = self.both_looks(x)
+        return trust[:, :1] * near + trust[:, 1:] * far
+
+    def both_looks(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """(how far each look is trusted (B, 2), the answer up close, the answer from further away)."""
+        assert self.trust is not None and isinstance(self.head, AveragePosition)
+        near, seen_near = self.head.look(self.features(x))
+        far, seen_far = self.head.look(self.features(seen_from_further_away(x)))
+        # Back to places in the full image. A pixel of the small copy stands for two, half a pixel further on.
+        side = far.new_tensor([x.shape[-1], x.shape[-2]])
+        far = torch.cat([(far[:, :2] - 0.25) * 2 + 0.5 / side, far[:, 2:]], dim=1)
+        return torch.cat([self.trust(seen_near), self.trust(seen_far)], dim=1).softmax(dim=1), near, far
