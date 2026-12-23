@@ -11,6 +11,7 @@ from typing import Any, Callable, Sequence
 import numpy as np
 from manim import (
     DOWN,
+    LEFT,
     RESAMPLING_ALGORITHMS,
     AnimationGroup,
     FadeIn,
@@ -22,6 +23,7 @@ from manim import (
     Scene,
     Text,
     ValueTracker,
+    VGroup,
     VMobject,
     config,
 )
@@ -401,6 +403,21 @@ class Layer:
         return [p.shown for p in self.parts]
 
 
+def small_network(maps: Sequence[Sequence[np.ndarray]], left: float, y: float, width: float, turn: float = TURN,
+                  tilt: float = TILT) -> list[Layer]:
+    """A network of these layers, from ``left`` on and around the height ``y``. A larger ``width`` draws it smaller."""
+    view = View(turn, tilt, (0, 0, 0), width)
+    sizes = [len(m[0]) for m in maps]
+    net = [Layer(view, stack, x, plate_size(n), "") for stack, x, n in zip(maps, spread(sizes, turn, 0.5), sizes)]
+    k = config.frame_width / width
+    at = view.screen(np.concatenate([p.corners((0, len(p.cells) - 1), (0, len(p.cells) - 1)) for p in net[0].plates]))
+    # the camera looks at a point in the plane of the screen
+    right, up = (at[:, 0].min() - left) / k, (MIDDLE[1] - y) / k
+    turn, tilt = np.radians(turn), np.radians(tilt)
+    view.pose.to(center=(right * np.cos(turn), up / np.cos(tilt), -right * np.sin(turn)))
+    return net
+
+
 class Block:
     """An outlined block of cells on a layer's front plate, its cell grid if they are few, and its size above.
 
@@ -471,6 +488,51 @@ class Cone:
         self.shown = [p.shown for p in self.parts]
 
 
+def diagnosis(symptom: str, check: str, fix: str) -> tuple[Drawn, list[Any]]:
+    """The card that ends a video: its frame, and its three lines, to be shown one after the other."""
+    left, right, top, bottom = -6.1, 6.1, 3.0, -2.3
+    corners = np.array([[left, top, 0], [right, top, 0], [right, bottom, 0], [left, bottom, 0]])
+    rim = Drawn(lambda m: m.set_loop(corners), MUTED, 3, z=1)
+    lines = []
+    for i, (label, words, color) in enumerate((("SYMPTOM", symptom, "#ff6b6b"), ("HOW TO CHECK", check, "#ffd84d"),
+                                               ("FIX", fix, "#3ecf8e"))):
+        y = 2.35 - i * 1.75
+        line = text(words, 36)
+        if line.width > right - left - 0.9:
+            line.scale_to_fit_width(right - left - 0.9)
+        lines.append(VGroup(text(label, 24, color).move_to([left + 0.45, y, 0], LEFT),
+                            line.move_to([left + 0.45, y - 0.62, 0], LEFT)))
+    return rim, lines
+
+
+# the three networks of the series, always in this order and in these colors
+NETWORKS = {"dense": "#ffd84d", "average": "#d95fb5", "map": "#f47230"}
+TESTS = ("clean shapes", "very large", "noise", "texture", "hollow")
+
+
+def scoreboard(found: dict[str, Sequence[Any]]) -> tuple[list[Drawn], dict[str, list[Any]]]:
+    """How the three networks do in every test: the frames of the board, and the words of each column.
+
+    ``found`` holds the results of a test, one for each network. A test that is not in it is still open. A result can
+    be a pair: how the network does without ever having seen such images, and after training on them.
+    """
+    xs, ys = [-2.55 + 2.05 * i for i in range(len(TESTS))], (1.45, 0.1, -1.25)
+    rims: list[Drawn] = []
+    columns = {"": [put(text(name, 36, color), -5.35, y - 0.15) for (name, color), y in zip(NETWORKS.items(), ys)]}
+    for x, test in zip(xs, TESTS):
+        values = found.get(test)
+        columns[test] = [put(text(test, 25, INK if values else MUTED), x, 2.45)]
+        for k, (y, color) in enumerate(zip(ys, NETWORKS.values())):
+            corners = np.array([x, y, 0]) + 0.5 * np.array([[-1.85, 1.15, 0], [1.85, 1.15, 0], [1.85, -1.15, 0],
+                                                           [-1.85, -1.15, 0]])
+            rims.append(Drawn(lambda m, c=corners: m.set_loop(c), color if values else "#3a4552", 2.5, z=1))
+            first, *after = (values[k],) if values and isinstance(values[k], str) else values[k] if values else ("?",)
+            up = 0.2 if after else 0
+            columns[test].append(put(text(first, 40, INK if values else "#5d6875"), x, y - 0.17 + up))
+            columns[test] += [put(text(f"● {v}", 25, "#3ecf8e"), x, y - 0.42) for v in after]
+    return rims, columns
+
+
 class Explainer(Scene):
     """A scene with one caption line at the bottom and helpers to show, hide and hold."""
 
@@ -481,8 +543,9 @@ class Explainer(Scene):
         strip = Rectangle(width=15, height=1.2, stroke_width=0, fill_color=BG, fill_opacity=1)
         self.add(strip.move_to(DOWN * 3.5).set_z_index(999))
 
-    def say(self, s: str, color: str = INK, size: float = 34, parts: dict[str, str] | None = None) -> None:
-        new = text(s, size, color, parts).move_to(DOWN * 3.45)
+    def say(self, s: str, color: str = INK, size: float = 34, parts: dict[str, str] | None = None,
+            at: Any = DOWN * 3.45) -> None:
+        new = text(s, size, color, parts).move_to(at)
         if new.width > 13.4:
             new.scale_to_fit_width(13.4)
         new.set_z_index(1000)
@@ -490,6 +553,10 @@ class Explainer(Scene):
         if old:
             self.play(FadeOut(old), run_time=0.13)
         self.play(FadeIn(new), run_time=0.2)
+
+    def question(self, words: str) -> None:
+        """The question of a video, large and in the middle, in place of a caption."""
+        self.say(words, "#ffd84d", 58, at=MIDDLE)
 
     @staticmethod
     def fade(value: float, *things: Any, **timing: Any) -> list[Any]:
