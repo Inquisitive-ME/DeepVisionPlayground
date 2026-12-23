@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import Any, Sequence
 
 import numpy as np
-from manim import AnimationGroup, FadeIn, FadeOut, LaggedStart, ValueTracker, always_redraw, linear
+from manim import LEFT, AnimationGroup, FadeIn, FadeOut, LaggedStart, ValueTracker, always_redraw, linear
 
-from animations.plates import INK, MUTED, Drawn, Explainer, Panel, cross, marker, put, text
+from animations.plates import INK, MUTED, Drawn, Explainer, Panel, cross, diagnosis, marker, put, text
 from animations.two_numbers import ADDS, COORDS
 
 DATA = Path(__file__).parents[1] / "docs/reports/data"
@@ -58,16 +58,21 @@ class StillOff(Explainer):
         assert (G["named"] == G["kinds"]).all()
         self.add(*panels)
         self.play(LaggedStart(*(AnimationGroup(*self.fade(1, p)) for p in panels), lag_ratio=0.1, run_time=0.8))
-        self.say("This network has two jobs. It names the shape,", parts={"names the shape": NAMING})
+        self.say("This network looks at a picture, and names the shape.", parts={"names the shape": NAMING})
         words = [text(NAMES[n], 30, NAMING).move_to([x, y - side / 2 - 0.26, 0])
                  for n, (x, y) in zip(G["named"], places)]
         self.play(LaggedStart(*map(FadeIn, words), lag_ratio=0.2, run_time=1.2))
         self.hold(2.4)
-        self.say("and it says where the center is.", parts={"where the center is": POSITION})
+        self.say("It also gives two numbers: x and y of its center.", parts={"x and y of its center": POSITION})
+        words += [text(f"{axis} {v:.0f}", 30, POSITION).move_to([x + side / 2 + 0.2, y + up, 0], LEFT)
+                  for at, (x, y) in zip(G["answers"], places) for axis, v, up in zip("xy", at, (0.3, -0.3))]
+        self.play(*map(FadeIn, words[len(panels):]), run_time=0.4)
         dots = [d for p, a in zip(panels, G["answers"]) for d in marker(p, a, POSITION, 0.09)]
         self.add(*dots)
         self.play(*self.fade(1, dots), run_time=0.5)
         self.hold(2.7)
+        self.say("We drew these pictures ourselves, so we know the exact right answers.")
+        self.hold(3.4)
         self.say("Every name is right. But look closely at the centers.")
         self.play(*map(FadeOut, words), run_time=0.3)
         self.play(*(p.pose.animate.to(center=(*c, 0), width=CLOSE) for p, c in zip(panels, G["centers"])),
@@ -96,10 +101,10 @@ class UsualFixes(Explainer):
         self.hold(2)
         self.say("It never saw the same image twice, in 1,500 rounds of training.")
         had = [put(text("1.5 million, all different", 34, QUIET), 3.0, 2.4),
-               put(text("already 8.5 million parameters", 34, QUIET), 3.0, 1.2)]
+               put(text("already 8.5 million weights", 34, QUIET), 3.0, 1.2)]
         self.play(FadeIn(had[0]), run_time=0.4)
         self.hold(3)
-        self.say("And it is already 86 times the size of the network that colors in.")
+        self.say("And it already has 8.5 million weights, to tell three shapes apart.")
         self.play(FadeIn(had[1]), run_time=0.4)
         self.hold(3.4)
         self.say("So train it longer: 500 more rounds.")
@@ -213,6 +218,7 @@ class WhatFillsTheError(Explainer):
     def construct(self) -> None:
         position, naming = (smooth(G[f"stuck_{k}"].astype(float)) for k in ("position", "naming"))
         share = naming / (naming + position)
+        naming_share = G["stuck_naming"].astype(float) / (G["stuck_naming"] + G["stuck_position"])
         left, right, low, high = -6.0, 6.0, -1.9, 2.5
         xs = left + (right - left) * np.arange(len(share)) / (len(share) - 1)
         middle = low + (high - low) * (1 - share)  # position below, naming above
@@ -238,10 +244,15 @@ class WhatFillsTheError(Explainer):
                  parts={"the name": NAMING})
         self.play(reach.animate(rate_func=linear).set_value(k / len(share)), run_time=1.8)
         self.hold(2.2)
-        self.say("The name stays the larger part, until it is nearly perfect.")
+        self.say("The name stays the larger part, round after round.")
         self.play(reach.animate(rate_func=linear).set_value(1), run_time=3)
         self.hold(1.4)
-        self.say("Only at the very end do the two look balanced. That is the trap.")
+        last = 100 * np.median(1 - naming_share[-50:])
+        assert 30 < last < 40
+        self.say("Only near the end does the position's share grow to about a third.",
+                 parts={"the position's share": POSITION})
+        self.hold(4)
+        self.say("So if you only check at the end, nothing looks badly wrong.")
         self.hold(4)
 
 
@@ -439,17 +450,34 @@ class LookBehindTheError(Explainer):
     """What to take away."""
 
     def construct(self) -> None:
-        lines = (("Endless images, a big network, more rounds: still stuck.", INK, 2.2),
-                 ("And in the end, the error even looked balanced.", INK, 1.1),
-                 ("So switch one part off. Can the other do better?", NAMING, -0.4),
-                 ("If it can, the balance is holding it back.", NAMING, -1.3))
+        lines = (("Endless images, a big network, more rounds: still stuck.", INK, 1.4),
+                 ("And at the end, the error did not even look suspicious.", INK, 0.2))
         self.say("Before you chase more data, look at what the error function counts.")
         for i, (line, color, y) in enumerate(lines):
             self.play(FadeIn(put(text(line, 38, color), 0, y)), run_time=0.5)
             self.hold(2.4)
-        self.hold(3)
+
+
+class Diagnosis(Explainer):
+    """The card, and the question the next video opens with."""
+
+    def construct(self) -> None:
+        rim, lines = diagnosis("Your model is stuck, whatever you try.",
+                               "Switch one part of the error off. Does the other get better?",
+                               "Change the balance between the parts.")
+        self.add(rim)
+        self.say("So if your model is stuck, whatever you try,")
+        self.play(*self.fade(1, rim), FadeIn(lines[0]), run_time=0.5)
+        self.hold(2.8)
+        self.say("switch one part of its error off, and see if the other part gets better.")
+        self.play(FadeIn(lines[1]), run_time=0.5)
+        self.hold(3.4)
+        self.play(FadeIn(lines[2]), run_time=0.5)
+        self.hold(3.4)
+        self.say("But why 8.5 million weights, just to find the middle of a circle?")
+        self.hold(4)
 
 
 # in playing order; the sweep of how much the position counts belongs after IsItTheBalance, and is still to come
 PARTS = (StillOff, UsualFixes, NoBetter, TheErrorFunction, SamePrice, WhatFillsTheError, SharedWeights, OneNumber,
-         Moving, IsItTheBalance, NotFree, LookBehindTheError)
+         Moving, IsItTheBalance, NotFree, LookBehindTheError, Diagnosis)
