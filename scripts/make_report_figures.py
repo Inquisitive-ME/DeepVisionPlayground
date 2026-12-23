@@ -65,7 +65,7 @@ def coordinates_vs_heatmap(out: Path) -> None:
         ("Coordinates\n8.5M parameters", [r for r in runs if r["config"]["task"] == "single"]),
     ]
     fig, ax = plt.subplots(figsize=(8, 4.4))
-    lines_by_size(ax, groups, "median_px")
+    lines_by_size(ax, groups, "median_px", (COLORS[1], "#d95fb5"))  # as in the report's animation
     solved_line(ax)
     ax.set_ylim(0, 21.5)
     ax.set_yticks(range(0, 21, 5))
