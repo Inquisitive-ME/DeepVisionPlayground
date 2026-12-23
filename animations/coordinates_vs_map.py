@@ -479,9 +479,10 @@ class Misses(Explainer):
         self.say("Now both at their best: trained longer, and with a deeper map.", parts={"deeper map": DEEPER})
         self.remove(*middles)  # they would cover the deeper map's cloud
         draw(1, slice(None), best)
+        corners = [((s % 2 - 0.5) * 1.2, y + 0.45 + (0.5 - s // 2) * 1.2) for s in range(4)]
         label(1, [f"{name}: {r} px" for name, r in zip(("coordinates", "deeper map"), ranges)], best,
-              [*(Panel(D["example_pictures"][2 * s], ((s % 2 - 0.5) * 1.2, y + 0.45 + (0.5 - s // 2) * 1.2), 1.1, shown=1)
-                 for s in range(4)), text("all sizes", 28, INK).move_to([0, y - 1.1, 0])])
+              [*(Panel(D["example_pictures"][2 * s], corner, 1.1, shown=1) for s, corner in enumerate(corners)),
+               text("all sizes", 28, INK).move_to([0, y - 1.1, 0])])
         self.hold(3)
         zoom = ValueTracker(0)
 
