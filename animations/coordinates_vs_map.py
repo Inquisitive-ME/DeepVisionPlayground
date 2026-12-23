@@ -137,7 +137,7 @@ class Shrink(Explainer):
             self.add(*layer.parts)
         net[0].front.shown.set_value(1)
         net[0].front.filled.set_value(1)
-        self.say("A network that answers in numbers shrinks the image, layer by layer.", parts={"in numbers": COORDS})
+        self.say("A network that answers in numbers first shrinks the image.", parts={"in numbers": COORDS})
         end = net[-1].x.get_value()
         self.play(view.pose.animate.to(plain=(TURN, TILT, 0), center=(end * 0.47, 0.5, 0), width=14.6), run_time=1.3)
         self.play(*self.fade(1, net[0]), run_time=0.2)
@@ -337,7 +337,7 @@ class ReadOff(Explainer):
                   out.pose.animate.to(**cells), *self.fade(0, aim, run_time=0.4), run_time=1.4)
         grids = [image.grid(color="#16883a", width=1), over.grid(color=BG, width=2), out.grid(color=BG, width=2)]
         grids[0].set_z_index(1)
-        values = [text(f"{output[r, c]:.2f}", 25, BG if output[r, c] > 0.5 else INK)
+        values = [text(f"{output[r, c]:.2f}", 22, BG if output[r, c] > 0.5 else INK)
                   .move_to(out.spot(c + 0.5, r + 0.5)).set_z_index(6)
                   for r in range(row - 3, row + 4) for c in range(col - 3, col + 4) if output[r, c] > 0.02]
         self.add(*grids)

@@ -433,6 +433,8 @@ class Explainer(Scene):
 
     def say(self, s: str, color: str = INK, size: float = 34, parts: dict[str, str] | None = None) -> None:
         new = text(s, size, color, parts).move_to(DOWN * 3.45)
+        if new.width > 13.4:
+            new.scale_to_fit_width(13.4)
         new.set_z_index(1000)
         old, self.line = self.line, new
         if old:
