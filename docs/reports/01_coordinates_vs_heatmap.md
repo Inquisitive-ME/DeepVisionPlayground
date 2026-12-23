@@ -110,6 +110,37 @@ networks with several averages.
 It also works because "center" means the center of mass here, for all three shapes. It would not find the
 handle of a cup.
 
+## Does this need a network at all?
+
+**Not on these images.** Here is a hand-written finder with no training at all: blur the image a little, split the pixels
+into two groups by how far they are from the background color, keep the largest piece, fill its holes, and take the
+average position. Its median error in px on the same kinds of images, next to the best of our networks (the larger
+shapes come last, as above; 0 means less than 0.005):
+
+| | Hand-written | Best network |
+|---|---:|---:|
+| Unchanged | 0 / 0 / 0 / 0 | 0.12 / 0.05 / 0.04 / 0.05 (average) |
+| Blurred | 0 / 0 / 0 / 0 | 0.14 / 0.08 / 0.06 / 0.07 (average) |
+| Faint colors | 0 / 0 / 0 / 0 | 0.24 / 0.09 / 0.07 / 0.08 (average) |
+| Light noise | 0.05 / 0.03 / 0.03 / 0.03 | 0.20 / 0.10 / 0.08 / 0.10 (average) |
+| Medium noise | 0.09 / 0.06 / 0.05 / 0.04 | 0.43 / 0.28 / 0.27 / 0.35 (map) |
+| Heavy noise | 0.15 / 0.11 / 0.09 / 0.08 | 0.88 / 0.47 / 0.39 / 0.49 (map) |
+| Textured background | 0.22 / 0.15 / 0.12 / 0.11 | 2.9 / 1.2 / 0.81 / 0.83 (map) |
+| Outlines only | 0 / 0 / 0 / 0 | 0.59 / 0.66 / 0.82 / 1.0 (average) |
+| Shapes blended from four colors | 0.69 / 0.86 / 0.92 / 1.0 | 1.0 / 1.7 / 2.7 / 4.9 (average) |
+
+It locates shapes better on every kind of image we tried, because we know the rules these images were made by, and wrote them in: the
+border is background, and everything that hangs together is one shape. We also knew which changes were coming,
+while the networks had only seen plain images.
+
+Such rules hold only as long as what they assume. A simpler finder that takes everything off the background's exact
+color for the shape is perfect on plain images, and 57 to 90 px off as soon as there is light noise. The blur that saves the other
+one from noise also rounds off corners: it names only 73% of the smallest shapes correctly on plain images, where the
+networks name 98 to 100%.
+
+So these images are not a case for networks. They are a place to study how networks learn, because we know
+the right answer, and can change one thing at a time. Networks earn their keep where nobody can write the rules down.
+
 ## What this shows
 
 - **Do not make a network learn what you already know.** The position of a grid cell is known. Writing it in replaced 8.4
@@ -142,6 +173,8 @@ The lesson we took from it: **when one approach loses badly, find out why before
 - The map network is deeper than the other two. We compared the best version of each approach we have, not
   one single change.
 - These are plain shapes on plain backgrounds.
+- **The hand-written finder** was tested on 1,000 images per size group and change (2,500 for unchanged images), drawn with the same
+  settings and seed as for the networks.
 
 ## Reproduce it
 
@@ -158,8 +191,11 @@ python -m scripts.eval_by_size runs/<each run> --num-images 10000 --test-seed 20
     --out docs/reports/data/01_three_ways.json
 python -m scripts.eval_by_size runs/<each run> --num-images 1000 --test-seed 20270114 \
     --test-images '{"add_noise": true, "noise_std": 25}' --out noise25.json    # and so on for each change
+python -m scripts.classical_finder --test-seed 20270114 --test-images '{"add_noise": true, "noise_std": 25}' \
+    --out hand_written_noise25.json    # and so on
 python -m scripts.make_report_figures
 ```
 
-The scores on changed images are in [`data/01_changed_images.json`](data/01_changed_images.json). The numbers behind the two
+The scores on changed images are in [`data/01_changed_images.json`](data/01_changed_images.json), those of the hand-written
+finders in [`data/01_hand_written.json`](data/01_hand_written.json). The numbers behind the two
 earlier versions are in [`data/01_coordinates_vs_heatmap.json`](data/01_coordinates_vs_heatmap.json).
