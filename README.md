@@ -21,7 +21,10 @@ property of the data can be changed on its own to see what breaks.
 network flattens its last grid into a list and works out x and y with millions of weights.
 We kept the grid, let the network only decide which cells lie on the shape, and wrote the
 positions of the cells in ourselves. It is typically 0.04 to 0.12 px off, about three
-times as precise, with 86 times fewer parameters.
+times as precise, with 86 times fewer parameters. (On images this simple, [a few
+hand-written
+rules](docs/reports/01_coordinates_vs_heatmap.md#does-this-need-a-network-at-all) are more
+precise still. What we study here is how networks learn.)
 
 ![Median center error by shape size for four networks: dense layers trained our first way at 2 to 4 px, a map at about 0.2 px, dense layers with position counting more at 0.14 to 0.34 px, and the average at 0.04 to 0.12 px](docs/reports/images/01_three_ways.png)
 
