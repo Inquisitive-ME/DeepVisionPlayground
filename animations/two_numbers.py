@@ -301,7 +301,7 @@ def lines_added_up(starts: np.ndarray, ends: np.ndarray, weights: np.ndarray, ar
 
 
 class ToScale(Explainer):
-    """The parameters of all shrinking steps and of the dense layer, as areas."""
+    """The parameters of all shrinking steps and of the dense layer, as areas, in the order the image meets them."""
 
     def construct(self) -> None:
         steps, dense = (int(n) for n in D["sizes"])
@@ -313,16 +313,16 @@ class ToScale(Explainer):
             r = side / 2
             m.set_loop(np.array([[x - r, y + r, 0], [x + r, y + r, 0], [x + r, y - r, 0], [x - r, y - r, 0]]))
         bottom = -2.55
-        steps_square = Drawn(lambda m: square(m, 4.3, bottom + small / 2, small), FILTER, 0, fill=1)
-        dense_square = Drawn(lambda m: square(m, -3.6, bottom + big / 2 * grown.get_value(),
+        steps_square = Drawn(lambda m: square(m, -4.4, bottom + small / 2, small), FILTER, 0, fill=1)
+        dense_square = Drawn(lambda m: square(m, 3.3, bottom + big / 2 * grown.get_value(),
                                               max(big * grown.get_value(), 0.01)), ADDS, 0, fill=1, shown=1)
-        words = [put(text("all the shrinking steps", 32, FILTER), 4.3, -0.55),
-                 put(text(f"{steps:,} parameters", 28, INK), 4.3, -1.15)]
+        words = [put(text("all the shrinking steps", 32, FILTER), -4.4, -0.55),
+                 put(text(f"{steps:,} parameters", 28, INK), -4.4, -1.15)]
         self.say("All the shrinking steps together are this large.", parts={"shrinking steps": FILTER})
         self.add(steps_square)
         self.play(*self.fade(1, steps_square), *map(FadeIn, words), run_time=0.6)
         self.hold(2.5)
-        labels = [put(text(words, size, BG), -3.6, y) for words, size, y in (
+        labels = [put(text(words, size, BG), 3.3, y) for words, size, y in (
             ("the dense layer", 40, 0.8), (f"{dense:,}", 48, -0.1), ("parameters", 32, -0.7))]
         self.add(dense_square)
         self.say(f"The dense layer is {dense / steps:.0f} times as large.", parts={"dense layer": ADDS})
