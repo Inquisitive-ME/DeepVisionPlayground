@@ -1,0 +1,50 @@
+"""Tests for the shared width/depth backbone."""
+from __future__ import annotations
+
+import pytest
+import torch
+import torch.nn as nn
+
+from models.backbone import build_backbone
+from models.center_heatmap_net import CenterHeatmapNet
+from models.instance_seg_net import InstanceSegNet
+from models.multi_heatmap_net import MultiHeatmapNet
+from models.seg_net import ShapeSegNet
+
+
+@pytest.mark.parametrize("net, n_params", [
+    (CenterHeatmapNet(3, stride=4), 405_414),
+    (MultiHeatmapNet(3, stride=4), 405_414),
+    (ShapeSegNet(3, stride=1), 438_244),
+    (InstanceSegNet(3, stride=2), 421_895),
+])
+def test_default_size_is_the_original_network(net, n_params):
+    assert sum(p.numel() for p in net.parameters()) == n_params
+
+
+@pytest.mark.parametrize("width, depth, stride", [(4, 4, 4), (8, 3, 1), (32, 6, 4), (16, 2, 4)])
+def test_output_is_at_the_requested_stride(width, depth, stride):
+    encoder, decoder, channels = build_backbone(stride, width, depth)
+    out = decoder(encoder(torch.randn(1, 3, 64, 64)))
+    assert out.shape == (1, channels, 64 // stride, 64 // stride)
+
+
+@pytest.mark.parametrize("depth", [3, 4, 5])
+def test_depth_sets_how_far_a_pixel_sees(depth):
+    """An output pixel sees between 2^(depth+1) and 2^(depth+2) px across."""
+    encoder, decoder, _ = build_backbone(4, 4, depth)
+    convs = nn.Sequential()
+    for m in [*encoder, *decoder.children()]:
+        if isinstance(m, (nn.Conv2d, nn.ConvTranspose2d)):
+            nn.init.ones_(m.weight)
+            convs.append(m)
+    x = torch.zeros(1, 3, 256, 256, requires_grad=True)
+    convs(x)[0, 0, 32, 32].backward()
+    assert x.grad is not None
+    seen = int((x.grad[0].sum(dim=(0, 1)) > 0).sum())
+    assert 2 ** (depth + 1) < seen < 2 ** (depth + 2)
+
+
+def test_stride_cannot_exceed_the_encoder():
+    with pytest.raises(ValueError, match="stride"):
+        build_backbone(stride=16, depth=3)

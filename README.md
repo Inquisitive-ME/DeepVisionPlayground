@@ -23,10 +23,17 @@ size. One that outputs x and y directly is 14 to 18 px off, with 21 times the pa
 
 ![Median center error by shape size: the map model stays below 7 px, the coordinate model above 13 px](docs/reports/images/01_coordinates_vs_heatmap.png)
 
+**A model cannot find the middle of something it cannot see across.** Shallow models lost
+large shapes however they were trained. Adding one layer of depth cut the error on the
+largest shapes from 7.6 to 1.2 px, for 10,000 extra parameters.
+
+![Median center error by shape size for four depths: shallow models fail on shapes larger than what they can see](docs/reports/images/02_depth.png)
+
 Every number is an average over three training runs, scored on images no model has seen.
-The full write-up is [report 1](docs/reports/01_coordinates_vs_heatmap.md). More are in
-progress, on [how far a model can see, training settings, model size and how established
-models compare](docs/reports/README.md).
+The full write-ups are [report 1](docs/reports/01_coordinates_vs_heatmap.md) and
+[report 2](docs/reports/02_how_far_a_model_sees.md). More are in progress, on [training
+settings, model size, combining small models and how established models
+compare](docs/reports/README.md).
 
 ## Run it
 
@@ -94,6 +101,7 @@ have already trained, `scripts.eval_sweep` measures it across a range of any one
 - **Losses and metrics** (`utils/`): focal heatmap loss, Hungarian matching,
   confidence-integrated average precision, mask AP and Panoptic Quality.
 - **Tooling** (`scripts/`): training, sweeps, multi-seed summaries and these figures.
+- **Animations** (`animations/`): Manim explainers for the reports.
 - **Tests** (`tests/`): the metrics are checked against hand-worked answers. CI runs the
   tests, type checks and lint on every change.
 

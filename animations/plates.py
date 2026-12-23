@@ -1,0 +1,403 @@
+"""Pieces shared by the report animations: real images and feature maps, drawn as grids of cells.
+
+``Panel`` is a flat picture you can pan and zoom inside. ``View`` and ``Network`` draw a model as a row
+of tilted plates, seen by a camera that can turn, pan and zoom. Things have a ``shown`` tracker, from
+0 (invisible) to 1, which ``Explainer.show`` and ``Explainer.hide`` animate.
+"""
+from __future__ import annotations
+
+from typing import Any, Callable, Sequence
+
+import numpy as np
+from manim import (
+    DOWN,
+    RESAMPLING_ALGORITHMS,
+    FadeIn,
+    FadeOut,
+    ImageMobject,
+    ManimColor,
+    Rectangle,
+    Scene,
+    Text,
+    ValueTracker,
+    VMobject,
+    config,
+)
+from scipy.spatial import ConvexHull
+
+BG, INK, MUTED = "#12161b", "#f2f2f2", "#a3abb5"
+FONT = "Fira Sans"
+config.background_color = BG
+DARK = (33, 41, 51)  # a value of zero
+UNKNOWN = (20, 25, 31)  # a cell that has not been computed yet
+MIDDLE = np.array([0, 0.45, 0])  # where the camera points, leaving room for a caption below
+
+Cells = tuple[tuple[float, float], tuple[float, float]]  # (first, last) row and (first, last) column, inclusive
+
+
+def text(s: str, size: float = 30, color: str = INK) -> Any:
+    return Text(s, font=FONT, font_size=size, color=color, line_spacing=0.8)
+
+
+def heat(values: np.ndarray, color: str, top: float | None = None) -> np.ndarray:
+    """Numbers as colors: dark, through ``color``, to white at ``top`` (default: the largest value)."""
+    v = np.clip(values.astype(float) / max(top or values.max(), 1e-6), 0, 1)[..., None]
+    dark, mid = np.array(DARK), np.array(ManimColor(color).to_int_rgb())
+    rgb = np.where(v < 0.7, dark + (mid - dark) * v / 0.7, mid + (255 - mid) * (v - 0.7) / 0.3)
+    return rgb.astype(np.uint8)
+
+
+def windows(cell: int, ups: int, downs: int) -> list[tuple[int, int]]:
+    """The (first, last) cell of each earlier layer that one output cell depends on, along one axis.
+
+    Goes back through ``ups`` transposed convolutions (4 wide, stride 2), then ``downs`` convolutions
+    (3 wide, stride 2). The last entry is in image pixels.
+    """
+    first = last = cell
+    found = [(first, last)]
+    for _ in range(ups):
+        first, last = (first - 1) // 2, (last + 1) // 2
+        found.append((first, last))
+    for _ in range(downs):
+        first, last = 2 * first - 1, 2 * last + 1
+        found.append((first, last))
+    return found
+
+
+class Pose(ValueTracker):
+    """Three plain numbers, plus a center and a width that zoom evenly toward the target when animated."""
+
+    def __init__(self, plain: Sequence[float], center: Sequence[float], width: float) -> None:
+        super().__init__()
+        self.set(points=np.array([plain, center, [np.log(width), 0, 0]], float))
+
+    def to(self, plain: Any = None, center: Any = None, width: float | None = None) -> Pose:
+        p = self.points.copy()
+        p[0] = p[0] if plain is None else plain
+        p[1] = p[1] if center is None else center
+        p[2, 0] = p[2, 0] if width is None else np.log(width)
+        self.set(points=p)
+        return self
+
+    def interpolate(self, start: Any, end: Any, alpha: float, path_func: Any = None) -> Pose:
+        a, b = start.points, end.points
+        p = a + (b - a) * alpha
+        w0, w, w1 = np.exp([a[2, 0], p[2, 0], b[2, 0]])
+        if abs(w1 - w0) > 1e-6:
+            p[1] = a[1] + (b[1] - a[1]) * (w - w0) / (w1 - w0)
+        self.set(points=p)
+        return self
+
+    @property
+    def width(self) -> float:
+        return float(np.exp(self.points[2, 0]))
+
+
+class Lines(VMobject):
+    """Separate straight lines that are cheap to move every frame."""
+
+    def set_segments(self, starts: np.ndarray, ends: np.ndarray) -> None:
+        k = np.array([0, 1 / 3, 2 / 3, 1])[None, :, None]
+        self.set_points((starts[:, None] * (1 - k) + ends[:, None] * k).reshape(-1, 3))
+
+    def set_loop(self, corners: np.ndarray) -> None:
+        self.set_points_as_corners([*corners, corners[0], corners[1]])
+
+
+class Drawn(Lines):
+    """Lines redrawn every frame by ``draw(self)``, fading with ``shown``."""
+
+    def __init__(self, draw: Any, color: str = INK, width: float = 4, fill: float = 0, z: float = 0,
+                 shown: float = 0) -> None:
+        super().__init__(stroke_color=color, stroke_width=width, fill_color=color, fill_opacity=fill)
+        self.shown, self.fill, self.width_, self.redraw = ValueTracker(shown), fill, width, draw
+        self.set_z_index(z)
+        self.add_updater(Drawn.refresh)
+        self.refresh()
+
+    def refresh(self) -> None:
+        shown = self.shown.get_value()
+        if shown <= 0.001:
+            self.clear_points()
+            return
+        self.redraw(self)
+        self.set_stroke(opacity=shown if self.width_ else 0).set_fill(opacity=self.fill * shown)
+
+
+class Panel(ImageMobject):
+    """A flat square picture. ``pose`` holds its (x, y, side) and the (column, row) and width it shows."""
+
+    def __init__(self, cells: np.ndarray, at: Sequence[float], side: float, center: Sequence[float] | None = None,
+                 width: float | None = None, shown: float = 0, z: float = 0) -> None:
+        super().__init__(np.zeros((2, 2, 3), np.uint8))
+        self.cells, self.shown = cells, ValueTracker(shown)
+        self.only: Cells | None = None  # leave out everything but these cells
+        rows, cols = cells.shape[:2]
+        self.pose = Pose((at[0], at[1], side), (*(center or (cols / 2, rows / 2)), 0), width or cols)
+        self.set_resampling_algorithm(RESAMPLING_ALGORITHMS["nearest"])
+        self.set_z_index(z)
+        self.add_updater(Panel.redraw)
+        self.redraw()
+
+    def redraw(self) -> None:
+        (x, y, side), (col, row, _), _ = self.pose.points
+        n = max(2, round(side * config.pixel_height / config.frame_height))
+        steps = ((np.arange(n) + 0.5) / n - 0.5) * self.pose.width
+        rows, cols = np.floor(row + steps).astype(int), np.floor(col + steps).astype(int)
+        h, w = self.cells.shape[:2]
+        rgba = np.zeros((n, n, 4), np.uint8)
+        rgba[..., :3] = self.cells[np.clip(rows, 0, h - 1)][:, np.clip(cols, 0, w - 1)]
+        inside = ((rows >= 0) & (rows < h))[:, None] & ((cols >= 0) & (cols < w))[None]
+        if self.only:
+            (top, bottom), (left, right) = self.only
+            inside &= ((rows >= top) & (rows <= bottom))[:, None] & ((cols >= left) & (cols <= right))[None]
+        rgba[..., 3] = inside * round(255 * self.shown.get_value())
+        self.pixel_array = rgba
+        r = side / 2 if self.shown.get_value() > 0.001 else 0
+        self.points = np.array([[x - r, y + r, 0], [x + r, y + r, 0], [x - r, y - r, 0], [x + r, y - r, 0]])
+
+    def spot(self, col: Any, row: Any) -> np.ndarray:
+        """Where a position in the picture, counted in cells from its top left, is on screen."""
+        (x, y, side), (c, r, _), _ = self.pose.points
+        col, row = np.broadcast_arrays(np.asarray(col, float), np.asarray(row, float))
+        k = side / self.pose.width
+        return np.stack([x + (col - c) * k, y - (row - r) * k, 0 * col], axis=-1)
+
+    def corners(self, rows: Any, cols: Any) -> np.ndarray:
+        """Screen corners of a block of cells, clipped to the panel."""
+        (_, _, _), (c, r, _), _ = self.pose.points
+        half = self.pose.width / 2
+        left, right = np.clip([cols[0], cols[1] + 1], c - half, c + half)
+        top, bottom = np.clip([rows[0], rows[1] + 1], r - half, r + half)
+        return self.spot([left, right, right, left], [top, top, bottom, bottom])
+
+    def frame(self, color: str = MUTED, width: float = 2, z: float | None = None) -> Drawn:
+        def draw(m: Drawn) -> None:
+            (x, y, side), _, _ = self.pose.points
+            r = side / 2
+            m.set_loop(np.array([[x - r, y + r, 0], [x + r, y + r, 0], [x + r, y - r, 0], [x - r, y - r, 0]]))
+        return Drawn(draw, color, width, z=self.z_index + 0.1 if z is None else z)
+
+    def grid(self, every: int = 1, color: str = BG, width: float = 1.5) -> Drawn:
+        """Lines between the cells in view. Fade them out before zooming away."""
+        def draw(m: Drawn) -> None:
+            _, (c, r, _), _ = self.pose.points
+            half = self.pose.width / 2
+            xs = np.arange(np.ceil((c - half) / every), np.floor((c + half) / every) + 1) * every
+            ys = np.arange(np.ceil((r - half) / every), np.floor((r + half) / every) + 1) * every
+            if len(xs) > 70:
+                m.clear_points()
+                return
+            m.set_segments(np.concatenate([self.spot(xs, r - half), self.spot(c - half, ys)]),
+                           np.concatenate([self.spot(xs, r + half), self.spot(c + half, ys)]))
+        return Drawn(draw, color, width, z=self.z_index + 0.05)
+
+
+class View:
+    """An orthographic camera. World axes: x along the network, y up, z toward the front."""
+
+    def __init__(self, turn: float, tilt: float, center: Sequence[float], width: float) -> None:
+        self.pose = Pose((turn, tilt, 0), center, width)  # degrees; width is the world units across the frame
+
+    def screen(self, world: np.ndarray) -> np.ndarray:
+        turn, tilt = np.radians(self.pose.points[0, :2])
+        x, y, z = (np.asarray(world, float) - self.pose.points[1]).T
+        near = x * np.sin(turn) + z * np.cos(turn)
+        out = np.stack([x * np.cos(turn) - z * np.sin(turn), y * np.cos(tilt) - near * np.sin(tilt), 0 * x], axis=-1)
+        return out * config.frame_width / self.pose.width + MIDDLE
+
+
+class Plate(ImageMobject):
+    """One feature map (or the image) standing upright across the network's axis at ``x``."""
+
+    def __init__(self, view: View, cells: np.ndarray, x: ValueTracker, offset: float, size: float) -> None:
+        super().__init__(np.zeros((2, 2, 3), np.uint8))
+        self.view, self.cells, self.x, self.offset, self.size = view, cells, x, offset, size
+        self.before = np.full_like(cells, UNKNOWN)  # shown where ``filled``, from 0 to 1, has not reached yet
+        self.shown, self.filled = ValueTracker(0), ValueTracker(0)
+        self.add_updater(Plate.redraw)
+        self.redraw()
+
+    def world(self, col: Any, row: Any) -> np.ndarray:
+        n = len(self.cells)
+        col, row = np.broadcast_arrays(np.asarray(col, float), np.asarray(row, float))
+        x = self.x.get_value() + self.offset
+        return np.stack([0 * col + x, (0.5 - row / n) * self.size, (0.5 - col / n) * self.size], axis=-1)
+
+    def corners(self, rows: Any, cols: Any) -> np.ndarray:
+        left, right, top, bottom = cols[0], cols[1] + 1, rows[0], rows[1] + 1
+        return self.world([left, right, right, left], [top, top, bottom, bottom])
+
+    def redraw(self) -> None:
+        self.points = np.zeros((4, 3))
+        shown, n = self.shown.get_value(), len(self.cells)
+        if shown <= 0.001:
+            return
+        origin, along, down = self.view.screen(self.world([0, n, 0], [0, 0, n]))[:, :2]
+        basis = np.stack([along - origin, down - origin], axis=1) / n
+        if abs(np.linalg.det(basis)) < 1e-9:
+            return
+        # keep only the cells on screen, so that zooming in stays cheap
+        half = np.array([config.frame_width, config.frame_height]) / 2 + 0.1
+        edges = np.linalg.solve(basis, (half * [[-1, -1], [-1, 1], [1, -1], [1, 1]] - origin).T)
+        (c0, r0), (c1, r1) = np.clip(np.floor(edges.min(1)), 0, n), np.clip(np.ceil(edges.max(1)), 0, n)
+        if c1 <= c0 or r1 <= r0:
+            return
+        rgba = np.full((int(r1 - r0), int(c1 - c0), 4), round(255 * shown), np.uint8)
+        done = np.arange(int(c0), int(c1)) < self.filled.get_value() * n
+        part = np.s_[int(r0):int(r1), int(c0):int(c1)]
+        rgba[..., :3] = np.where(done[None, :, None], self.cells[part], self.before[part])
+        self.pixel_array = rgba
+        pixels = np.linalg.norm(basis[:, 0]) * config.pixel_height / config.frame_height
+        self.set_resampling_algorithm(RESAMPLING_ALGORITHMS["nearest" if pixels > 3 else "bilinear"])
+        self.points = self.view.screen(self.world([c0, c1, c0, c1], [r0, r0, r1, r1]))
+
+
+class Layer:
+    """One layer of a network: a stack of its feature maps, a label, and the block of cells being traced."""
+
+    def __init__(self, view: View, maps: Sequence[np.ndarray], x: float, size: float, label: str) -> None:
+        self.view, self.size, self.x = view, size, ValueTracker(x)
+        self.plates = [Plate(view, m, self.x, 0.09 * i, size) for i, m in enumerate(maps)]
+        self.front, self.back = self.plates[-1], self.plates[0]
+        self.rims = [Drawn(lambda m, p=p, all_=(0, len(p.cells) - 1): m.set_loop(view.screen(p.corners(all_, all_))),
+                           "#6d7885", 1.2) for p in self.plates]
+        self.label = text(label, 23, MUTED)
+        self.label.shown = ValueTracker(0)
+        self.label.add_updater(self.place_label)
+        for i, (plate, rim) in enumerate(zip(self.plates, self.rims)):
+            plate.set_z_index(x + 0.09 * i)
+            rim.set_z_index(x + 0.09 * i + 0.01)
+        self.label.set_z_index(x + 0.8)
+        self.place_label(self.label)
+
+    def place_label(self, label: Any) -> None:
+        n = len(self.front.cells)
+        below = self.view.screen(self.front.world([n / 2], [n]))[0]
+        label.move_to(below + DOWN * 0.42).set_opacity(self.label.shown.get_value())
+
+    def compute(self, maps: Sequence[np.ndarray] | None = None) -> list[Any]:
+        """Animations that fill the plates from left to right, optionally with new maps."""
+        for plate, new in zip(self.plates, maps or []):
+            plate.before, plate.cells = plate.cells, new
+            plate.filled.set_value(0)
+        return [p.filled.animate.set_value(1) for p in self.plates]
+
+    @property
+    def parts(self) -> list[Any]:
+        return [*self.plates, *self.rims, self.label]
+
+    @property
+    def shown(self) -> list[ValueTracker]:
+        return [p.shown for p in self.parts]
+
+
+class Block:
+    """An outlined block of cells on a layer's front plate, its cell grid if they are few, and its size above.
+
+    ``cells`` can be a function, for a block that moves.
+    """
+
+    def __init__(self, layer: Layer, cells: Cells | Callable[[], Cells], color: str, name: bool = True) -> None:
+        plate, view, now = layer.front, layer.view, cells if callable(cells) else lambda: cells
+        n = round(now()[1][1] - now()[1][0] + 1)
+
+        def corners() -> np.ndarray:
+            return view.screen(plate.corners(*now()))
+
+        def grid(m: Drawn) -> None:
+            a, b, c, d = corners()
+            if n < 2 or np.linalg.norm(a - d) / n < 0.07:
+                m.clear_points()
+                return
+            k = np.arange(1, n)[:, None] / n
+            m.set_segments(np.concatenate([a + (b - a) * k, a + (d - a) * k]),
+                           np.concatenate([d + (c - d) * k, b + (c - b) * k]))
+
+        z = plate.z_index
+        self.fill = Drawn(lambda m: m.set_loop(corners()), color, 0, fill=0.25, z=z + 0.02)
+        self.grid = Drawn(grid, color, 1.2, z=z + 0.021)
+        self.rim = Drawn(lambda m: m.set_loop(corners()), color, 4, z=z + 0.022)
+        self.parts: list[Any] = [self.fill, self.grid, self.rim]
+        if name:
+            self.name = text(f"{n}×{n}", 30, color).set_z_index(900)
+            self.name.shown = ValueTracker(0)
+
+            def place(m: Any) -> None:
+                top = view.screen(plate.world([len(plate.cells) / 2], [0]))[0]
+                top[1] = min(top[1] + 0.42, config.frame_height / 2 - 0.35)
+                m.move_to(top).set_opacity(m.shown.get_value())
+            self.name.add_updater(place)
+            place(self.name)
+            self.parts.append(self.name)
+
+    @property
+    def shown(self) -> list[ValueTracker]:
+        return [p.shown for p in self.parts]
+
+
+class Cone:
+    """The cells of one layer that a block of cells in the next layer is computed from, as a solid."""
+
+    def __init__(self, before: Layer, source: Cells | Callable[[], Cells], after: Layer,
+                 target: Cells | Callable[[], Cells], color: str) -> None:
+        self.grown = ValueTracker(0)  # how far it reaches from ``after`` back to ``before``
+
+        def ends() -> tuple[np.ndarray, np.ndarray]:
+            near = after.back.corners(*(target() if callable(target) else target))
+            far = before.front.corners(*(source() if callable(source) else source))
+            return near, near + (far - near) * self.grown.get_value()
+
+        def body(m: Drawn) -> None:
+            p = before.view.screen(np.concatenate(ends()))
+            if np.ptp(p[:, 0]) < 1e-3:
+                m.clear_points()
+                return
+            m.set_loop(p[ConvexHull(p[:, :2], qhull_options="QJ").vertices])
+
+        z = before.front.z_index + 0.03
+        self.body = Drawn(body, color, 0, fill=0.2, z=z)
+        self.edges = Drawn(lambda m: m.set_segments(*map(before.view.screen, ends())), color, 2, z=z + 0.001)
+        self.parts = [self.body, self.edges]
+        self.shown = [p.shown for p in self.parts]
+
+
+class Explainer(Scene):
+    """A scene with one caption line at the bottom and helpers to show, hide and hold."""
+
+    line: Any = None
+
+    def setup(self) -> None:
+        """Add a strip that keeps captions readable over whatever is behind them."""
+        strip = Rectangle(width=15, height=1.2, stroke_width=0, fill_color=BG, fill_opacity=1)
+        self.add(strip.move_to(DOWN * 3.5).set_z_index(999))
+
+    def say(self, s: str, color: str = INK, size: float = 34) -> None:
+        new = text(s, size, color).move_to(DOWN * 3.45)
+        new.set_z_index(1000)
+        old, self.line = self.line, new
+        if old:
+            self.play(FadeOut(old), run_time=0.13)
+        self.play(FadeIn(new), run_time=0.2)
+
+    @staticmethod
+    def fade(value: float, *things: Any, **timing: Any) -> list[Any]:
+        """Animations that take things (anything with ``shown``, or a list of them) to an opacity."""
+        out: list[Any] = []
+        for t in things:
+            if isinstance(t, (list, tuple)):
+                out += Explainer.fade(value, *t, **timing)
+            elif isinstance(t, ValueTracker):
+                out.append(t.animate(**timing).set_value(value))
+            else:
+                out += Explainer.fade(value, t.shown, **timing)
+        return out
+
+    def show(self, *things: Any, run_time: float = 0.6) -> None:
+        self.play(*self.fade(1, *things), run_time=run_time)
+
+    def hide(self, *things: Any, run_time: float = 0.5) -> None:
+        self.play(*self.fade(0, *things), run_time=run_time)
+
+    def hold(self, seconds: float) -> None:
+        self.wait(seconds, frozen_frame=True)

@@ -30,6 +30,7 @@ from torchvision import transforms
 from data.annotations import ShapeType
 from data.dataset_config import DatasetConfig, build_cpu_dataset, build_gpu_loader
 from data.synthetic_shapes_dataset import ShapeDataset, seed_worker
+from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH
 from models.center_heatmap_net import CenterHeatmapNet
 from models.encoders import EncodeType
 from models.instance_seg_net import InstanceSegNet
@@ -83,6 +84,8 @@ class RunConfig:
     class_match_weight: float = 0.1
     heatmap_stride: int = 4
     seg_stride: int = 1
+    width: int = DEFAULT_WIDTH
+    depth: int = DEFAULT_DEPTH
     val_shape_counts: tuple[int, ...] = ()
     val_shape_sizes: tuple[tuple[int, int], ...] = ()
     val_overlaps: tuple[float, ...] = ()
@@ -183,6 +186,17 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
+        "--width", type=int, default=DEFAULT_WIDTH,
+        help="Heatmap/segmentation models: channels of the first conv; params grow with width^2.",
+    )
+    p.add_argument(
+        "--depth", type=int, default=DEFAULT_DEPTH,
+        help=(
+            "Heatmap/segmentation models: number of stride-2 encoder convs. One output pixel "
+            "sees about 2^(depth+2) px, so shapes much larger than that need more depth."
+        ),
+    )
+    p.add_argument(
         "--val-shape-counts", type=str, default="",
         help=(
             "Optional. Comma-separated list of additional shape counts to "
@@ -249,6 +263,8 @@ def parse_args() -> RunConfig:
         class_match_weight=args.class_match_weight,
         heatmap_stride=args.heatmap_stride,
         seg_stride=args.seg_stride,
+        width=args.width,
+        depth=args.depth,
         val_shape_counts=val_shape_counts,
         val_shape_sizes=tuple(val_shape_sizes),
         val_overlaps=val_overlaps,
@@ -261,14 +277,25 @@ def parse_args() -> RunConfig:
 ENCODER_TASKS = ("single", "multi", "classification")
 
 
-def check_encoder_is_used(cfg: RunConfig) -> None:
-    """Reject an encoder choice the model would silently ignore, which would
-    otherwise look like an encoder comparison while training the same network."""
-    default = RunConfig.encoder
-    if cfg.task not in ENCODER_TASKS and cfg.encoder != default:
+def check_model_knobs_are_used(cfg: RunConfig) -> None:
+    """Reject a model knob the task would silently ignore, which would otherwise
+    look like an architecture comparison while training the same network."""
+    if cfg.task in ENCODER_TASKS:
+        if (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH):
+            raise ValueError(
+                f"width/depth have no effect for task {cfg.task!r}, whose model is built "
+                f"from encoder={cfg.encoder!r}."
+            )
+        return
+    if cfg.encoder != RunConfig.encoder:
         raise ValueError(
             f"encoder={cfg.encoder!r} has no effect for task {cfg.task!r}, whose model has a "
-            f"built-in encoder. Leave it unset, or use one of these tasks: {ENCODER_TASKS}."
+            f"built-in encoder sized by width/depth. Leave it unset, or use one of these "
+            f"tasks: {ENCODER_TASKS}."
+        )
+    if cfg.image_size % 2 ** cfg.depth:
+        raise ValueError(
+            f"image_size={cfg.image_size} must be a multiple of 2^depth={2 ** cfg.depth}"
         )
 
 
@@ -629,7 +656,7 @@ def evaluate_instance_seg(model, loader, device, max_objects):
 def main() -> None:
     cfg = parse_args()
     check_single_shape_tasks(cfg)
-    check_encoder_is_used(cfg)
+    check_model_knobs_are_used(cfg)
     configure_for_speed(repeatable=cfg.seed != 0)
     device = pick_device()
     print(f"device={device}, config={cfg}")
@@ -702,15 +729,15 @@ def main() -> None:
             model_type=model_type,
         )
     elif cfg.task == "heatmap":
-        model = CenterHeatmapNet(num_classes=num_classes, stride=cfg.heatmap_stride)
+        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth)
     elif cfg.task == "multi_heatmap":
-        model = MultiHeatmapNet(num_classes=num_classes, stride=cfg.heatmap_stride)
+        model = MultiHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth)
     elif cfg.task == "segmentation":
-        model = ShapeSegNet(num_classes=num_classes, stride=cfg.seg_stride)
+        model = ShapeSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth)
     elif cfg.task == "classification":
         model = ShapeClassifier(num_classes=num_classes, encoder_type=encoder_type)
     elif cfg.task == "instance_seg":
-        model = InstanceSegNet(num_classes=num_classes, stride=cfg.seg_stride)
+        model = InstanceSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth)
     else:
         model = CenterPredictor(
             num_classes=num_classes,
@@ -735,8 +762,8 @@ def main() -> None:
     instance_seg_loss_fn = InstanceSegLoss()
 
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    encoder_tag = f"_{cfg.encoder}" if cfg.task in ENCODER_TASKS else ""
-    run_name = f"{cfg.task}{encoder_tag}_{img_size[0]}_bs{cfg.batch_size}"
+    model_tag = cfg.encoder if cfg.task in ENCODER_TASKS else f"w{cfg.width}d{cfg.depth}"
+    run_name = f"{cfg.task}_{model_tag}_{img_size[0]}_bs{cfg.batch_size}"
     print(f"trainable params: {n_params:,}")
 
     epoch_times: list[float] = []

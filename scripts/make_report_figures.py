@@ -16,6 +16,7 @@ import matplotlib.pyplot as plt
 REPORTS = Path("docs/reports")
 INK, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
 COLORS = ("#257de0", "#f47230", "#00b894")  # fixed order; at most three lines per graph
+RAMP = ("#84b9f3", "#338ced", "#1757ac", "#0a2a57")  # ordered groups, low to high
 SOLVED_PX = 2.0
 
 Run = dict[str, Any]
@@ -25,16 +26,20 @@ def load(name: str) -> list[Run]:
     return json.loads((REPORTS / "data" / name).read_text())
 
 
-def lines_by_size(ax: Any, groups: list[tuple[str, list[Run]]], metric: str) -> None:
-    """One line per group across the shape-size groups, named at its right end."""
+def lines_by_size(ax: Any, groups: list[tuple[str, list[Run]]], metric: str,
+                  colors: tuple[str, ...] = COLORS, name_ends: bool = True) -> None:
+    """One line per group across the shape-size groups, named at its right end, or
+    in a legend when the ends are too close together to label."""
     sizes = list(groups[0][1][0]["by_size"])
-    for (label, runs), color in zip(groups, COLORS):
+    for (label, runs), color in zip(groups, colors):
         values = [[r["by_size"][s][metric] for r in runs] for s in sizes]
-        ax.plot(range(len(sizes)), [mean(v) for v in values], color=color, lw=2, solid_capstyle="round")
+        ax.plot(range(len(sizes)), [mean(v) for v in values], color=color, lw=2, solid_capstyle="round",
+                marker="o", ms=0, label=label)
         for x, vs in enumerate(values):
             ax.plot([x] * len(vs), vs, "o", ms=8, color=color, mec="white", mew=1.5)
-        ax.annotate(label, (len(sizes) - 1, mean(values[-1])), xytext=(12, 0),
-                    textcoords="offset points", va="center", color=INK, fontsize=10)
+        if name_ends:
+            ax.annotate(label, (len(sizes) - 1, mean(values[-1])), xytext=(12, 0),
+                        textcoords="offset points", va="center", color=INK, fontsize=10)
     ax.set_xticks(range(len(sizes)), [f"{s} px" for s in sizes])
     ax.set_xlabel("Shape size", color=MUTED)
     ax.grid(axis="y", color=GRID, lw=1)
@@ -48,8 +53,8 @@ def lines_by_size(ax: Any, groups: list[tuple[str, list[Run]]], metric: str) -> 
 
 def solved_line(ax: Any) -> None:
     ax.axhline(SOLVED_PX, color=MUTED, lw=1.5, ls=(0, (6, 4)), zorder=1)
-    ax.annotate(f"solved: {SOLVED_PX:g} px", (0, SOLVED_PX), xytext=(-14, 5), textcoords="offset points",
-                color=MUTED, fontsize=9)
+    ax.annotate(f"solved: {SOLVED_PX:g} px", (3, SOLVED_PX), xytext=(14, 5), textcoords="offset points",
+                color=MUTED, fontsize=9, ha="right")
 
 
 def coordinates_vs_heatmap(out: Path) -> None:
@@ -71,7 +76,27 @@ def coordinates_vs_heatmap(out: Path) -> None:
     plt.close(fig)
 
 
-FIGURES = (coordinates_vs_heatmap,)
+def depth(out: Path) -> None:
+    runs = load("02_depth.json")
+    sees = {3: "23", 4: "47-63", 5: "95-127", 6: "191-255"}
+    groups = [(f"Depth {d}: sees {px} px", [r for r in runs if r["config"]["depth"] == d])
+              for d, px in sees.items()]
+    fig, ax = plt.subplots(figsize=(8.6, 4.6))
+    lines_by_size(ax, groups, "median_px", RAMP, name_ends=False)
+    ax.set_yscale("log")
+    ax.set_ylim(0.5, 45)
+    ax.set_yticks([0.5, 1, 2, 5, 10, 20, 40], ["0.5", "1", "2", "5", "10", "20", "40"])
+    ax.minorticks_off()
+    solved_line(ax)
+    ax.set_ylabel("Median center error (px, log scale)", color=MUTED)
+    ax.legend(frameon=False, labelcolor=INK, fontsize=10, loc="center left", bbox_to_anchor=(1.0, 0.5))
+    ax.set_title("A model loses shapes that are bigger than what it can see",
+                 loc="left", color=INK, fontsize=12, pad=12)
+    fig.savefig(out / "02_depth.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+FIGURES = (coordinates_vs_heatmap, depth)
 
 
 def main() -> None:
