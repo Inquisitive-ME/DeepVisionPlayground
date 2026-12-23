@@ -76,10 +76,24 @@ its own average so that it says the same thing for every image:
 - **Without the deep branch, the position is lost,** by 4 to 63 px. If we point the model at the
   true center, it still names 67% to 100% of shapes correctly.
 
-This happened in **all nine** joined models we trained from scratch for this test, across three kinds
-of training. The deep branch is not just bad at naming: the scores it gives the three names have no
-relation to the true shape (correlations of 0.07 or less). Nobody told the models to split the work
-this way.
+Silencing a branch is a little unfair, since the model never met a silent branch in training. So we
+also tried the reverse: keep both working, but **show the two branches different shapes in the same
+place**. Say the deep one sees a circle and the shallow one a triangle. What does the model answer?
+
+| The name matches what... | Range over nine models and four sizes |
+|---|---:|
+| the shallow branch saw | 97.7% to 100% |
+| the deep branch saw | 0% to 1.3% |
+
+The answer is "triangle", and the point stays on the shape, with a median error of 0.8 px or less in every case.
+
+Both tests agree in **all nine** joined models we trained from scratch, across three kinds of training.
+(The graph shows the three best-trained ones. In one short run, silencing the shallow branch moved the
+point by up to 1.5 px.) Nobody told the models to split the work this way.
+
+**Watch it happen** (80 seconds, using the model's real feature maps and answers):
+
+![Animation: one image goes through a shallow and a deep network at the same time. Their 16 output maps are mixed by one tiny layer into a map, an offset and a name. With the shallow network silenced, the point stays on each shape but every shape is called a rectangle. With the deep one silenced, the point lands far from the center, but most names are still right at the true center. Nine models trained from scratch all split the work this way](images/07_joining_small_models.gif)
 
 ### Learning speed
 
@@ -120,9 +134,9 @@ rank the methods. Two things do stand out:
 - **Specialists are very good at their own sizes.** The shallow network named 99.8% of the smallest
   shapes when trained on small ones only, and 97.2% to 98.2% when trained on all sizes.
 
-Branches that first learned the whole task by themselves do **not** split it afterwards. Silence
-either one, and the other still finds and names many of the shapes. The split only appeared when
-the two learned together from the start.
+Branches that first learned by themselves do **not** split the task this cleanly afterwards. Shown two
+different shapes, those models sometimes follow one branch and sometimes the other. The clean split only
+appeared when the two learned together from the start.
 
 ## What this shows
 
@@ -147,7 +161,8 @@ wobble, and with it most of the difference.
 
 - **The split of work:** very sure for this pair of branches, since all nine models show it. Because
   they all fell back on the same name, we checked that this was not a scoring mistake: "rectangle"
-  wins by a clear margin each time, not by a tie.
+  wins by a clear margin each time, not by a tie. With that branch silenced, the scores for the three
+  names had no relation to the true shape (correlations of 0.07 or less).
 - **Matching a bigger model:** three seeds each with little spread. On average the bigger model is
   still ahead by 0.02 px or so, which is within reach of the noise.
 - **Solving it in 500 epochs:** the joined runs are over the line by a little (99.0% to 99.4%) and the
