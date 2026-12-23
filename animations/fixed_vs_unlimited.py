@@ -170,8 +170,8 @@ class OldAndNew(Explainer):
             """A model's dot, which can slide from the answer of one model to that of the other."""
             a, b, t = D[f"{kind}_points_1000"][i], D[f"{kind}_points_0"][i], ValueTracker(0)
             return marker(panel, lambda: a + (b - a) * t.get_value(), ANSWER, 0.1), t
-        self.play(*(p.pose.animate.set(points=home) for p, home in zip(old, homes)), *self.fade(0, far, spots, run_time=0.13),
-                  run_time=0.9)
+        self.play(*(p.pose.animate.set(points=home) for p, home in zip(old, homes)),
+                  *self.fade(0, far, spots, run_time=0.13), run_time=0.9)
         truths = [cross(p, D["old_centers"][i], 0.1, z=30, width=3) for i, p in enumerate(old)]
         dots = [points("old", i, p)[0] for i, p in enumerate(old)]
         self.add(*(m for group in (*dots, *truths) for m in group))
