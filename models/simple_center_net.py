@@ -59,9 +59,10 @@ class SimpleCenterNet(nn.Module):
     ``head_norm`` normalizes the hidden layer before its ReLU. Without it, most of
     the layer's units output zero for every image and never recover.
 
-    ``coord_head="average"`` replaces the dense layers with ``AveragePosition``. With
-    ``second_look``, the same network also looks at the image from further away, where a very
-    large shape has an ordinary size, and one small layer learns how far to trust each look.
+    ``coord_head="average"`` replaces the dense layers with ``AveragePosition``.
+
+    With ``second_look``, the same network also looks at the image from further away, where a
+    very large shape has an ordinary size, and one small layer learns how far to trust each look.
     """
 
     def __init__(self,
@@ -98,9 +99,7 @@ class SimpleCenterNet(nn.Module):
         self.num_classes = num_classes
         self.trust = None
         if second_look:
-            if coord_head != "average":
-                raise ValueError("second_look needs coord_head 'average'")
-            self.trust = nn.Linear(features_out_size // 16 ** 2, 1)
+            self.trust = nn.Linear(features_out_size // 16 ** 2 if coord_head == "average" else 256, 1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         if self.trust is None:
@@ -110,10 +109,18 @@ class SimpleCenterNet(nn.Module):
 
     def both_looks(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """(how far each look is trusted (B, 2), the answer up close, the answer from further away)."""
-        assert self.trust is not None and isinstance(self.head, AveragePosition)
-        near, seen_near = self.head.look(self.features(x))
-        far, seen_far = self.head.look(self.features(seen_from_further_away(x)))
+        assert self.trust is not None
+        near, seen_near = self._look(x)
+        far, seen_far = self._look(seen_from_further_away(x))
         # Back to places in the full image. A pixel of the small copy stands for two, half a pixel further on.
         side = far.new_tensor([x.shape[-1], x.shape[-2]])
         far = torch.cat([(far[:, :2] - 0.25) * 2 + 0.5 / side, far[:, 2:]], dim=1)
         return torch.cat([self.trust(seen_near), self.trust(seen_far)], dim=1).softmax(dim=1), near, far
+
+    def _look(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """(the answer, the numbers it was read from)."""
+        if isinstance(self.head, AveragePosition):
+            return self.head.look(self.features(x))
+        assert isinstance(self.head, nn.Sequential)
+        hidden = self.head[:-1](self.features(x))
+        return self.head[-1](hidden), hidden

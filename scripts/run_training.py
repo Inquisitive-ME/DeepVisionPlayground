@@ -232,7 +232,7 @@ def parse_args() -> RunConfig:
     )
     p.add_argument(
         "--second-look", action="store_true",
-        help="With task single and --coord-head average: also look at a shrunk copy, and learn which look to trust.",
+        help="With task single: also look at a shrunk copy of the image, and learn which look to trust.",
     )
     p.add_argument(
         "--coord-loss", default="mse",
@@ -436,8 +436,8 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
         raise ValueError(f"head_norm only applies to task 'single', not {cfg.task!r}")
     if (cfg.coord_head, cfg.coord_loss) != ("dense", "mse") and cfg.task not in ("single", "multi"):
         raise ValueError(f"coord_head and coord_loss only apply to tasks 'single' and 'multi', not {cfg.task!r}")
-    if cfg.second_look and (cfg.task, cfg.coord_head) != ("single", "average"):
-        raise ValueError("second_look needs task 'single' and coord_head 'average'")
+    if cfg.second_look and cfg.task != "single":
+        raise ValueError("second_look needs task 'single'")
     if cfg.coord_head == "average_attention" and cfg.task != "multi":
         raise ValueError("coord_head 'average_attention' is for task 'multi'")
     check_coord_loss(cfg.coord_loss)

@@ -266,3 +266,15 @@ def test_both_looks_agree_on_where_a_place_is():
     assert trust.sum().item() == pytest.approx(1)
     assert torch.allclose(near[0, :2] * 256, torch.tensor([176.0, 80.0]), atol=0.1)
     assert torch.allclose(far[0, :2] * 256, torch.tensor([176.5, 80.5]), atol=0.1)
+
+
+@pytest.mark.parametrize("coord_head", ["dense", "average"])
+def test_a_second_look_mixes_two_answers_of_the_same_network(coord_head):
+    model = SimpleCenterNet(3, EncodeType.simple_gn, ModelType.center_localization_and_class_id,
+                            head_norm=True, coord_head=coord_head, second_look=True).eval()
+    images = torch.rand(2, 3, 256, 256)
+    with torch.no_grad():
+        trust, near, far = model.both_looks(images)
+        assert torch.allclose(near, model.head(model.features(images)), atol=1e-5)
+        assert torch.allclose(trust.sum(dim=1), torch.ones(2))
+        assert torch.allclose(model(images), trust[:, :1] * near + trust[:, 1:] * far)
