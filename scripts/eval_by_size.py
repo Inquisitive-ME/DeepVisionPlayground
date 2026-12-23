@@ -54,16 +54,16 @@ def score_images(model: Any, task: str, loader: Any, device: torch.device) -> di
 def score_memorization(
     model: Any, cfg: dict[str, Any], image_size: tuple[int, int], num_images: int, test_seed: int, device: torch.device,
 ) -> dict[str, dict[str, float]]:
-    """The same model on images it trained on and on new ones drawn the same way."""
+    """The same model on images it trained on and on new ones drawn the same way. A model
+    that trained on unlimited images never saw one twice, so it only has the second."""
     common: dict[str, Any] = {"image_size": image_size, "device": device, "batch_size": 100}
     train = DatasetConfig.from_dict(cfg["train"])
-    n = min(num_images, cfg["train_set_size"])
-    trained_on = build_gpu_loader(
-        train, num_images=n, seed=cfg["seed"], fixed_set_size=cfg["train_set_size"], **common,
-    )
-    new = build_gpu_loader(train, num_images=num_images, seed=test_seed, **common)
-    return {name: score_images(model, cfg["task"], loader, device)
-            for name, loader in (("trained_on", trained_on), ("new", new))}
+    loaders = {"new": build_gpu_loader(train, num_images=num_images, seed=test_seed, **common)}
+    if set_size := cfg.get("train_set_size"):
+        loaders["trained_on"] = build_gpu_loader(
+            train, num_images=min(num_images, set_size), seed=cfg["seed"], fixed_set_size=set_size, **common,
+        )
+    return {name: score_images(model, cfg["task"], loader, device) for name, loader in loaders.items()}
 
 
 def score_run(
@@ -87,7 +87,7 @@ def score_run(
         "test_seed": test_seed, "run": run_dir.name, "config": {k: cfg[k] for k in keys if k in cfg},
         "params": sum(p.numel() for p in model.parameters()), "by_size": by_size,
     }
-    if memorization and cfg.get("train_set_size"):
+    if memorization:
         out["memorization"] = score_memorization(model, cfg, defaults.image_size, num_images, test_seed, device)
     return out
 
@@ -98,7 +98,7 @@ def main() -> None:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--num-images", type=int, default=2000, help="Test images per size group")
     p.add_argument("--test-seed", type=int, default=TEST_SEED, help="Which test images to generate")
-    p.add_argument("--memorization", action="store_true", help="Also score fixed-set runs on their training images")
+    p.add_argument("--memorization", action="store_true", help="Also score each run on its own training images")
     args = p.parse_args()
     results = [score_run(d, args.num_images, args.test_seed, args.memorization) for d in args.run_dirs]
     args.out.parent.mkdir(parents=True, exist_ok=True)

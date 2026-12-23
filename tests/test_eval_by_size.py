@@ -54,3 +54,6 @@ def test_memorization_compares_the_training_images_with_new_ones():
     scores = score_memorization(lookup, config, (64, 64), 100, 99, torch.device("cpu"))
     assert scores["trained_on"] == {"median_px": 0.0, "mean_px": 0.0, "accuracy": 1.0}
     assert scores["new"]["median_px"] > 50
+
+    unlimited = score_memorization(lookup, config | {"train_set_size": 0}, (64, 64), 100, 99, torch.device("cpu"))
+    assert unlimited == {"new": scores["new"]}
