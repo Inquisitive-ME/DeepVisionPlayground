@@ -232,43 +232,64 @@ def branch_roles(out: Path) -> None:
     plt.close(fig)
 
 
+SET_NAMES = {100: "100", 1_000: "1,000", 3_000: "3,000", 10_000: "10,000", 100_000: "100,000", 0: "Unlimited"}
+
+
 def fixed_vs_unlimited(out: Path) -> None:
-    runs = load("09_fixed_vs_unlimited.json")
-    set_sizes = (100, 1_000, 10_000, 100_000, 0)
-    fig, axes = plt.subplots(2, 2, figsize=(10.5, 6.6), sharex=True, sharey="row",
-                             gridspec_kw={"hspace": 0.22, "wspace": 0.08})
-    models = ((72_342, "Two joined small models, 72K parameters"), (733_734, "Bigger model, 734K parameters"))
-    for (error, named), (params, title) in zip(axes.T, models):
-        for ax, metric, scale in ((error, "median_px", 1), (named, "accuracy", 100)):
-            for which, label, color in (("trained_on", "Images it trained on", COLORS[0]),
-                                        ("new", "New images", COLORS[1])):
-                points = []
-                for x, n in enumerate(set_sizes):
-                    of_size = [r for r in runs if r["params"] == params and r["config"]["train_set_size"] == n]
-                    if n == 0 and which == "trained_on":
-                        continue  # it never sees an image twice
-                    points.append((x, [scale * r["memorization"][which][metric] for r in of_size]))
-                points = [(x, vs) for x, vs in points if vs]
-                ax.plot([x for x, _ in points], [mean(vs) for _, vs in points], color=color, lw=2, label=label)
-                for x, vs in points:
-                    ax.plot([x] * len(vs), vs, "o", ms=8, color=color, mec="white", mew=1.5)
-            plain_axes(ax)
-        error.set_title(title, loc="left", color=INK, fontsize=11)
-        named.set_xticks(range(len(set_sizes)), [f"{n:,}" if n else "Unlimited" for n in set_sizes])
-        named.set_xlabel("Different training images", color=MUTED)
-    error, named = axes[:, 0]
-    error.set_yscale("log")
-    error.set_yticks([0.2, 0.5, 1, 2, 5, 10, 20, 50], ["0.2", "0.5", "1", "2", "5", "10", "20", "50"])
-    error.minorticks_off()
-    error.set_ylabel("Median error (px, log scale)", color=MUTED)
-    named.set_ylabel("Named correctly", color=MUTED)
-    named.yaxis.set_major_formatter(lambda v, _: f"{v:g}%")
-    axes[0, 1].legend(frameon=False, labelcolor=INK, fontsize=10, loc="upper right")
+    runs = [r for r in load("09_fixed_vs_unlimited.json") if r["params"] == 72_342]
+    fig, (where, what) = plt.subplots(1, 2, figsize=(11, 4.4), gridspec_kw={"wspace": 0.2})
+    for ax, metric, scale in ((where, "median_px", 1), (what, "accuracy", 100)):
+        for which, label, color in (("trained_on", "Images it trained on", COLORS[0]),
+                                    ("new", "New images", COLORS[1])):
+            points = [[scale * r["memorization"][which][metric] for r in runs if r["config"]["train_set_size"] == n]
+                      for n in SET_NAMES if n or which == "new"]  # unlimited: it never sees an image twice
+            ax.plot(range(len(points)), [mean(vs) for vs in points], color=color, lw=2, label=label)
+            for x, vs in enumerate(points):
+                ax.plot([x] * len(vs), vs, "o", ms=8, color=color, mec="white", mew=1.5)
+        ax.set_xticks(range(len(SET_NAMES)), SET_NAMES.values())
+        ax.set_xlabel("Different training images", color=MUTED)
+        plain_axes(ax)
+    where.set_yscale("symlog", linthresh=0.2, linscale=0.5)
+    where.set_ylim(-0.02, 40)
+    where.set_yticks([0, 0.2, 0.5, 1, 2, 5, 10, 20], ["0", "0.2", "0.5", "1", "2", "5", "10", "20"])
+    where.minorticks_off()
+    where.set_title("Where: median center error (px, log scale above 0.2)", loc="left", color=INK, fontsize=11)
+    where.legend(frameon=False, labelcolor=INK, fontsize=10, loc="upper right")
+    what.set_ylim(0, 104)
+    what.set_yticks(range(0, 101, 25), [f"{v}%" for v in range(0, 101, 25)])
+    what.axhline(100 / 3, color=MUTED, lw=1.5, ls=(0, (6, 4)), zorder=1)
+    what.annotate("guessing: 33%", (5, 100 / 3), xytext=(12, -14), textcoords="offset points", ha="right",
+                  color=MUTED, fontsize=9)
+    what.set_title("What: named correctly", loc="left", color=INK, fontsize=11)
+    fig.suptitle("With few images the model memorizes. Finding new shapes takes fewer images than naming them",
+                 x=0.125, y=1.0, ha="left", color=INK, fontsize=12)
     fig.savefig(out / "09_fixed_vs_unlimited.png", dpi=130, facecolor="white", bbox_inches="tight")
     plt.close(fig)
 
 
-FIGURES = (coordinates_vs_heatmap, depth, where_before_what, steady_vs_shrinking, joined_vs_single, branch_roles)
+def learning_then_memorizing(out: Path) -> None:
+    runs = load("09_learning_curves.json")
+    fig, ax = plt.subplots(figsize=(8.6, 4.4))
+    for n, color in zip((1_000, 3_000, 10_000, 0), RAMP):
+        for i, run in enumerate([r for r in runs if r["train_set_size"] == n]):
+            ax.plot(run["epoch"], run["single/median_center_px"], color=color, lw=2, alpha=0.8,
+                    label=f"{SET_NAMES[n]} images" if i == 0 else None)
+    ax.set_yscale("log")
+    ax.set_ylim(0.3, 30)
+    ax.set_yticks([0.5, 1, 2, 5, 10, 20], ["0.5", "1", "2", "5", "10", "20"])
+    ax.minorticks_off()
+    ax.set_ylabel("Median error on new images (px, log scale)", color=MUTED)
+    ax.set_xlabel("Epochs (1,000 images shown in each)", color=MUTED)
+    ax.legend(frameon=False, labelcolor=INK, fontsize=10, loc="center left", bbox_to_anchor=(1.0, 0.5))
+    plain_axes(ax)
+    ax.set_title("With 1,000 images, new shapes get harder to find after the first 20 epochs",
+                 loc="left", color=INK, fontsize=12, pad=12)
+    fig.savefig(out / "09_learning_then_memorizing.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+FIGURES = (coordinates_vs_heatmap, depth, where_before_what, steady_vs_shrinking, joined_vs_single, branch_roles,
+           fixed_vs_unlimited, learning_then_memorizing)
 
 
 def main() -> None:

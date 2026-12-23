@@ -23,7 +23,7 @@ The numbers behind each graph are in [`data/`](data/).
 | | **Put it in context** | |
 | 8 | How do established models do: MobileNet, EfficientNet, RF-DETR, YOLO, Faster R-CNN? | Running |
 | | **What to train on** | |
-| 9 | Does unlimited training data beat a fixed training set, and by how much? | Running |
+| 9 | [Does unlimited training data beat a fixed training set?](09_fixed_vs_unlimited_data.md) | Done |
 | 10 | Can a model learn to handle colors, outlines and backgrounds it never saw? | Running |
 | | **Learn from the big models** | |
 | 11 | What sets the well-known architectures apart, and can we measure it? | Planned |

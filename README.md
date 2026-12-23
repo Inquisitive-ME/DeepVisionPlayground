@@ -41,10 +41,17 @@ Together they match a single network 2.5 times their size.
 **Good training was worth more than a bigger model.** A 46,350-parameter network trained well
 solves the task in three runs out of three. One four times that size, trained the simple way, never did.
 
+**A model can score perfectly and have learned almost nothing.** Trained on the same 1,000 images over
+and over, a 72,342-parameter network recalled nearly every one of them exactly, and could only guess
+the names of new shapes. It took about 3,000 different images to learn *where* a shape is and
+10,000 to learn *what* it is. From 100,000 on, a fixed set was as good as an endless supply.
+
+![On images it trained on the model is perfect. On new ones it is lost until it has trained on about 10,000 different images](docs/reports/images/09_fixed_vs_unlimited.png)
+
 Every number is an average or a count over at least three training runs, scored on images no model
 has seen. The full write-ups, one question each, are in the [reports](docs/reports/README.md). More are
-in progress, on naming, several shapes, model size, fixed against unlimited training data,
-and how established models compare.
+in progress, on naming, several shapes, model size, what the training images look
+like, and how established models compare.
 
 ## Run it
 

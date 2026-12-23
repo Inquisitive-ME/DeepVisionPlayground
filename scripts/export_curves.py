@@ -25,6 +25,7 @@ def curves(run_dir: Path, metrics: tuple[str, ...], every: int) -> dict[str, Any
     config = json.loads((run_dir / "config.json").read_text())
     return {
         "run": run_dir.name, "seed": config["seed"],
+        "lr_decay": config.get("lr_decay", "none"), "train_set_size": config.get("train_set_size", 0),
         "epoch": list(range(every, epochs + 1, every)),
         **{m: [round(mean(v[e - every:e]), 4) for e in range(every, epochs + 1, every)] for m, v in values.items()},
     }
