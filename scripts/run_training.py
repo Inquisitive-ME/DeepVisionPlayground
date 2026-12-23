@@ -41,6 +41,7 @@ from models.seg_net import ShapeSegNet
 from models.shape_classifier import ShapeClassifier
 from models.simple_center_net import SimpleCenterNet
 from models.types import ModelType
+from utils.coord_loss import COORD_LOSSES, check_coord_loss, coord_loss
 from utils.heatmap_loss import HeatmapLoss, MultiHeatmapLoss
 from utils.losses import CenterPredictionLoss
 from utils.metrics import (
@@ -93,6 +94,7 @@ class RunConfig:
     head_norm: bool = False
     coord_head: str = "dense"
     coord_loss: str = "mse"
+    start_from: str = ""  # a trained run to continue from, with fresh optimizer and settings
     # Combine small models into one: sizes as "WIDTHxDEPTH", or trained runs to start
     # from (their sizes are then filled in here), optionally kept frozen.
     branches: tuple[str, ...] = ()
@@ -220,18 +222,23 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
-        "--coord-head", choices=("dense", "average"), default="dense",
+        "--coord-head", choices=("dense", "average", "average_attention"), default="dense",
         help=(
-            "Task single: 'dense' mixes the whole last grid into x and y with dense layers; "
-            "'average' takes the average position of its cells, weighted by a learned score."
+            "Tasks single and multi: 'dense' mixes the whole last grid into x and y with dense layers; "
+            "'average' takes the average position of its cells, weighted by a learned score (per "
+            "output, for multi); 'average_attention' (multi) lets the cells look at each other first."
         ),
     )
     p.add_argument(
-        "--coord-loss", choices=("mse", "l1"), default="mse",
+        "--coord-loss", default="mse",
         help=(
-            "Task single: squared error (nearly zero once the answer is a few px off), or plain "
-            "error in units of 4 px, as in the heatmap model's fine-tuning."
+            "Tasks single and multi: the error function for coordinates, or several joined with +, e.g. "
+            f"'l1' or 'mse_cells+l1'. One of mse, {', '.join(COORD_LOSSES)}; see utils/coord_loss.py."
         ),
+    )
+    p.add_argument(
+        "--start-from", default="", metavar="RUN",
+        help="Start from the weights of a trained run of the same model instead of random ones.",
     )
     p.add_argument(
         "--head-norm", action="store_true",
@@ -355,6 +362,7 @@ def parse_args() -> RunConfig:
         head_norm=args.head_norm,
         coord_head=args.coord_head,
         coord_loss=args.coord_loss,
+        start_from=args.start_from,
         depth=args.depth,
         branches=tuple(b for b in args.branches.split(",") if b),
         branch_runs=tuple(r for r in args.branch_runs.split(",") if r),
@@ -420,8 +428,11 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
     look like an architecture comparison while training the same network."""
     if cfg.head_norm and cfg.task != "single":
         raise ValueError(f"head_norm only applies to task 'single', not {cfg.task!r}")
-    if (cfg.coord_head, cfg.coord_loss) != ("dense", "mse") and cfg.task != "single":
-        raise ValueError(f"coord_head and coord_loss only apply to task 'single', not {cfg.task!r}")
+    if (cfg.coord_head, cfg.coord_loss) != ("dense", "mse") and cfg.task not in ("single", "multi"):
+        raise ValueError(f"coord_head and coord_loss only apply to tasks 'single' and 'multi', not {cfg.task!r}")
+    if cfg.coord_head == "average_attention" and cfg.task != "multi":
+        raise ValueError("coord_head 'average_attention' is for task 'multi'")
+    check_coord_loss(cfg.coord_loss)
     if cfg.head_norm and cfg.coord_head != "dense":
         raise ValueError("head_norm normalizes the dense layer, which coord_head 'average' does not have")
     if cfg.split_jobs and (cfg.task != "heatmap" or len(cfg.branches) != 2):
@@ -914,7 +925,10 @@ def main() -> None:
             encoder_type=encoder_type,
             max_objects=cfg.max_objects,
             hidden_dims=list(cfg.hidden_dims) if cfg.hidden_dims else None,
+            coord_head=cfg.coord_head,
         )
+    if cfg.start_from:
+        model.load_state_dict(torch.load(Path(cfg.start_from) / "model.pth", map_location="cpu"))
     for i, run in enumerate(cfg.branch_runs):
         assert isinstance(model.encoder, Branches)
         state = torch.load(Path(run) / "model.pth", map_location="cpu")
@@ -929,6 +943,8 @@ def main() -> None:
         lambda_class=cfg.lambda_class,
         lambda_conf=cfg.lambda_conf,
         class_match_weight=cfg.class_match_weight,
+        coord_error="" if cfg.coord_loss == "mse" else cfg.coord_loss,  # "mse", the default: as it always was
+        image_size=img_size,
     )
     heatmap_loss_fn = HeatmapLoss(lambda_class=cfg.lambda_class)
     multi_heatmap_loss_fn = MultiHeatmapLoss(lambda_class=cfg.lambda_class)
@@ -974,10 +990,7 @@ def main() -> None:
                     out = model(images)
                     mse_term = mse(out[:, :2], centers)
                     ce_term = F.cross_entropy(out[:, 2:], classes)
-                    coord_term = mse_term
-                    if cfg.coord_loss == "l1":
-                        coord_term = F.l1_loss(out[:, :2], centers) * img_size[0] / 4
-                    loss = coord_term + ce_term
+                    loss = coord_loss(cfg.coord_loss, out[:, :2], centers, img_size) + cfg.lambda_class * ce_term
                     sums["mse_centers"] += float(mse_term.detach()) * images.size(0)
                     sums["ce_class"] += float(ce_term.detach()) * images.size(0)
                 elif cfg.task == "heatmap":

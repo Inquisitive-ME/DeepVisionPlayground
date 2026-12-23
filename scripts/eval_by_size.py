@@ -3,7 +3,7 @@
 Every run is measured on the same generated test images. The default set is for exploring:
 looking at it while choosing what to try next slowly turns it into tuning data. For the
 numbers in a report, pass a ``--test-seed`` that has not been used before.
-Works for ``single`` and ``heatmap`` runs.
+Works for ``single`` and ``heatmap`` runs, and for ``multi`` by its most confident output.
 
     python -m scripts.eval_by_size runs/heatmap_* --out docs/reports/data/my_study.json
 
@@ -15,12 +15,15 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import torch
 
 from data.dataset_config import DatasetConfig, build_gpu_loader
 from scripts.eval_sweep import _load_run
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 SIZES = ((20, 40), (40, 64), (64, 96), (96, 128))
 TEST_SEED = 99
@@ -31,6 +34,9 @@ def predict(model: Any, task: str, images: torch.Tensor) -> tuple[torch.Tensor, 
     out = model(images)
     if task == "heatmap":
         return model.decode(out)
+    if task == "multi":  # its most confident output
+        best = model.decode(out, max_objects=1)
+        return best.centers_px[:, 0], best.class_ids[:, 0]
     w, h = images.shape[-1], images.shape[-2]
     return out[:, :2] * torch.tensor([w, h], device=images.device), out[:, 2:].argmax(dim=1)
 
@@ -68,14 +74,15 @@ def score_memorization(
 
 def score_run(
     run_dir: Path, num_images: int, test_seed: int = TEST_SEED, memorization: bool = False,
+    test_images: dict[str, Any] | None = None, sizes: Sequence[tuple[int, int]] = SIZES,
 ) -> dict[str, Any]:
     model, cfg, defaults, device = _load_run(run_dir)
-    if cfg["task"] not in ("single", "heatmap"):
+    if cfg["task"] not in ("single", "heatmap", "multi"):
         raise SystemExit(f"{run_dir}: only single-shape tasks are supported, got {cfg['task']!r}")
     by_size: dict[str, dict[str, float]] = {}
-    for lo, hi in SIZES:
+    for lo, hi in sizes:
         loader = build_gpu_loader(
-            DatasetConfig.default_for_task(cfg["task"]).merged({"shape_size_range": (lo, hi)}),
+            DatasetConfig.default_for_task("single").merged({"shape_size_range": (lo, hi), **(test_images or {})}),
             batch_size=100, num_images=num_images, image_size=defaults.image_size,
             seed=test_seed, device=device, reseed_each_epoch=True,
         )
@@ -88,6 +95,8 @@ def score_run(
         "test_seed": test_seed, "run": run_dir.name, "config": {k: cfg[k] for k in keys if k in cfg},
         "params": sum(p.numel() for p in model.parameters()), "by_size": by_size,
     }
+    if test_images:
+        out["test_images"] = test_images
     if memorization:
         out["memorization"] = score_memorization(model, cfg, defaults.image_size, num_images, test_seed, device)
     return out
@@ -100,8 +109,13 @@ def main() -> None:
     p.add_argument("--num-images", type=int, default=2000, help="Test images per size group")
     p.add_argument("--test-seed", type=int, default=TEST_SEED, help="Which test images to generate")
     p.add_argument("--memorization", action="store_true", help="Also score each run on its own training images")
+    p.add_argument("--test-images", type=json.loads, default={}, metavar="JSON",
+                   help="Generator settings of the test images, e.g. '{\"center_x_range\": [0.65, 1]}'")
+    p.add_argument("--sizes", default=",".join(f"{lo}-{hi}" for lo, hi in SIZES), help="Size groups in px")
     args = p.parse_args()
-    results = [score_run(d, args.num_images, args.test_seed, args.memorization) for d in args.run_dirs]
+    sizes = [(int(lo), int(hi)) for lo, hi in (group.split("-") for group in args.sizes.split(","))]
+    results = [score_run(d, args.num_images, args.test_seed, args.memorization, args.test_images, sizes)
+               for d in args.run_dirs]
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(results, indent=1) + "\n")
     for r in results:

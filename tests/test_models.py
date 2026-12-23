@@ -6,7 +6,7 @@ import torch
 import torch.nn as nn
 
 from models.encoders import EncodeType, encoder
-from models.multiple_center_predictor import CenterPredictor
+from models.multiple_center_predictor import AveragePositions, CenterPredictor
 from models.simple_center_net import AveragePosition, SimpleCenterNet
 from models.types import ModelType
 
@@ -193,3 +193,44 @@ def test_average_position_points_at_the_cell_that_scores_highest():
     assert torch.allclose(out[0, :2], torch.tensor([3.5 / 4, 1.5 / 4]))
     assert torch.allclose(out[1, :2], torch.tensor([1.5 / 4, 2.5 / 4]))
     assert out[0, 2:].argmax() == 1
+
+
+def test_each_output_averages_the_cells_its_own_filter_likes():
+    head = AveragePositions(channels=2, outputs=2, answers=4, look_around=False)
+    with torch.no_grad():
+        head.score.weight.copy_(50 * torch.eye(2))  # output 0 likes channel 0, output 1 channel 1
+        head.score.bias.zero_()
+    features = torch.zeros(1, 2, 16, 16)
+    features[0, 0, 2, 5] = 1  # row 2, column 5
+    features[0, 1, 10, 3] = features[0, 1, 10, 5] = 1
+    out = head(features.flatten(1))
+    assert out.shape == (1, 2, 6)
+    assert torch.allclose(out[0, 0, :2], torch.tensor([5.5, 2.5]) / 16)
+    assert torch.allclose(out[0, 1, :2], torch.tensor([4.5, 10.5]) / 16)
+
+
+def test_only_cells_that_look_around_can_tell_two_equal_shapes_apart():
+    torch.manual_seed(0)
+    features = torch.zeros(1, 8, 16, 16)
+    features[0, :, 2, 2] = features[0, :, 12, 12] = 1
+    alone = AveragePositions(8, outputs=1, answers=4, look_around=False)
+    cells = features.flatten(2).transpose(1, 2)
+    scores = alone.score(cells)[0, :, 0].view(16, 16)
+    assert scores[2, 2] == scores[12, 12]
+    around = AveragePositions(8, outputs=1, answers=4, look_around=True)
+    around(features.flatten(1)).sum().backward()
+    assert around.place_code.grad is not None and around.place_code.grad.abs().sum() > 0
+
+
+@pytest.mark.parametrize("coord_head", ["average", "average_attention"])
+def test_several_average_outputs_are_decoded_most_confident_first(coord_head):
+    model = CenterPredictor(3, ModelType.center_localization_and_class_id, EncodeType.simple_gn, max_objects=4,
+                            coord_head=coord_head)
+    pred = model(torch.randn(2, 3, 128, 128))
+    assert pred.shape == (2, 4, 6)
+    out = model.decode(pred, max_objects=3)
+    assert out.centers_px.shape == (2, 3, 2)
+    assert (out.scores.diff(dim=1) <= 0).all()
+    best = pred[0, pred[0, :, 2].argmax()]
+    assert torch.allclose(out.centers_px[0, 0], best[:2] * 128)
+    assert out.class_ids[0, 0] == best[3:].argmax()

@@ -4,6 +4,7 @@ import torch.nn.functional as F
 from scipy.optimize import linear_sum_assignment
 
 from models.types import ModelType
+from utils.coord_loss import coord_loss
 
 
 class CenterPredictionLoss(nn.Module):
@@ -12,8 +13,14 @@ class CenterPredictionLoss(nn.Module):
                  lambda_conf: float = 1.0,
                  lambda_class: float = 1.0,
                  class_match_weight: float = 0.1,
+                 coord_error: str = "",
+                 image_size: tuple[int, int] = (256, 256),
                  ):
+        """``coord_error`` is an error function from ``utils.coord_loss``. Without it, positions
+        are scored by Smooth-L1 on the 0-1 scale, which counts for very little next to the rest."""
         super().__init__()
+        self.coord_error = coord_error
+        self.image_size = image_size
         self.lambda_conf = lambda_conf
         self.lambda_class = lambda_class
         # Weight of the class term INSIDE the Hungarian matching cost — kept
@@ -87,8 +94,9 @@ class CenterPredictionLoss(nn.Module):
             # toward "predict the dataset mean" as aggressively. The
             # behavior on tight matches (within the L1/L2 transition) is
             # the same as MSE.
-            total_coord_loss = total_coord_loss + F.smooth_l1_loss(
-                matched_pred, matched_target,
+            total_coord_loss = total_coord_loss + (
+                coord_loss(self.coord_error, matched_pred, matched_target, self.image_size) if self.coord_error
+                else F.smooth_l1_loss(matched_pred, matched_target)
             )
 
             if with_class and pred_classes is not None and target_classes_torch is not None:

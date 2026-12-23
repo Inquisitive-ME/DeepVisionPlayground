@@ -79,6 +79,42 @@
  },
  {
   "run": "decay_joint_e1500_s1",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.9985
+   },
+   "40-64": {
+    "named_from_this_branch": 1.0
+   },
+   "64-96": {
+    "named_from_this_branch": 1.0
+   },
+   "96-128": {
+    "named_from_this_branch": 1.0
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e1500_s1",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.3345
+   },
+   "40-64": {
+    "named_from_this_branch": 0.3205
+   },
+   "64-96": {
+    "named_from_this_branch": 0.361
+   },
+   "96-128": {
+    "named_from_this_branch": 0.3525
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e1500_s1",
   "condition": "another_shape_for_8x4",
   "by_size": {
    "20-40": {
@@ -204,6 +240,42 @@
     "median_px": 63.081,
     "accuracy": 0.3385,
     "accuracy_at_true_center": 0.6665
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e1500_s2",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.999
+   },
+   "40-64": {
+    "named_from_this_branch": 1.0
+   },
+   "64-96": {
+    "named_from_this_branch": 1.0
+   },
+   "96-128": {
+    "named_from_this_branch": 0.999
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e1500_s2",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.3475
+   },
+   "40-64": {
+    "named_from_this_branch": 0.3545
+   },
+   "64-96": {
+    "named_from_this_branch": 0.3605
+   },
+   "96-128": {
+    "named_from_this_branch": 0.4145
    }
   }
  },
@@ -339,6 +411,42 @@
  },
  {
   "run": "decay_joint_e1500_s3",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.993
+   },
+   "40-64": {
+    "named_from_this_branch": 0.995
+   },
+   "64-96": {
+    "named_from_this_branch": 1.0
+   },
+   "96-128": {
+    "named_from_this_branch": 0.996
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e1500_s3",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.351
+   },
+   "40-64": {
+    "named_from_this_branch": 0.3265
+   },
+   "64-96": {
+    "named_from_this_branch": 0.345
+   },
+   "96-128": {
+    "named_from_this_branch": 0.331
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e1500_s3",
   "condition": "another_shape_for_8x4",
   "by_size": {
    "20-40": {
@@ -456,14 +564,50 @@
     "accuracy_at_true_center": 0.9925
    },
    "64-96": {
-    "median_px": 8.325,
+    "median_px": 8.312,
     "accuracy": 0.997,
     "accuracy_at_true_center": 0.9955
    },
    "96-128": {
-    "median_px": 13.258,
+    "median_px": 13.298,
     "accuracy": 0.994,
     "accuracy_at_true_center": 0.9985
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e500_s1",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.9795
+   },
+   "40-64": {
+    "named_from_this_branch": 1.0
+   },
+   "64-96": {
+    "named_from_this_branch": 1.0
+   },
+   "96-128": {
+    "named_from_this_branch": 0.9965
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e500_s1",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.3455
+   },
+   "40-64": {
+    "named_from_this_branch": 0.3435
+   },
+   "64-96": {
+    "named_from_this_branch": 0.3355
+   },
+   "96-128": {
+    "named_from_this_branch": 0.438
    }
   }
  },
@@ -599,6 +743,42 @@
  },
  {
   "run": "decay_joint_e500_s2",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.993
+   },
+   "40-64": {
+    "named_from_this_branch": 1.0
+   },
+   "64-96": {
+    "named_from_this_branch": 1.0
+   },
+   "96-128": {
+    "named_from_this_branch": 0.9965
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e500_s2",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.3505
+   },
+   "40-64": {
+    "named_from_this_branch": 0.3255
+   },
+   "64-96": {
+    "named_from_this_branch": 0.321
+   },
+   "96-128": {
+    "named_from_this_branch": 0.3735
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e500_s2",
   "condition": "another_shape_for_8x4",
   "by_size": {
    "20-40": {
@@ -729,6 +909,42 @@
  },
  {
   "run": "decay_joint_e500_s3",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.9885
+   },
+   "40-64": {
+    "named_from_this_branch": 0.9985
+   },
+   "64-96": {
+    "named_from_this_branch": 0.9995
+   },
+   "96-128": {
+    "named_from_this_branch": 0.996
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e500_s3",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.3435
+   },
+   "40-64": {
+    "named_from_this_branch": 0.346
+   },
+   "64-96": {
+    "named_from_this_branch": 0.387
+   },
+   "96-128": {
+    "named_from_this_branch": 0.3865
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e500_s3",
   "condition": "another_shape_for_8x4",
   "by_size": {
    "20-40": {
@@ -851,9 +1067,45 @@
     "accuracy_at_true_center": 1.0
    },
    "96-128": {
-    "median_px": 34.729,
+    "median_px": 34.707,
     "accuracy": 0.923,
     "accuracy_at_true_center": 1.0
+   }
+  }
+ },
+ {
+  "run": "joint_8x4_8x6_long_seed1",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 1.0
+   },
+   "40-64": {
+    "named_from_this_branch": 1.0
+   },
+   "64-96": {
+    "named_from_this_branch": 1.0
+   },
+   "96-128": {
+    "named_from_this_branch": 1.0
+   }
+  }
+ },
+ {
+  "run": "joint_8x4_8x6_long_seed1",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.341
+   },
+   "40-64": {
+    "named_from_this_branch": 0.3375
+   },
+   "64-96": {
+    "named_from_this_branch": 0.3645
+   },
+   "96-128": {
+    "named_from_this_branch": 0.3765
    }
   }
  },
@@ -989,6 +1241,42 @@
  },
  {
   "run": "joint_8x4_8x6_long_seed2",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.9205
+   },
+   "40-64": {
+    "named_from_this_branch": 0.9765
+   },
+   "64-96": {
+    "named_from_this_branch": 0.997
+   },
+   "96-128": {
+    "named_from_this_branch": 0.9865
+   }
+  }
+ },
+ {
+  "run": "joint_8x4_8x6_long_seed2",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.343
+   },
+   "40-64": {
+    "named_from_this_branch": 0.348
+   },
+   "64-96": {
+    "named_from_this_branch": 0.334
+   },
+   "96-128": {
+    "named_from_this_branch": 0.3535
+   }
+  }
+ },
+ {
+  "run": "joint_8x4_8x6_long_seed2",
   "condition": "another_shape_for_8x4",
   "by_size": {
    "20-40": {
@@ -1114,6 +1402,42 @@
     "median_px": 60.873,
     "accuracy": 0.3705,
     "accuracy_at_true_center": 0.6745
+   }
+  }
+ },
+ {
+  "run": "joint_8x4_8x6_long_seed3",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.99
+   },
+   "40-64": {
+    "named_from_this_branch": 1.0
+   },
+   "64-96": {
+    "named_from_this_branch": 1.0
+   },
+   "96-128": {
+    "named_from_this_branch": 0.996
+   }
+  }
+ },
+ {
+  "run": "joint_8x4_8x6_long_seed3",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.3445
+   },
+   "40-64": {
+    "named_from_this_branch": 0.328
+   },
+   "64-96": {
+    "named_from_this_branch": 0.347
+   },
+   "96-128": {
+    "named_from_this_branch": 0.379
    }
   }
  },
@@ -1249,6 +1573,42 @@
  },
  {
   "run": "tuned_specialists_seed1",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.8035
+   },
+   "40-64": {
+    "named_from_this_branch": 0.8475
+   },
+   "64-96": {
+    "named_from_this_branch": 0.9155
+   },
+   "96-128": {
+    "named_from_this_branch": 0.719
+   }
+  }
+ },
+ {
+  "run": "tuned_specialists_seed1",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.68
+   },
+   "40-64": {
+    "named_from_this_branch": 0.892
+   },
+   "64-96": {
+    "named_from_this_branch": 0.973
+   },
+   "96-128": {
+    "named_from_this_branch": 0.9655
+   }
+  }
+ },
+ {
+  "run": "tuned_specialists_seed1",
   "condition": "another_shape_for_8x4",
   "by_size": {
    "20-40": {
@@ -1366,14 +1726,50 @@
     "accuracy_at_true_center": 0.7
    },
    "64-96": {
-    "median_px": 26.75,
+    "median_px": 27.711,
     "accuracy": 0.5265,
     "accuracy_at_true_center": 0.6485
    },
    "96-128": {
-    "median_px": 66.413,
+    "median_px": 66.409,
     "accuracy": 0.3705,
     "accuracy_at_true_center": 0.5285
+   }
+  }
+ },
+ {
+  "run": "tuned_specialists_seed2",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.976
+   },
+   "40-64": {
+    "named_from_this_branch": 0.9675
+   },
+   "64-96": {
+    "named_from_this_branch": 0.8825
+   },
+   "96-128": {
+    "named_from_this_branch": 0.6075
+   }
+  }
+ },
+ {
+  "run": "tuned_specialists_seed2",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.551
+   },
+   "40-64": {
+    "named_from_this_branch": 0.873
+   },
+   "64-96": {
+    "named_from_this_branch": 0.964
+   },
+   "96-128": {
+    "named_from_this_branch": 0.818
    }
   }
  },
@@ -1509,6 +1905,42 @@
  },
  {
   "run": "tuned_specialists_seed3",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.748
+   },
+   "40-64": {
+    "named_from_this_branch": 0.756
+   },
+   "64-96": {
+    "named_from_this_branch": 0.65
+   },
+   "96-128": {
+    "named_from_this_branch": 0.3905
+   }
+  }
+ },
+ {
+  "run": "tuned_specialists_seed3",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.899
+   },
+   "40-64": {
+    "named_from_this_branch": 0.999
+   },
+   "64-96": {
+    "named_from_this_branch": 0.9995
+   },
+   "96-128": {
+    "named_from_this_branch": 0.994
+   }
+  }
+ },
+ {
+  "run": "tuned_specialists_seed3",
   "condition": "another_shape_for_8x4",
   "by_size": {
    "20-40": {
@@ -1639,6 +2071,42 @@
  },
  {
   "run": "tuned_generalists_seed1",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.795
+   },
+   "40-64": {
+    "named_from_this_branch": 0.8635
+   },
+   "64-96": {
+    "named_from_this_branch": 0.941
+   },
+   "96-128": {
+    "named_from_this_branch": 0.9285
+   }
+  }
+ },
+ {
+  "run": "tuned_generalists_seed1",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.975
+   },
+   "40-64": {
+    "named_from_this_branch": 1.0
+   },
+   "64-96": {
+    "named_from_this_branch": 1.0
+   },
+   "96-128": {
+    "named_from_this_branch": 1.0
+   }
+  }
+ },
+ {
+  "run": "tuned_generalists_seed1",
   "condition": "another_shape_for_8x4",
   "by_size": {
    "20-40": {
@@ -1756,14 +2224,50 @@
     "accuracy_at_true_center": 0.6705
    },
    "64-96": {
-    "median_px": 14.419,
+    "median_px": 14.406,
     "accuracy": 0.554,
     "accuracy_at_true_center": 0.6475
    },
    "96-128": {
-    "median_px": 23.725,
+    "median_px": 23.745,
     "accuracy": 0.6065,
     "accuracy_at_true_center": 0.665
+   }
+  }
+ },
+ {
+  "run": "tuned_generalists_seed2",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.882
+   },
+   "40-64": {
+    "named_from_this_branch": 0.96
+   },
+   "64-96": {
+    "named_from_this_branch": 0.985
+   },
+   "96-128": {
+    "named_from_this_branch": 0.914
+   }
+  }
+ },
+ {
+  "run": "tuned_generalists_seed2",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.88
+   },
+   "40-64": {
+    "named_from_this_branch": 0.8805
+   },
+   "64-96": {
+    "named_from_this_branch": 0.887
+   },
+   "96-128": {
+    "named_from_this_branch": 0.8755
    }
   }
  },
@@ -1899,6 +2403,42 @@
  },
  {
   "run": "tuned_generalists_seed3",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.557
+   },
+   "40-64": {
+    "named_from_this_branch": 0.495
+   },
+   "64-96": {
+    "named_from_this_branch": 0.625
+   },
+   "96-128": {
+    "named_from_this_branch": 0.468
+   }
+  }
+ },
+ {
+  "run": "tuned_generalists_seed3",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.9865
+   },
+   "40-64": {
+    "named_from_this_branch": 0.999
+   },
+   "64-96": {
+    "named_from_this_branch": 0.9995
+   },
+   "96-128": {
+    "named_from_this_branch": 0.9995
+   }
+  }
+ },
+ {
+  "run": "tuned_generalists_seed3",
   "condition": "another_shape_for_8x4",
   "by_size": {
    "20-40": {
@@ -2021,9 +2561,45 @@
     "accuracy_at_true_center": 0.9875
    },
    "96-128": {
-    "median_px": 15.031,
+    "median_px": 15.102,
     "accuracy": 0.4845,
     "accuracy_at_true_center": 0.904
+   }
+  }
+ },
+ {
+  "run": "frozen_generalists_seed1",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.975
+   },
+   "40-64": {
+    "named_from_this_branch": 0.9995
+   },
+   "64-96": {
+    "named_from_this_branch": 1.0
+   },
+   "96-128": {
+    "named_from_this_branch": 0.9995
+   }
+  }
+ },
+ {
+  "run": "frozen_generalists_seed1",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.9585
+   },
+   "40-64": {
+    "named_from_this_branch": 0.998
+   },
+   "64-96": {
+    "named_from_this_branch": 0.999
+   },
+   "96-128": {
+    "named_from_this_branch": 0.9975
    }
   }
  },
@@ -2151,9 +2727,45 @@
     "accuracy_at_true_center": 0.7995
    },
    "96-128": {
-    "median_px": 8.078,
+    "median_px": 8.165,
     "accuracy": 0.6685,
     "accuracy_at_true_center": 0.6455
+   }
+  }
+ },
+ {
+  "run": "frozen_generalists_seed2",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.983
+   },
+   "40-64": {
+    "named_from_this_branch": 0.998
+   },
+   "64-96": {
+    "named_from_this_branch": 0.998
+   },
+   "96-128": {
+    "named_from_this_branch": 0.995
+   }
+  }
+ },
+ {
+  "run": "frozen_generalists_seed2",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.974
+   },
+   "40-64": {
+    "named_from_this_branch": 0.998
+   },
+   "64-96": {
+    "named_from_this_branch": 1.0
+   },
+   "96-128": {
+    "named_from_this_branch": 1.0
    }
   }
  },
@@ -2281,9 +2893,45 @@
     "accuracy_at_true_center": 0.8115
    },
    "96-128": {
-    "median_px": 12.251,
+    "median_px": 12.297,
     "accuracy": 0.374,
     "accuracy_at_true_center": 0.673
+   }
+  }
+ },
+ {
+  "run": "frozen_generalists_seed3",
+  "condition": "names_in_8x4",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.9745
+   },
+   "40-64": {
+    "named_from_this_branch": 0.999
+   },
+   "64-96": {
+    "named_from_this_branch": 1.0
+   },
+   "96-128": {
+    "named_from_this_branch": 0.9985
+   }
+  }
+ },
+ {
+  "run": "frozen_generalists_seed3",
+  "condition": "names_in_8x6",
+  "by_size": {
+   "20-40": {
+    "named_from_this_branch": 0.9795
+   },
+   "40-64": {
+    "named_from_this_branch": 0.998
+   },
+   "64-96": {
+    "named_from_this_branch": 1.0
+   },
+   "96-128": {
+    "named_from_this_branch": 0.9995
    }
   }
  },

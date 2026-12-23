@@ -1,7 +1,7 @@
 import torch
 
 from models.center_heatmap_net import CenterHeatmapNet, HeatmapOutput
-from scripts.branch_roles import average_features, images_of, score, show_another_shape
+from scripts.branch_roles import average_features, images_of, name_reader, score, show_another_shape
 
 
 def _model():
@@ -94,3 +94,13 @@ def test_another_shape_for_one_branch_lands_in_the_same_place():
     assert names == {"median_px": 0.0, "named_as_this_branch_saw": 1.0, "named_as_the_others_saw": 0.0}
     place = show_another_shape(model, [(images, anns)], branch=0)
     assert place == {"median_px": 0.0, "named_as_this_branch_saw": 0.0, "named_as_the_others_saw": 1.0}
+
+
+def test_name_reader_finds_names_that_are_there_and_none_that_are_not():
+    torch.manual_seed(0)
+    shapes = torch.randint(0, 3, (600,))
+    told = torch.randn(600, 8)
+    told[:, 5] += 20 * shapes
+    untold = torch.randn(600, 8)
+    assert (name_reader(told[:300], shapes[:300])(told[300:]) == shapes[300:]).float().mean() > 0.99
+    assert (name_reader(untold[:300], shapes[:300])(untold[300:]) == shapes[300:]).float().mean() < 0.45

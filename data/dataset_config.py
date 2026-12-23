@@ -34,7 +34,7 @@ def _coerce(d: dict[str, Any]) -> dict[str, Any]:
     # A null/None value means "not provided" — keep the inherited/default value
     # rather than overriding the field with None.
     out = {k: v for k, v in d.items() if v is not None}
-    for k in ("num_shapes_range", "shape_size_range"):
+    for k in ("num_shapes_range", "shape_size_range", "center_x_range"):
         if k in out:
             out[k] = tuple(out[k])
     for k in ("shape_color_range", "background_color_range"):
@@ -80,7 +80,12 @@ class DatasetConfig:
     max_color_distance: float = 0.0  # max RGB distance, for low-contrast images (0 = no limit)
     shape_color_range: ColorRange = ANY_COLOR  # allowed (low, high) for each of R, G and B
     background_color_range: ColorRange = ANY_COLOR  # the same, for solid backgrounds
+    multicolor_chance: float = 0.0  # chance that a shape blends smoothly between four colors; GPU images only
     max_overlap: float = 0.6
+    # Where shapes are placed, from 0 (left) to 1 (right); GPU images only. Turning a
+    # triangle moves its center a little, so it can end up slightly outside.
+    center_x_range: tuple[float, float] = (0.0, 1.0)
+    largest: float = 0.5  # no shape is wider or taller than this share of the image; GPU images only
 
     @classmethod
     def default_for_task(
@@ -134,6 +139,8 @@ def build_cpu_dataset(
     ``reseed_each_epoch=False`` for a train set, so a seed doesn't freeze it."""
     from data.synthetic_shapes_dataset import ShapeDataset
 
+    if cfg.center_x_range != (0.0, 1.0) or cfg.largest != 0.5 or cfg.multicolor_chance:
+        raise ValueError("center_x_range, largest and multicolor_chance need gpu_data")
     return ShapeDataset(
         num_images=num_images,
         seed=seed,
@@ -195,6 +202,9 @@ def build_gpu_loader(
         shape_color_range=cfg.shape_color_range,
         background_color_range=cfg.background_color_range,
         max_color_distance=cfg.max_color_distance,
+        center_x_range=cfg.center_x_range,
+        largest=cfg.largest,
+        multicolor_chance=cfg.multicolor_chance,
         device=device,
         reseed_each_epoch=reseed_each_epoch,
         with_masks=with_masks,

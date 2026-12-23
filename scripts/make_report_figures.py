@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import yaml
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 
 from data.augment import augment
 from data.dataset_config import DatasetConfig, build_gpu_loader
@@ -143,6 +143,38 @@ def where_before_what(out: Path) -> None:
     plt.close(fig)
 
 
+def small_shapes_look_alike(out: Path) -> None:
+    runs = load("03_naming_errors.json")
+    fig, (pixels, ax) = plt.subplots(1, 2, figsize=(11.5, 4.2), gridspec_kw={"width_ratios": (1.25, 1), "wspace": 0.16})
+    canvas, places = np.zeros((72, 101)), ((2, 20), (30, 26), (65, 34))
+    for left, size in places:  # a square above a circle of the same size
+        y, x = np.mgrid[:size, :size] + 0.5 - size / 2
+        circle = x ** 2 + y ** 2 <= (size / 2) ** 2
+        canvas[35 - size:35, left:left + size] = np.where(circle, 1, 2)  # 2: the corners
+        canvas[37:37 + size, left:left + size] = circle
+        pixels.annotate(f"{size} px", (left + size / 2, 73), ha="center", va="top", color=INK, fontsize=10,
+                        annotation_clip=False)
+    pixels.imshow(canvas, cmap=ListedColormap(["white", "#b9b9b9", WRONG]), interpolation="nearest")
+    pixels.axis("off")
+    pixels.set_title("What tells a square from a circle: its corners", loc="left", color=INK, fontsize=11)
+    short = [r for r in runs if r["run"].startswith("decay_w16d6_e500")]
+    bins = list(short[0]["by_area"])
+    for name, color in zip(("rectangle", "circle", "triangle"), COLORS):
+        rows = [[r["by_area"][b][name] for r in short] for b in bins]
+        points = [(i, 100 * sum(w for w, _ in row) / sum(n for _, n in row))
+                  for i, row in enumerate(rows) if sum(n for _, n in row) >= 300]
+        ax.plot(*zip(*points), color=color, lw=2, marker="o", ms=8, mec="white", mew=1.5, label=name.capitalize() + "s")
+    ax.set_xticks(range(len(bins)), ["under\n500", "500-\n700", "700-\n900", "900-\n1,200", "1,200-\n1,600"])
+    ax.set_xlabel("Pixels the shape covers", color=MUTED)
+    ax.set_ylim(-0.5, 18)
+    ax.set_yticks(range(0, 16, 5), [f"{v}%" for v in range(0, 16, 5)])
+    ax.set_title("Shapes misnamed after 500 epochs", loc="left", color=INK, fontsize=11)
+    ax.legend(frameon=False, labelcolor=INK, fontsize=10, loc="upper right")
+    plain_axes(ax)
+    fig.savefig(out / "03_small_shapes_look_alike.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
 def steady_vs_shrinking(out: Path) -> None:
     runs = load("05_learning_curves.json")
     fig, axes = plt.subplots(2, 2, figsize=(10, 5.8), sharex=True, sharey="row",
@@ -217,22 +249,26 @@ def joined_vs_single(out: Path) -> None:
 
 def branch_roles(out: Path) -> None:
     runs = [r for r in load("07_branch_roles.json") if r["run"].startswith("decay_joint_e1500")]
-    groups = [(label, [r for r in runs if r["condition"] == condition]) for label, condition in
-              (("Both branches", "both"), ("Shallow branch silenced", "without_8x4"),
-               ("Deep branch silenced", "without_8x6"))]
+
+    def pick(condition: str) -> list[Run]:
+        return [r for r in runs if r["condition"] == condition]
+
     fig, (where, what) = plt.subplots(1, 2, figsize=(11, 4.4), gridspec_kw={"wspace": 0.22})
-    lines_by_size(where, groups, "median_px", name_ends=False)
+    shallow, deep, both = "Shallow branch alone", "Deep branch alone", "Both branches"
+    lines_by_size(where, [(both, pick("both")), (deep, pick("without_8x4")), (shallow, pick("without_8x6"))],
+                  "median_px", name_ends=False)
     where.set_yscale("log")
     where.set_yticks([0.2, 0.5, 1, 2, 5, 10, 20, 50], ["0.2", "0.5", "1", "2", "5", "10", "20", "50"])
     where.minorticks_off()
     where.set_title("Where: median center error (px, log scale)", loc="left", color=INK, fontsize=11)
-    lines_by_size(what, groups, "accuracy_at_true_center", name_ends=False)
+    lines_by_size(what, [(deep, pick("names_in_8x6")), (shallow, pick("names_in_8x4"))],
+                  "named_from_this_branch", COLORS[1:], name_ends=False)
     what.set_ylim(-0.04, 1.04)
     what.set_yticks([0, 0.25, 0.5, 0.75, 1], ["0%", "25%", "50%", "75%", "100%"])
     what.axhline(1 / 3, color=MUTED, lw=1.5, ls=(0, (6, 4)), zorder=1)
-    what.annotate("guessing: 33%", (3, 1 / 3), xytext=(14, -14), textcoords="offset points", ha="right",
+    what.annotate("guessing: 33%", (3, 1 / 3), xytext=(14, -16), textcoords="offset points", ha="right",
                   color=MUTED, fontsize=9)
-    what.set_title("What: named correctly at the true center", loc="left", color=INK, fontsize=11)
+    what.set_title("What: names that can be read from it", loc="left", color=INK, fontsize=11)
     fig.legend(*where.get_legend_handles_labels(), frameon=False, labelcolor=INK, fontsize=10,
                loc="upper center", bbox_to_anchor=(0.5, 0.0), ncols=3)
     fig.suptitle("The two branches split the work: the deep one finds the shape, the shallow one names it",
@@ -555,8 +591,8 @@ def augment_or_vary(out: Path) -> None:
     plt.close(fig)
 
 
-FIGURES = (coordinates_vs_heatmap, depth, where_before_what, steady_vs_shrinking, joined_vs_single, branch_roles,
-           fixed_vs_unlimited, learning_then_memorizing, stretching_a_small_set)
+FIGURES = (coordinates_vs_heatmap, depth, where_before_what, small_shapes_look_alike, steady_vs_shrinking,
+           joined_vs_single, branch_roles, fixed_vs_unlimited, learning_then_memorizing, stretching_a_small_set)
 
 
 def main() -> None:

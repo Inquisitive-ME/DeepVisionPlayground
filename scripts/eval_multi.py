@@ -121,8 +121,8 @@ def score_images(model: Any, loader: Any, max_objects: int) -> dict[str, Any]:
 
 def score_run(run_dir: Path, num_images: int, test_seed: int) -> dict[str, Any]:
     model, cfg, defaults, device = _load_run(run_dir)
-    if cfg["task"] != "multi_heatmap":
-        raise SystemExit(f"{run_dir}: expected a multi_heatmap run, got {cfg['task']!r}")
+    if cfg["task"] not in ("multi", "multi_heatmap"):
+        raise SystemExit(f"{run_dir}: expected a several-shape run, got {cfg['task']!r}")
     base = DatasetConfig.default_for_task("multi_heatmap")
     scores = {}
     for i, (name, changes) in enumerate(SETS.items()):
