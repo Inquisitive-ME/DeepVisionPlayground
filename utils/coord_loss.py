@@ -24,13 +24,14 @@ if TYPE_CHECKING:
 CELL_PX = 4.0
 CLOSE = 0.025  # in cells, 0.1 px: where sqrt and log stop getting steeper
 
-COORD_LOSSES: dict[str, Callable[[torch.Tensor], torch.Tensor]] = {  # of the miss (B, 2) in cells
-    "mse_cells": lambda miss: (miss ** 2).mean(),
-    "l1": lambda miss: miss.abs().mean(),
-    "distance": lambda miss: (miss.pow(2).sum(dim=1) + 1e-12).sqrt().mean(),
-    "huber": lambda miss: torch.nn.functional.smooth_l1_loss(miss, torch.zeros_like(miss)),
-    "sqrt": lambda miss: ((miss.abs() + CLOSE).sqrt() - CLOSE ** 0.5).mean(),
-    "log": lambda miss: torch.log1p(miss.abs() / CLOSE).mean(),
+COORD_LOSSES: dict[str, Callable[[torch.Tensor], torch.Tensor]] = {  # of misses (B, 2) in cells, one value each
+    "mse_cells": lambda miss: (miss ** 2).mean(dim=1),
+    "l1": lambda miss: miss.abs().mean(dim=1),
+    "distance": lambda miss: (miss.pow(2).sum(dim=1) + 1e-12).sqrt(),
+    "huber": lambda miss: torch.nn.functional.smooth_l1_loss(
+        miss, torch.zeros_like(miss), reduction="none").mean(dim=1),
+    "sqrt": lambda miss: ((miss.abs() + CLOSE).sqrt() - CLOSE ** 0.5).mean(dim=1),
+    "log": lambda miss: torch.log1p(miss.abs() / CLOSE).mean(dim=1),
 }
 
 
@@ -41,8 +42,15 @@ def check_coord_loss(name: str) -> None:
 
 
 def coord_loss(name: str, predicted: torch.Tensor, target: torch.Tensor, image_size: tuple[int, int]) -> torch.Tensor:
-    """``predicted`` and ``target`` are (x, y) from 0 to 1, shape (B, 2)."""
+    """The mean error. ``predicted`` and ``target`` are (x, y) from 0 to 1, shape (B, 2)."""
+    return coord_losses(name, predicted, target, image_size).mean()
+
+
+def coord_losses(
+    name: str, predicted: torch.Tensor, target: torch.Tensor, image_size: tuple[int, int],
+) -> torch.Tensor:
+    """The error of each answer, shape (B,)."""
     miss = predicted - target
     in_cells = miss * miss.new_tensor(image_size) / CELL_PX
-    return torch.stack([(miss ** 2).mean() if part == "mse" else COORD_LOSSES[part](in_cells)
-                        for part in name.split("+")]).sum()
+    return torch.stack([(miss ** 2).mean(dim=1) if part == "mse" else COORD_LOSSES[part](in_cells)
+                        for part in name.split("+")]).sum(dim=0)
