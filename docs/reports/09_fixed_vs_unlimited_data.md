@@ -8,6 +8,9 @@ an endless supply.
 **How many images it takes depends on the question.** About 3,000 were enough to learn *where* a new
 shape is to within 2 px. Learning *what* it is took about 10,000.
 
+**A small set can be stretched a very long way.** Zoomed, turned, moved and recolored at random each
+time they were shown, just 100 images did as well as 10,000 plain ones.
+
 ![Two graphs against the number of different training images. With 100 or 1,000 images the model is perfect on the images it trained on, but 9 to 21 px off and only guessing names on new ones. From 100,000 images on, the two lines meet](images/09_fixed_vs_unlimited.png)
 
 **Watch it happen** (70 seconds, with the models' real answers at every stage of training):
@@ -74,8 +77,34 @@ Position is different: there the general rule had already won.
 At 10,000 images, new shapes of 40 px and up are named 96% to 100% correctly, but the smallest only
 80% to 90%. With 100,000 the smallest reach 98% to 99%, the same as with unlimited images.
 
+### Stretching a small set
+
+The usual remedy for too few images is *augmentation*: change each one at random every time it is shown,
+so that the model never sees quite the same picture twice. We trained the smaller sets again, this time
+zooming (half to double size), turning, moving and recoloring the images at random. Each time an image was
+shown, it had an even chance of being zoomed, of being turned and of being recolored.
+
+![Error and names on new images, with and without random changes. With them, sets of 100 to 10,000 images all reach about 0.5 to 0.8 px and 96% to 99.8% named. Without them, sets below 10,000 fail](images/09_stretching_a_small_set.png)
+
+| Different training images | Error on new images, as they are | Changed at random | Names right, as they are | Changed at random |
+|---:|---:|---:|---:|---:|
+| 100 | 19.7 to 21.0 px | **0.52 to 0.65 px** | 35% (guessing) | **97.7% to 99.0%** |
+| 1,000 | 9.1 to 10.5 px | **0.60 to 0.81 px** | 35% to 39% | **96.4% to 99.7%** |
+| 3,000 | 1.2 to 1.9 px | **0.49 to 0.57 px** | 46% to 49% | **99.5% to 99.7%** |
+| 10,000 | 0.50 to 0.59 px | 0.45 to 0.56 px | 95.6% to 98.9% | **99.6% to 99.8%** |
+
+The size of the set almost stopped mattering. It did not quite replace new images, though. Those still
+gave the best positions (0.4 px) and the most reliable names for the smallest shapes: 98% to 99%, against
+95% to 97% from the 100 changed images.
+
+**This is close to a best case.** Size, angle, place and color are most of what varies between our images, so
+random changes can produce nearly everything the model will meet. Photographs also differ in ways no
+simple change can imitate. Which changes help, and what they cannot do, is the subject of report 10.
+
 ## What this shows
 
+- **Change your images before you collect more.** For this task, random changes were worth a hundred times
+  more images.
 - **A fixed set is fine if it is large enough.** For this task, that is somewhere between 10,000 and
   100,000 images. Beyond that, new images bought nothing we could measure.
 - **"Enough data" depends on what you ask.** The same images taught the model *where* long before
@@ -99,8 +128,8 @@ At 10,000 images, new shapes of 40 px and up are named 96% to 100% correctly, bu
   images get. Photographs would need far more.
 - All sets were trained for the same time. Training longer would give the model more chances to
   memorize the larger sets.
-- We used the images as they are. Flipping, shifting or recoloring them is the usual way to stretch a
-  small set, and is a question for report 10.
+- **Augmentation:** three seeds per set size, all far ahead of the same set without it. We tried one
+  combination of changes, and do not know yet which of them matters most.
 
 ## Reproduce it
 
@@ -112,6 +141,7 @@ python -m scripts.run_training --task heatmap --branches 8x4,8x6 --gpu-data \
 # and with --seed 2 and 3, then:
 python -m scripts.eval_by_size runs/<each run> --num-images 10000 --test-seed 20261230 \
     --memorization --out docs/reports/data/09_fixed_vs_unlimited.json
+# the changed images: add --augment zoom,rotate,color_mix, and score to 09_augmented.json
 python -m scripts.export_curves runs/<each run> --every 5 --out docs/reports/data/09_learning_curves.json
 python -m scripts.make_report_figures
 ```

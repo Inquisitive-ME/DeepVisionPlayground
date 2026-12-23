@@ -9,6 +9,7 @@ import torch
 from PIL import Image, ImageDraw, ImageFilter
 
 from data.annotations import BackgroundType, ShapeOutline, ShapeType
+from data.dataset_config import DatasetConfig, build_gpu_loader
 from data.gpu_shapes import GpuShapeLoader, _bbox_overlap_ratio, gaussian_blur, plan_batch, render_batch
 
 CUDA_AVAILABLE = torch.cuda.is_available()
@@ -258,3 +259,42 @@ def test_random_background_mixes_solid_and_textured():
     images, _ = next(iter(loader))
     textured = sum(len(img.flatten(1).T.unique(dim=0)) > 2 for img in images)
     assert 35 <= textured <= 65
+
+
+def test_centers_stay_in_the_allowed_part_of_the_image():
+    wanted = DatasetConfig.default_for_task("heatmap").merged({"center_x_range": [0.65, 1]})
+    loader = build_gpu_loader(wanted, batch_size=50, num_images=200, image_size=(256, 256), seed=1, device="cpu")
+    shapes = [a[0] for _, anns in loader for a in anns]
+    assert len(shapes) == 200
+    for s in shapes:  # turning a triangle moves its center a little
+        assert s["center"][0] >= (0.55 if s["shape"] == ShapeType.TRIANGLE.value else 0.65)
+        assert s["bbox"].x_max <= 256
+
+
+def test_shapes_can_fill_most_of_the_image_when_allowed():
+    def widest(**changes):
+        dc = DatasetConfig.default_for_task("heatmap").merged({"rotate_shapes": False, **changes})
+        loader = build_gpu_loader(dc, batch_size=50, num_images=200, image_size=(128, 128), seed=1, device="cpu")
+        return max(a[0]["bbox"].x_max - a[0]["bbox"].x_min for _, anns in loader for a in anns)
+
+    assert 110 < widest(shape_size_range=[90, 120], largest=1.0) <= 121
+    with pytest.warns(UserWarning, match="capped to 64"):
+        assert widest(shape_size_range=[20, 120]) <= 65
+
+
+def test_multicolored_shapes_stay_clear_of_the_background_and_have_no_hard_edges():
+    dc = DatasetConfig.default_for_task("heatmap").merged({"multicolor_chance": 1.0, "shape_size_range": [40, 64]})
+    loader = build_gpu_loader(dc, batch_size=60, num_images=120, image_size=(128, 128), seed=3, device="cpu",
+                              with_instances=True)
+    several, steps = 0, []
+    for images, _, instances in loader:
+        for image, instance in zip(images * 255, instances):
+            shape, background = instance == 1, image[:, instance == 0][:, 0]
+            assert (image[:, instance == 0] == background[:, None]).all()
+            colors = image[:, shape]
+            assert (colors - background[:, None]).norm(dim=0).min() > 48  # asked for 50; colors are rounded
+            several += len(colors.T.unique(dim=0)) > 20
+            inside = shape[:, 1:] & shape[:, :-1]
+            steps.append((image[:, :, 1:] - image[:, :, :-1]).norm(dim=0)[inside].max().item())
+    assert several > 115  # a few find no four colors that fit, and stay plain
+    assert max(steps) < 15  # neighbors differ a little, never as shape and background do

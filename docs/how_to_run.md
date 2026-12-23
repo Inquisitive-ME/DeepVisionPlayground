@@ -93,6 +93,16 @@ pretty-prints the bucket sweeps as a Markdown table.
     Generate batches directly on the GPU. ~3x faster than the PIL
     workers. Solid backgrounds and filled shapes only.
 
+--coord-head average / --coord-loss l1
+    Task single: answer with the average position of the last grid's cells,
+    weighted by a learned score, instead of dense layers; and train on plain
+    instead of squared error. utils/coord_loss.py lists all error functions;
+    join several with +.
+
+--start-from runs/a
+    Continue from a trained run of the same model, for example with another
+    error function.
+
 --head-norm
     Affects: single. Normalizes the hidden layer. Without it, training silences
     most of that layer's units for good (4 to 16 of 256 still work).

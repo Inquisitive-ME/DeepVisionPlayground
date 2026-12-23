@@ -1,6 +1,9 @@
 """Tests for CenterPredictionLoss correctness."""
 from __future__ import annotations
 
+from typing import Any
+
+import pytest
 import torch
 
 from models.types import ModelType
@@ -71,7 +74,7 @@ class TestLossGradients:
         gt_centers = [torch.tensor([[0.40, 0.40], [0.55, 0.40]])]
         gt_classes = [torch.tensor([0, 1])]  # GT0=class0, GT1=class1
 
-        coord_only = dict(lambda_class=0.0, lambda_conf=0.0)
+        coord_only: dict[str, Any] = {"lambda_class": 0.0, "lambda_conf": 0.0}
         loss_default = CenterPredictionLoss(
             model_type=ModelType.center_localization_and_class_id, **coord_only,
         )(pred, gt_centers, gt_classes)
@@ -99,3 +102,11 @@ class TestLossGradients:
             lambda_class=10.0,
         )(pred.clone(), gt_centers, gt_classes)
         assert float(loss_heavy_class) > float(loss_default)
+
+
+def test_coord_error_sets_how_much_a_miss_costs():
+    pred = torch.tensor([[[0.5 + 8 / 256, 0.5, 1.0, 50.0, 0.0, 0.0]]])  # 8 px off in x, sure, and named right
+    truth, names = [torch.tensor([[0.5, 0.5]])], [torch.tensor([0])]
+    kind = ModelType.center_localization_and_class_id
+    assert CenterPredictionLoss(kind)(pred, truth, names) < 0.001
+    assert CenterPredictionLoss(kind, coord_error="l1")(pred, truth, names).item() == pytest.approx(1.0)

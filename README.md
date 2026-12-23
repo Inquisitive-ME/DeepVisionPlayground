@@ -36,7 +36,7 @@ and a deep one, expecting them to split small shapes from large. Instead one lea
 the shape and the other to name it, in nine out of nine trainings, without being told to.
 Together they match a single network 2.5 times their size.
 
-![Silencing the shallow branch leaves position within 1 px but drops naming to guessing. Silencing the deep branch loses the position, while most names stay right](docs/reports/images/07_branch_roles.png)
+![The deep branch alone finds shapes to within 1 px, but names read from it are little better than guesses. The shallow branch alone is 4 to 63 px off, but knows nearly every name](docs/reports/images/07_branch_roles.png)
 
 **Good training was worth more than a bigger model.** A 46,350-parameter network trained well
 solves the task in three runs out of three. One four times that size, trained the simple way, never did.
@@ -46,11 +46,14 @@ and over, a 72,342-parameter network recalled nearly every one of them exactly, 
 the names of new shapes. It took about 3,000 different images to learn *where* a shape is and
 10,000 to learn *what* it is. From 100,000 on, a fixed set was as good as an endless supply.
 
-![On images it trained on the model is perfect. On new ones it is lost until it has trained on about 10,000 different images](docs/reports/images/09_fixed_vs_unlimited.png)
+**Changing images at random was worth a hundred times more of them.** Zoomed, turned, moved and recolored
+each time they were shown, 100 images did as well as 10,000 plain ones.
+
+![Error and names on new images by number of training images. As they are, sets below 10,000 fail. Changed at random, even 100 images nearly solve the task](docs/reports/images/09_stretching_a_small_set.png)
 
 Every number is an average or a count over at least three training runs, scored on images no model
 has seen. The full write-ups, one question each, are in the [reports](docs/reports/README.md). More are
-in progress, on naming, several shapes, model size, what the training images look
+in progress, on error functions, several shapes, model size, what the training images look
 like, and how established models compare.
 
 ## Run it
