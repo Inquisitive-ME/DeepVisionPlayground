@@ -7,6 +7,7 @@ Every image, feature map and output shown is real, exported from trained models.
 |---|---|
 | `coordinates_vs_map.py` | [Report 1](../docs/reports/01_coordinates_vs_heatmap.md) |
 | `how_far_a_model_sees.py` | [Report 2](../docs/reports/02_how_far_a_model_sees.md) |
+| `joined_branches.py` | [Report 7](../docs/reports/07_joining_small_models.md) |
 
 `plates.py` holds the drawing pieces they share: pictures you can zoom into down to the pixel, and
 a network drawn as a row of its feature maps. `render.py` renders and joins an animation's parts.
@@ -33,9 +34,12 @@ animations/.venv/bin/python -m animations.render coordinates_vs_map \
     --gif docs/reports/images/01_coordinates_vs_heatmap_explained.gif --gif-clean
 animations/.venv/bin/python -m animations.render how_far_a_model_sees \
     --gif docs/reports/images/02_how_far_a_model_sees.gif --gif-parts Trace Sees OneMoreLayer SeesFurther
+animations/.venv/bin/python -m animations.render joined_branches \
+    --gif docs/reports/images/07_joining_small_models.gif --gif-clean
 ```
 
 The text is set in Fira Sans; without it Manim falls back to another font.
 
-To use other trained models, run `python -m animations.export_coordinates_vs_map` (report 1) or
-`python -m animations.export_activations` (report 2) first, in the main environment.
+To use other trained models, run `python -m animations.export_coordinates_vs_map` (report 1),
+`python -m animations.export_activations` (report 2) or `python -m animations.export_joined_branches`
+(report 7) first, in the main environment.

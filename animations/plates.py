@@ -202,6 +202,25 @@ class Panel(ImageMobject):
         return Drawn(draw, color, width, z=self.z_index + 0.05)
 
 
+def cross(panel: Panel, at: Sequence[float], size: float = 0.17, z: float = 20, width: float = 5) -> list[Drawn]:
+    """The true center: a white cross that stays the same size when the panel zooms."""
+    def draw(m: Drawn) -> None:
+        c = panel.spot(*at)
+        arms = np.array([[size, 0, 0], [0, size, 0]])
+        m.set_segments(c - arms, c + arms)
+    return [Drawn(draw, "#000000", width + 4, z=z), Drawn(draw, "#ffffff", width, z=z + 0.1)]
+
+
+def marker(panel: Panel, at: Any, color: str, radius: float = 0.1, z: float = 21) -> list[Drawn]:
+    """A model's answer: a dot. ``at`` can be a function, for a dot that moves."""
+    turn = np.linspace(0, 2 * np.pi, 33)
+
+    def ring(r: float) -> Any:
+        circle = np.stack([r * np.cos(turn), r * np.sin(turn), 0 * turn], axis=1)
+        return lambda m: m.set_points_as_corners(panel.spot(*(at() if callable(at) else at)) + circle)
+    return [Drawn(ring(radius + 0.035), "#000000", 0, fill=1, z=z), Drawn(ring(radius), color, 0, fill=1, z=z + 0.1)]
+
+
 class Picture(ImageMobject):
     """A picture that can be moved and stretched. ``place`` holds its center (x, y) and its (width, height)."""
 

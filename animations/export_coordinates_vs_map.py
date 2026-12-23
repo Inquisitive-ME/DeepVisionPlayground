@@ -28,8 +28,8 @@ FOLLOWED = 1  # the size group (40-64 px) whose most typical image is followed t
 MARKERS = np.array([(217, 95, 181), (244, 114, 48)])  # the colors that mark the two networks' answers
 
 
-def typical(misses: np.ndarray, pictures: np.ndarray, centers: np.ndarray) -> list[int]:
-    """Images from most to least typical: both models miss by close to their own median.
+def typical(misses: np.ndarray, pictures: np.ndarray, centers: np.ndarray, markers: np.ndarray = MARKERS) -> list[int]:
+    """Images from most to least typical: every model misses by close to its own median.
 
     Leaves out those that are hard to look at: where a marker would not stand out from the picture, or the
     shape from its background.
@@ -40,7 +40,7 @@ def typical(misses: np.ndarray, pictures: np.ndarray, centers: np.ndarray) -> li
     def readable(i: int) -> bool:
         x, y = centers[i].astype(int)
         seen = np.array([pictures[i][y, x], pictures[i][0, 0], pictures[i][-1, -1]]).astype(int)
-        return bool(np.linalg.norm(seen[:, None] - MARKERS, axis=-1).min() > 110
+        return bool(np.linalg.norm(seen[:, None] - markers, axis=-1).min() > 110
                     and np.linalg.norm(seen[0] - seen[1:], axis=-1).min() > 110)
     return [int(i) for i in order[:200] if readable(i)]
 
