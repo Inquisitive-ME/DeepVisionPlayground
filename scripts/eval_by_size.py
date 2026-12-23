@@ -80,7 +80,7 @@ def score_run(
             seed=test_seed, device=device, reseed_each_epoch=True,
         )
         by_size[f"{lo}-{hi}"] = score_images(model, cfg["task"], loader, device)
-    keys = ("task", "encoder", "heatmap_stride", "width", "depth", "branches",
+    keys = ("task", "encoder", "heatmap_stride", "width", "depth", "head_norm", "branches",
             "freeze_branches", "skip", "train_set_size", "lr", "lr_decay", "lambda_class", "epochs", "seed")
     out = {
         "test_seed": test_seed, "run": run_dir.name, "config": {k: cfg[k] for k in keys if k in cfg},
