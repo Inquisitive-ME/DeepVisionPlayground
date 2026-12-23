@@ -1,6 +1,6 @@
 """Report 12: chasing the wrong thing.
 
-A network that is stuck, the usual fixes that do not help, and what it is really graded on. Every image, answer
+A network that is stuck, the usual fixes that do not help, and what its error really counts. Every image, answer
 and curve here is real, written by ``export_wrong_thing.py``. See ``animations/README.md`` for how to render this.
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ from animations.two_numbers import ADDS, COORDS
 
 DATA = Path(__file__).parents[1] / "docs/reports/data"
 G = np.load(DATA / "12_wrong_thing.npz")
-POSITION, NAMING, QUIET = COORDS, ADDS, "#8d98a5"  # the two parts of the grade
+POSITION, NAMING, QUIET = COORDS, ADDS, "#8d98a5"  # the two parts of the error
 NAMES = "rectangle", "circle", "triangle"
 CLOSE = 44  # px across, in the close-ups
 MORE = 4096  # how many times more the position counts after the change
@@ -144,30 +144,32 @@ class NoBetter(Explainer):
         self.hold(3.6)
 
 
-class TheGrade(Explainer):
+class TheErrorFunction(Explainer):
     """What training really looks at: one number, made of two parts."""
 
     def construct(self) -> None:
-        self.say("Training makes one number smaller. Let us call it the grade.")
-        total = put(text("the grade", 54, INK), 0, 2.3)
+        self.say("Training makes one number smaller: the error.")
+        total = put(text("the error", 54, INK), 0, 2.3)
         self.play(FadeIn(total), run_time=0.5)
         self.hold(3.2)
-        self.say("The grade is a sum of two parts, one for each job.")
+        self.say("How it is calculated is called the error function, or loss.")
+        self.hold(3.6)
+        self.say("Ours adds up two parts, one for each job.")
         xs = -3.5, 3.5
         parts = [put(text("the position", 48, POSITION), xs[0], 0.7), put(text("+", 54, INK), 0, 0.7),
                  put(text("the name", 48, NAMING), xs[1], 0.7)]
         self.play(*map(FadeIn, parts), run_time=0.5)
         self.hold(3)
-        self.say("For the position: how far off it is, squared, with the image 1 wide.", parts={"position": POSITION})
+        self.say("For the position: the miss, squared, with the image 1 wide.", parts={"position": POSITION})
         example = 10
         cost = (example / 256) ** 2 / 2
         lines = [put(text(f"{example} px off", 34, INK), xs[0], -0.5),
-                 put(text(f"costs {cost:.4f}", 40, POSITION), xs[0], -1.4)]
+                 put(text(f"adds {cost:.4f}", 40, POSITION), xs[0], -1.4)]
         self.play(*map(FadeIn, lines), run_time=0.5)
         self.hold(3.6)
         self.say("For the name: how far it is from being completely sure.", parts={"name": NAMING})
         lines = [put(text("99% sure", 34, INK), xs[1], -0.5),
-                 put(text(f"costs {price(0.99):.4f}", 40, NAMING), xs[1], -1.4)]
+                 put(text(f"adds {price(0.99):.4f}", 40, NAMING), xs[1], -1.4)]
         self.play(*map(FadeIn, lines), run_time=0.5)
         self.hold(3.8)
 
@@ -178,7 +180,7 @@ class SamePrice(Explainer):
     def construct(self) -> None:
         sures: Sequence[tuple[str, float]] = (("90%", 0.9), ("99%", 0.99), ("99.9%", 0.999), ("99.99%", 0.9999))
         xs, scale = (-4.3, 0.2), 4.4 / same_miss(price(0.9))
-        self.say("So compare. What costs the same?")
+        self.say("So compare. What adds the same amount to the error?")
         heads = [put(text("this sure of the name", 30, NAMING), xs[0], 2.75),
                  put(text("costs as much as a miss of", 30, POSITION), 3.0, 2.75)]
         self.play(*map(FadeIn, heads), run_time=0.4)
@@ -205,7 +207,7 @@ class SamePrice(Explainer):
         self.hold(3.4)
 
 
-class WhoGetsTheGrade(Explainer):
+class WhatFillsTheError(Explainer):
     """How the two parts share the total, over the real training."""
 
     def construct(self) -> None:
@@ -225,10 +227,10 @@ class WhoGetsTheGrade(Explainer):
                  Drawn(lambda m: area(m, False), POSITION, 0, fill=1, z=3, shown=1)]
         ends = [put(text("round 1", 24, MUTED), left + 0.45, low - 0.42),
                 put(text("round 1,500", 24, MUTED), right - 0.7, low - 0.42)]
-        keys = [put(text("the name's share of the grade", 32, NAMING), -3.2, 2.85),
+        keys = [put(text("the name's share of the error", 32, NAMING), -3.2, 2.85),
                 put(text("the position's share", 32, POSITION), 3.4, 2.85)]
         self.add(*areas)
-        self.say("Who fills the grade during the real training?")
+        self.say("What fills the error during the real training?")
         self.play(*map(FadeIn, [*ends, *keys]), run_time=0.4)
         self.hold(2.7)
         k = 300
@@ -280,12 +282,12 @@ class OneNumber(Explainer):
     def construct(self) -> None:
         self.say("So change one number: let the position count 4,096 times more.",
                  parts={"4,096 times more": POSITION})
-        grade = [put(text("the grade", 40, INK), -4.6, 2.75), put(text("=", 40, INK), -2.75, 2.75),
-                 put(text("4,096 ×", 46, INK), -1.2, 2.75), put(text("the position", 40, POSITION), 1.6, 2.75),
-                 put(text("+", 40, INK), 3.6, 2.75), put(text("the name", 40, NAMING), 5.2, 2.75)]
-        self.play(*map(FadeIn, [grade[0], grade[1], *grade[3:]]), run_time=0.4)
+        formula = [put(text("the error", 40, INK), -4.6, 2.75), put(text("=", 40, INK), -2.75, 2.75),
+                   put(text("4,096 ×", 46, INK), -1.2, 2.75), put(text("the position", 40, POSITION), 1.6, 2.75),
+                   put(text("+", 40, INK), 3.6, 2.75), put(text("the name", 40, NAMING), 5.2, 2.75)]
+        self.play(*map(FadeIn, [formula[0], formula[1], *formula[3:]]), run_time=0.4)
         self.hold(0.8)
-        self.play(FadeIn(grade[2]), run_time=0.5)
+        self.play(FadeIn(formula[2]), run_time=0.5)
         self.hold(2.2)
         self.say("That is the same as measuring in steps of 4 px, not in whole images.")
         assert MORE == (256 / 4) ** 2
@@ -323,7 +325,7 @@ def misses(off: np.ndarray, side: int = 640) -> np.ndarray:
 
 
 class Moving(Explainer):
-    """The same stuck network, trained on with the old grade and with the new one: every answer to 500 images."""
+    """The same stuck network, trained on with the old and with the new error function: every answer to 500 images."""
 
     def construct(self) -> None:
         rounds, off, typical = G["rounds"], G["off"].astype(float), G["off_typical"].astype(float)
@@ -347,7 +349,8 @@ class Moving(Explainer):
         tags = [text(f"{r} px", 20, INK).move_to([x, y - side / 2 / REACH * r - 0.16, 0]).set_z_index(22)
                 for x in xs for r in (5, 10)]
         titles = [put(text(s, 32, c), x, y + side / 2 + 0.18)
-                  for s, c, x in (("the old grade", INK, xs[0]), ("the new grade: position × 4,096", POSITION, xs[1]))]
+                  for s, c, x in (("the old error function", INK, xs[0]),
+                                  ("the new one: position × 4,096", POSITION, xs[1]))]
 
         def number(k: int) -> Any:
             return put(text(f"typically {between(typical[k]):.1f} px off", 32, POSITION), xs[k], y - side / 2 - 0.45)
@@ -365,7 +368,7 @@ class Moving(Explainer):
         self.hold(2.6)
         self.say("Then both come back.")
         self.play(now.animate(rate_func=linear).set_value(min(20, len(rounds) - 1)), run_time=4)
-        self.say("With the old grade, they stop where they were. With the new one, they do not.")
+        self.say("With the old error function, they stop where they were. With the new one, they do not.")
         self.play(now.animate(rate_func=linear).set_value(len(rounds) - 1), run_time=7)
         now.clear_updaters()
         self.hold(3.6)
@@ -384,14 +387,14 @@ class IsItTheBalance(Explainer):
         self.hold(2.8)
         scale = 3.9 / end("mse_1")
         rows: Sequence[tuple[str, str, str, dict[str, str]]] = (
-            ("mse_1", "nothing", "", {}),
+            ("mse_1", "nothing: the old error function", "", {}),
             ("mse_cells_1", "position × 4,096", "", {}),
             ("mse_cells_4096", "position and name × 4,096",
              "Is it just larger numbers? Then making both larger must help, too.", {"both larger": INK}),
             ("l1_1", "plain distance, not squared",
              "Was squaring the problem? With plain distance, it comes unstuck, too.", {"plain distance": POSITION}),
-            ("mse_0", "the old grade, without the name",
-             "But so does the old squared grade, once the name does not count.", {"the name does not count": NAMING}))
+            ("mse_0", "the old one, without the name",
+             "But so does the old squared error, once the name does not count.", {"the name does not count": NAMING}))
         for i, (name, label, caption, parts) in enumerate(rows):
             y = 2.05 - i * 0.98
             if caption:
@@ -421,26 +424,26 @@ class NotFree(Explainer):
         rows = json.loads((DATA / "12_unstuck.json").read_text())
         right = {r["run"]: 100 * r["by_size"]["20-40"]["accuracy"] for r in rows}
         self.say("Is it free? Not quite. Names on the smallest shapes:", parts={"Names": NAMING})
-        shown = (("the old grade", "unstuck_mse_s1", 2.0), ("position × 4,096", "unstuck_mse_cells_s1", 0.7),
+        shown = (("the old error function", "unstuck_mse_s1", 2.0), ("position × 4,096", "unstuck_mse_cells_s1", 0.7),
                  ("without the name", "unstuck_mse_noname_s1", -0.6))
         for i, (label, run, y) in enumerate(shown):
             if i == 2:
-                self.say("Without the name in the grade, it forgets them. A third is pure guessing.")
+                self.say("Without the name in the error, it forgets them. A third is pure guessing.")
             self.play(FadeIn(put(text(label, 36, INK), -2.9, y)),
                       FadeIn(put(text(f"{right[run]:.1f}% right", 46, NAMING), 3.0, y)), run_time=0.5)
             self.hold(1.6 if i < 1 else 3)
         self.hold(1)
 
 
-class LookBehindTheGrade(Explainer):
+class LookBehindTheError(Explainer):
     """What to take away."""
 
     def construct(self) -> None:
         lines = (("Endless images, a big network, more rounds: still stuck.", INK, 2.2),
-                 ("And in the end, the grade even looked balanced.", INK, 1.1),
+                 ("And in the end, the error even looked balanced.", INK, 1.1),
                  ("So switch one part off. Can the other do better?", NAMING, -0.4),
                  ("If it can, the balance is holding it back.", NAMING, -1.3))
-        self.say("Before you chase more data, look at what the grade rewards.")
+        self.say("Before you chase more data, look at what the error function counts.")
         for i, (line, color, y) in enumerate(lines):
             self.play(FadeIn(put(text(line, 38, color), 0, y)), run_time=0.5)
             self.hold(2.4)
@@ -448,5 +451,5 @@ class LookBehindTheGrade(Explainer):
 
 
 # in playing order; the sweep of how much the position counts belongs after IsItTheBalance, and is still to come
-PARTS = (StillOff, UsualFixes, NoBetter, TheGrade, SamePrice, WhoGetsTheGrade, SharedWeights, OneNumber, Moving,
-         IsItTheBalance, NotFree, LookBehindTheGrade)
+PARTS = (StillOff, UsualFixes, NoBetter, TheErrorFunction, SamePrice, WhatFillsTheError, SharedWeights, OneNumber,
+         Moving, IsItTheBalance, NotFree, LookBehindTheError)
