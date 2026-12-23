@@ -28,8 +28,9 @@ python -m scripts.run_training \
     --lr 1e-4 --heatmap-stride 1
 ```
 
-5–15 minutes on a 3090. Final numbers: median ~1.8 px localization,
-~99.7% classification accuracy. Look at `runs/<your-run>/results.json`
+About 20 minutes on a 3090. Over three seeds this gives a median error of
+1.6 px and 98.4% accuracy; `--heatmap-stride 4` gives 2.4 px and 99.8% in under
+half the time. Look at `runs/<your-run>/results.json`
 for the full metric set.
 
 ## Quick start: multi-object with sweeps

@@ -226,40 +226,21 @@ class MultiHeatmapLoss(nn.Module):
         heatmap_loss = focal_heatmap_loss(out.heatmap, target_hm)
 
         # Pool all objects across the batch into flat tensors so we can
-        # compute one offset L1 and one class CE in one pass.
-        flat_b: list[int] = []
-        flat_cell_y: list[int] = []
-        flat_cell_x: list[int] = []
-        flat_target_offset: list[torch.Tensor] = []
-        flat_class: list[int] = []
-        for b, (centers, classes) in enumerate(zip(
-            gt_centers_px_per_image, gt_classes_per_image,
-        )):
-            if centers.numel() == 0:
-                continue
-            gx = centers[:, 0] / stride
-            gy = centers[:, 1] / stride
-            cx = gx.round().long().clamp(0, W - 1)
-            cy = gy.round().long().clamp(0, H - 1)
-            offsets = torch.stack(
-                [gx - cx.float() + 0.5, gy - cy.float() + 0.5], dim=-1,
-            )
-            for i in range(centers.shape[0]):
-                flat_b.append(b)
-                flat_cell_y.append(int(cy[i].item()))
-                flat_cell_x.append(int(cx[i].item()))
-                flat_target_offset.append(offsets[i])
-                flat_class.append(int(classes[i].item()))
-
-        if not flat_b:
+        # compute one offset L1 and one class CE in one pass. Everything stays
+        # on the device: reading cells back one by one costs a GPU sync each.
+        counts = [c.shape[0] for c in gt_centers_px_per_image]
+        if sum(counts) == 0:
             offset_loss = torch.tensor(0.0, device=device)
             class_loss = torch.tensor(0.0, device=device)
         else:
-            b_idx = torch.tensor(flat_b, dtype=torch.long, device=device)
-            y_idx = torch.tensor(flat_cell_y, dtype=torch.long, device=device)
-            x_idx = torch.tensor(flat_cell_x, dtype=torch.long, device=device)
-            target_off = torch.stack(flat_target_offset)
-            target_cls = torch.tensor(flat_class, dtype=torch.long, device=device)
+            b_idx = torch.repeat_interleave(
+                torch.arange(B), torch.tensor(counts),
+            ).to(device)
+            cells = torch.cat(gt_centers_px_per_image) / stride
+            x_idx = cells[:, 0].round().long().clamp(0, W - 1)
+            y_idx = cells[:, 1].round().long().clamp(0, H - 1)
+            target_off = cells - torch.stack([x_idx, y_idx], dim=-1).float() + 0.5
+            target_cls = torch.cat(gt_classes_per_image)
             pred_off = out.offset[b_idx, :, y_idx, x_idx]
             pred_cls = out.class_logits[b_idx, :, y_idx, x_idx]
             offset_loss = F.l1_loss(pred_off, target_off)
