@@ -10,7 +10,7 @@ The numbers behind each graph are in [`data/`](data/).
 | # | Question | Status |
 |---|---|---|
 | | **Find one shape** | |
-| 1 | [What should the network predict: coordinates, or a map?](01_coordinates_vs_heatmap.md) | Done |
+| 1 | [How should a network say where something is?](01_coordinates_vs_heatmap.md) | Done, rewritten |
 | 2 | [How much of the image does a pixel need to see?](02_how_far_a_model_sees.md) | Done |
 | | **Say what it is** | |
 | 3 | [How does a model name a shape, and why are small circles and rectangles so hard?](03_naming_the_shape.md) | Done |
@@ -33,9 +33,9 @@ The numbers behind each graph are in [`data/`](data/).
 
 ## Animations
 
-Some ideas are easier to see moving. Reports [1](01_coordinates_vs_heatmap.md),
-[2](02_how_far_a_model_sees.md), [7](07_joining_small_models.md) and
-[9](09_fixed_vs_unlimited_data.md) have animations. Next is report 4 (one map holding several
+Some ideas are easier to see moving. Reports [2](02_how_far_a_model_sees.md),
+[7](07_joining_small_models.md) and [9](09_fixed_vs_unlimited_data.md) have animations. The one for
+[report 1](01_coordinates_vs_heatmap.md) is being remade, and next is report 4 (one map holding several
 shapes). Reports that mostly compare numbers use graphs. The sources are in
 [`animations/`](../../animations/README.md).
 

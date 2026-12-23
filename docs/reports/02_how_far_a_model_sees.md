@@ -86,6 +86,18 @@ widening it did not help either: width adds parameters, but not reach.
 This corrects an earlier note from May, which blamed the large-shape error on predicting
 centers from a map. The same kind of map works well once the model can see far enough.
 
+## An exception we found later
+
+This holds for a *map*, where one spot has to know by itself that it is the center.
+[Report 1](01_coordinates_vs_heatmap.md) has a network that asks an easier question: is
+this cell on the shape? It then averages the positions of all the cells that say yes. Each
+of its cells sees only 31 px, and it still finds the center of a 128 px shape to within
+0.05 px. (It is helped by its normalization layers, which take the whole image into
+account. Without them it is typically 1.5 px off.)
+
+So the rule is not "see the whole shape", but "do not ask one spot for something it cannot
+see".
+
 ## Reproduce it
 
 ```bash
