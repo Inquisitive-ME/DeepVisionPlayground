@@ -807,7 +807,8 @@ class AddItUp(Explainer):
         self.add(*frames, *fills, picked)
         self.play(*self.fade(1, ticks), *map(FadeIn, labels), run_time=0.4)
         self.play(*self.fade(1, frames, picked),
-                  *(a for f, q in zip(fills, v / weights.max()) for a in self.fade(float(q), f)), *map(FadeIn, [table[0], *words[0], *rest]), run_time=0.6)
+                  *(a for f, q in zip(fills, v / weights.max()) for a in self.fade(float(q), f)),
+                  *map(FadeIn, [table[0], *words[0], *rest]), run_time=0.6)
         self.hold(2.2)
         self.say("Multiply each share by its locked weight, and add everything up.")
         self.play(*map(FadeIn, [table[1], *words[1]]), run_time=0.4)
@@ -1267,8 +1268,12 @@ class OneLayerForAll(Explainer):
         def seen(i: int, r: int, c: int) -> float:
             """How much of what this cell sees is shape."""
             return float(shape[i][max(0, 16 * r - 15):16 * r + 16, max(0, 16 * c - 15):16 * c + 16].mean())
-        on = [next((int(r), int(c)) for r, c in np.argwhere(cover[i] > 0.5) if 0.5 < seen(i, r, c) < 0.9)
-              for i in range(5)]
+
+        def nearest(i: int) -> tuple[int, int]:
+            """The cell nearest to the center of the shape that sees some of its edge."""
+            found = [(int(r), int(c)) for r, c in np.argwhere(cover[i] > 0.5) if 0.5 < seen(i, r, c) < 0.9]
+            return min(found, key=lambda q: np.hypot(16 * q[1] + 8 - centers[i][0], 16 * q[0] + 8 - centers[i][1]))
+        on = [nearest(i) for i in range(5)]
         self.say("What can the network learn from that? It has one scoring layer for all cells.",
                  parts={"one scoring layer": FILTER})
         box = [frame(-2.2, 2.2, -0.4, 1.0, FILTER, 5, z=3)]
@@ -1903,7 +1908,8 @@ class AllThree(Explainer):
         for line in lines[1:]:
             self.play(*map(FadeIn, line), run_time=0.3)
             self.hold(0.3)
-        note = put(text("shapes of 64 to 96 px, three networks each; last two rows: one network each", 21, MUTED), 0, -2.85)
+        note = put(text("shapes of 64 to 96 px, three networks each; last two rows: one network each", 21, MUTED),
+                   0, -2.85)
         self.play(FadeIn(note), run_time=0.3)
         self.hold(1)
         self.say("On clean images, learned dense layers even beat the map, but not the average.",
