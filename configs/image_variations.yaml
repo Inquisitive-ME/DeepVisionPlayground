@@ -33,6 +33,7 @@ train_on:
   # Plain images, augmented.
   plain+edges: {augment: [edges]}
   plain+degrade: {augment: [low_contrast, blur, noise]}
+  plain+edges+degrade: {augment: [edges, low_contrast, blur, noise]}
 
   # One color scheme only, and what augmentation makes of it.
   warm_on_cool: {train: &warm_on_cool {shape_color_range: *warm, background_color_range: *cool}}
@@ -48,7 +49,11 @@ train_on:
   mid_sizes: {train: {shape_size_range: [40, 64]}}
   mid_sizes+zoom: {train: {shape_size_range: [40, 64]}, augment: [zoom]}
 
-  # Everything at once, at the usual length and three times as long.
+  # The narrowest images (one color scheme, upright, one size), alone and with every augmentation.
+  narrow: {train: &narrow {<<: *warm_on_cool, rotate_shapes: false, shape_size_range: [40, 64]}}
+  narrow+all: {train: *narrow, augment: [zoom, rotate, color_mix, edges, low_contrast, blur, noise]}
+
+  # All the real variation at once, at the usual length and three times as long.
   everything: &everything
     train: {shape_outline: random, outline_chance: 0.5, background: random}
     augment: [low_contrast, blur, noise]
