@@ -34,9 +34,9 @@ class InstanceSegOutput:
 class InstanceSegNet(nn.Module):
     def __init__(self, num_classes: int, stride: int = 2,
                  width: int = DEFAULT_WIDTH, depth: int = DEFAULT_DEPTH,
-                 branches: BranchSizes = ()) -> None:
+                 branches: BranchSizes = (), skip: bool = False) -> None:
         super().__init__()
-        self.encoder, self.decoder, channels = build_backbone(stride, width, depth, branches)
+        self.encoder, self.decoder, channels = build_backbone(stride, width, depth, branches, skip)
         self.semantic_head = nn.Conv2d(channels, num_classes + 1, 1)
         self.heatmap_head = nn.Conv2d(channels, 1, 1)
         self.offset_head = nn.Conv2d(channels, 2, 1)

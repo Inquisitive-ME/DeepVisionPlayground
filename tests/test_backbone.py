@@ -5,7 +5,7 @@ import pytest
 import torch
 import torch.nn as nn
 
-from models.backbone import build_backbone
+from models.backbone import SkipBackbone, build_backbone
 from models.center_heatmap_net import CenterHeatmapNet
 from models.instance_seg_net import InstanceSegNet
 from models.multi_heatmap_net import MultiHeatmapNet
@@ -69,3 +69,30 @@ def test_combined_size_is_its_branches_plus_a_small_joining_layer():
     branch_params = params(model.encoder)
     assert params(model) == 72_342
     assert params(model) - branch_params == 390
+
+
+@pytest.mark.parametrize("stride, depth", [(4, 6), (2, 4), (8, 5)])
+def test_skip_connections_carry_detail_past_the_deepest_layers(stride, depth):
+    """With the deepest layer silenced, a plain model goes blind; one with skips still sees."""
+    x = torch.randn(1, 3, 64, 64)
+    model = CenterHeatmapNet(3, stride=stride, width=8, depth=depth, skip=True)
+    assert model(x).heatmap.shape == (1, 1, 64 // stride, 64 // stride)
+
+    backbone = model.encoder
+    assert isinstance(backbone, SkipBackbone)
+    first_step_up = next(backbone.up[0].children())
+    assert isinstance(first_step_up, nn.ConvTranspose2d)
+    nn.init.zeros_(first_step_up.weight)  # nothing gets up from the deepest layer
+    with torch.no_grad():
+        with_skips = model(x).heatmap
+        for conv in backbone.skips:
+            assert isinstance(conv, nn.Conv2d)
+            nn.init.zeros_(conv.weight)
+        without = model(x).heatmap
+    assert with_skips.std() > 1e-3
+    assert without.std() < 1e-6
+
+
+def test_skip_needs_somewhere_to_connect():
+    with pytest.raises(ValueError, match="stride"):
+        build_backbone(stride=1, width=8, depth=4, skip=True)

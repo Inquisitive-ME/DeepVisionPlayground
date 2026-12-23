@@ -92,6 +92,7 @@ class RunConfig:
     branches: tuple[str, ...] = ()
     branch_runs: tuple[str, ...] = ()
     freeze_branches: bool = False
+    skip: bool = False
     val_shape_counts: tuple[int, ...] = ()
     val_shape_sizes: tuple[tuple[int, int], ...] = ()
     val_overlaps: tuple[float, ...] = ()
@@ -226,6 +227,13 @@ def parse_args() -> RunConfig:
         help="With --branch-runs: keep the branches fixed and train only the layers that join them.",
     )
     p.add_argument(
+        "--skip", action="store_true",
+        help=(
+            "Heatmap/segmentation models: add skip connections, which pass fine detail from "
+            "the encoder straight to the decoder. Needs an output stride of at least 2."
+        ),
+    )
+    p.add_argument(
         "--val-shape-counts", type=str, default="",
         help=(
             "Optional. Comma-separated list of additional shape counts to "
@@ -298,6 +306,7 @@ def parse_args() -> RunConfig:
         branches=tuple(b for b in args.branches.split(",") if b),
         branch_runs=tuple(r for r in args.branch_runs.split(",") if r),
         freeze_branches=args.freeze_branches,
+        skip=args.skip,
         val_shape_counts=val_shape_counts,
         val_shape_sizes=tuple(val_shape_sizes),
         val_overlaps=val_overlaps,
@@ -345,9 +354,9 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
     """Reject a model knob the task would silently ignore, which would otherwise
     look like an architecture comparison while training the same network."""
     if cfg.task in ENCODER_TASKS:
-        if (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH) or cfg.branches:
+        if (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH) or cfg.branches or cfg.skip:
             raise ValueError(
-                f"width/depth/branches have no effect for task {cfg.task!r}, whose model is built "
+                f"width/depth/branches/skip have no effect for task {cfg.task!r}, whose model is built "
                 f"from encoder={cfg.encoder!r}."
             )
         return
@@ -359,6 +368,8 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
         )
     if cfg.branches and (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH):
         raise ValueError("width/depth have no effect with branches, which set their own sizes")
+    if cfg.branches and cfg.skip:
+        raise ValueError("branches and skip cannot be combined yet")
     if cfg.freeze_branches and not cfg.branch_runs:
         raise ValueError("freeze_branches needs branch_runs: untrained branches would never learn")
     depth = max((d for _, d in branch_sizes(cfg.branches)), default=cfg.depth)
@@ -801,15 +812,15 @@ def main() -> None:
             model_type=model_type,
         )
     elif cfg.task == "heatmap":
-        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth, branches)
+        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth, branches, cfg.skip)
     elif cfg.task == "multi_heatmap":
-        model = MultiHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth, branches)
+        model = MultiHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth, branches, cfg.skip)
     elif cfg.task == "segmentation":
-        model = ShapeSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth, branches)
+        model = ShapeSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth, branches, cfg.skip)
     elif cfg.task == "classification":
         model = ShapeClassifier(num_classes=num_classes, encoder_type=encoder_type)
     elif cfg.task == "instance_seg":
-        model = InstanceSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth, branches)
+        model = InstanceSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth, branches, cfg.skip)
     else:
         model = CenterPredictor(
             num_classes=num_classes,
@@ -844,7 +855,7 @@ def main() -> None:
     elif cfg.branches:
         model_tag = "+".join(cfg.branches) + ("_frozen" if cfg.freeze_branches else "")
     else:
-        model_tag = f"w{cfg.width}d{cfg.depth}"
+        model_tag = f"w{cfg.width}d{cfg.depth}" + ("_skip" if cfg.skip else "")
     run_name = f"{cfg.task}_{model_tag}_{img_size[0]}_bs{cfg.batch_size}"
     print(f"params: {n_params:,} ({n_trained:,} trained)")
 

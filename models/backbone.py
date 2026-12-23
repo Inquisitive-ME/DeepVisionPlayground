@@ -14,6 +14,10 @@ Several small backbones can also be **combined** into one: each branch reads the
 image on its own, their feature maps are stacked, and a small joining layer mixes
 them. Branches can be trained together, or separately and then joined (see
 ``load_branch``).
+
+With ``skip``, each decoder step also gets the encoder's features at the same
+resolution, so fine detail does not have to survive the trip through the deepest,
+smallest layers (as in a U-Net, but added rather than stacked).
 """
 from __future__ import annotations
 
@@ -63,8 +67,38 @@ class Branches(nn.Module):
         branch.requires_grad_(not freeze)
 
 
+class SkipBackbone(nn.Module):
+    """The plain encoder and decoder, plus a 1x1 conv from each encoder step to the
+    decoder step at the same resolution."""
+
+    def __init__(self, stride: int, width: int, depth: int) -> None:
+        super().__init__()
+        if stride < 2:
+            raise ValueError("skip connections need an output stride of at least 2")
+        encoder, decoder, self.out_channels = build_backbone(stride, width, depth)
+        assert isinstance(encoder, nn.Sequential) and isinstance(decoder, nn.Sequential)
+        self.down = nn.ModuleList(encoder[i:i + 3] for i in range(0, len(encoder), 3))  # conv, norm, relu
+        self.up = nn.ModuleList(decoder[i:i + 3] for i in range(0, len(decoder), 3))
+        # Up step j ends at the resolution that down step depth - 2 - j produced.
+        out = [m.out_channels for m in encoder if isinstance(m, nn.Conv2d)]
+        wanted = [m.out_channels for m in decoder if isinstance(m, nn.ConvTranspose2d)]
+        self.skips = nn.ModuleList(
+            nn.Conv2d(out[depth - 2 - j], channels, 1, bias=False) for j, channels in enumerate(wanted)
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        seen = []
+        for down in self.down:
+            x = down(x)
+            seen.append(x)
+        for up, skip, detail in zip(self.up, self.skips, reversed(seen[:-1])):
+            x = up(x) + skip(detail)
+        return x
+
+
 def build_backbone(
     stride: int, width: int = DEFAULT_WIDTH, depth: int = DEFAULT_DEPTH, branches: BranchSizes = (),
+    skip: bool = False,
 ) -> tuple[nn.Module, nn.Module, int]:
     """``(encoder, decoder, out_channels)``; the decoder output is at ``stride``.
 
@@ -76,6 +110,9 @@ def build_backbone(
             nn.Conv2d(parts.out_channels, JOIN_WIDTH, 1, bias=False), group_norm(JOIN_WIDTH), nn.ReLU(inplace=True),
         )
         return parts, join, JOIN_WIDTH
+    if skip:
+        whole = SkipBackbone(stride, width, depth)
+        return whole, nn.Identity(), whole.out_channels
     if depth < 1 or width < 1:
         raise ValueError(f"width and depth must be positive, got width={width}, depth={depth}")
     if stride not in [2 ** i for i in range(depth + 1)]:
