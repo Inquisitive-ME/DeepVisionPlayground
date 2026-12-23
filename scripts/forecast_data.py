@@ -17,12 +17,14 @@ from __future__ import annotations
 import argparse
 import json
 from collections import defaultdict
-from collections.abc import Sequence
 from pathlib import Path
 from statistics import mean
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 METRICS = {"center error, px": lambda m: m["median_px"], "named wrong, %": lambda m: 100 * (1 - m["accuracy"])}
 
