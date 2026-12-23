@@ -13,7 +13,7 @@ The numbers behind each graph are in [`data/`](data/).
 | 1 | [What should the network predict: coordinates, or a map?](01_coordinates_vs_heatmap.md) | Done |
 | 2 | [How much of the image does a pixel need to see?](02_how_far_a_model_sees.md) | Done |
 | | **Say what it is** | |
-| 3 | How does a model name a shape, and why are small circles and rectangles so hard? | First tests |
+| 3 | [How does a model name a shape, and why are small circles and rectangles so hard?](03_naming_the_shape.md) | Done |
 | | **Find several** | |
 | 4 | What changes with several shapes in one image, and how do we improve it? | First tests |
 | | **Make it better** | |

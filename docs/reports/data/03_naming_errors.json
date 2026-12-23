@@ -1,0 +1,5236 @@
+[
+ {
+  "run": "decay_joint_e1500_s1",
+  "test_seed": 20261231,
+  "params": 72342,
+  "named": {
+   "rectangle as rectangle": 3343,
+   "rectangle as circle": 2,
+   "rectangle as triangle": 1,
+   "circle as rectangle": 1,
+   "circle as circle": 3352,
+   "triangle as rectangle": 2,
+   "triangle as triangle": 3299
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     1,
+     123
+    ],
+    "circle": [
+     1,
+     605
+    ],
+    "triangle": [
+     2,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     0,
+     676
+    ],
+    "circle": [
+     0,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     2,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     0,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     1,
+     414
+    ],
+    "circle": [
+     0,
+     457
+    ],
+    "triangle": [
+     2,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     1,
+     807
+    ],
+    "circle": [
+     0,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     0,
+     968
+    ],
+    "circle": [
+     0,
+     965
+    ],
+    "triangle": [
+     0,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     1,
+     773
+    ],
+    "circle": [
+     0,
+     721
+    ],
+    "triangle": [
+     0,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     0,
+     384
+    ],
+    "circle": [
+     1,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e1500_s2",
+  "test_seed": 20261231,
+  "params": 72342,
+  "named": {
+   "rectangle as rectangle": 3343,
+   "rectangle as circle": 1,
+   "rectangle as triangle": 2,
+   "circle as rectangle": 1,
+   "circle as circle": 3352,
+   "triangle as triangle": 3301
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     0,
+     123
+    ],
+    "circle": [
+     1,
+     605
+    ],
+    "triangle": [
+     0,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     2,
+     676
+    ],
+    "circle": [
+     0,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     1,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     0,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     1,
+     414
+    ],
+    "circle": [
+     0,
+     457
+    ],
+    "triangle": [
+     0,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     1,
+     807
+    ],
+    "circle": [
+     0,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     0,
+     968
+    ],
+    "circle": [
+     0,
+     965
+    ],
+    "triangle": [
+     0,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     1,
+     773
+    ],
+    "circle": [
+     1,
+     721
+    ],
+    "triangle": [
+     0,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     0,
+     384
+    ],
+    "circle": [
+     0,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e1500_s3",
+  "test_seed": 20261231,
+  "params": 72342,
+  "named": {
+   "rectangle as rectangle": 3343,
+   "rectangle as circle": 2,
+   "rectangle as triangle": 1,
+   "circle as rectangle": 1,
+   "circle as circle": 3352,
+   "triangle as triangle": 3301
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     1,
+     123
+    ],
+    "circle": [
+     1,
+     605
+    ],
+    "triangle": [
+     0,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     1,
+     676
+    ],
+    "circle": [
+     0,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     1,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     0,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     2,
+     414
+    ],
+    "circle": [
+     0,
+     457
+    ],
+    "triangle": [
+     0,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     0,
+     807
+    ],
+    "circle": [
+     1,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     1,
+     968
+    ],
+    "circle": [
+     0,
+     965
+    ],
+    "triangle": [
+     0,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     0,
+     773
+    ],
+    "circle": [
+     0,
+     721
+    ],
+    "triangle": [
+     0,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     0,
+     384
+    ],
+    "circle": [
+     0,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e500_s1",
+  "test_seed": 20261231,
+  "params": 72342,
+  "named": {
+   "rectangle as rectangle": 3291,
+   "rectangle as circle": 45,
+   "rectangle as triangle": 10,
+   "circle as rectangle": 36,
+   "circle as circle": 3317,
+   "triangle as rectangle": 12,
+   "triangle as circle": 1,
+   "triangle as triangle": 3288
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     13,
+     123
+    ],
+    "circle": [
+     26,
+     605
+    ],
+    "triangle": [
+     11,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     16,
+     676
+    ],
+    "circle": [
+     10,
+     1239
+    ],
+    "triangle": [
+     2,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     22,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     2,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     2,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     7,
+     414
+    ],
+    "circle": [
+     1,
+     457
+    ],
+    "triangle": [
+     4,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     13,
+     807
+    ],
+    "circle": [
+     6,
+     815
+    ],
+    "triangle": [
+     3,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     17,
+     968
+    ],
+    "circle": [
+     15,
+     965
+    ],
+    "triangle": [
+     2,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     10,
+     773
+    ],
+    "circle": [
+     7,
+     721
+    ],
+    "triangle": [
+     4,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     8,
+     384
+    ],
+    "circle": [
+     7,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e500_s2",
+  "test_seed": 20261231,
+  "params": 72342,
+  "named": {
+   "rectangle as rectangle": 3305,
+   "rectangle as circle": 30,
+   "rectangle as triangle": 11,
+   "circle as rectangle": 27,
+   "circle as circle": 3326,
+   "triangle as rectangle": 11,
+   "triangle as triangle": 3290
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     11,
+     123
+    ],
+    "circle": [
+     16,
+     605
+    ],
+    "triangle": [
+     10,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     16,
+     676
+    ],
+    "circle": [
+     6,
+     1239
+    ],
+    "triangle": [
+     1,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     10,
+     988
+    ],
+    "circle": [
+     5,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     4,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     7,
+     414
+    ],
+    "circle": [
+     9,
+     457
+    ],
+    "triangle": [
+     1,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     6,
+     807
+    ],
+    "circle": [
+     1,
+     815
+    ],
+    "triangle": [
+     3,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     10,
+     968
+    ],
+    "circle": [
+     6,
+     965
+    ],
+    "triangle": [
+     2,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     13,
+     773
+    ],
+    "circle": [
+     8,
+     721
+    ],
+    "triangle": [
+     3,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     5,
+     384
+    ],
+    "circle": [
+     3,
+     395
+    ],
+    "triangle": [
+     2,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "decay_joint_e500_s3",
+  "test_seed": 20261231,
+  "params": 72342,
+  "named": {
+   "rectangle as rectangle": 3308,
+   "rectangle as circle": 35,
+   "rectangle as triangle": 3,
+   "circle as rectangle": 20,
+   "circle as circle": 3332,
+   "circle as triangle": 1,
+   "triangle as rectangle": 6,
+   "triangle as circle": 3,
+   "triangle as triangle": 3292
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     17,
+     123
+    ],
+    "circle": [
+     11,
+     605
+    ],
+    "triangle": [
+     9,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     20,
+     676
+    ],
+    "circle": [
+     9,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     1,
+     988
+    ],
+    "circle": [
+     1,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     0,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     6,
+     414
+    ],
+    "circle": [
+     3,
+     457
+    ],
+    "triangle": [
+     1,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     8,
+     807
+    ],
+    "circle": [
+     5,
+     815
+    ],
+    "triangle": [
+     3,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     12,
+     968
+    ],
+    "circle": [
+     7,
+     965
+    ],
+    "triangle": [
+     1,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     9,
+     773
+    ],
+    "circle": [
+     3,
+     721
+    ],
+    "triangle": [
+     4,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     3,
+     384
+    ],
+    "circle": [
+     3,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "decay_w16d6_e1500_s1",
+  "test_seed": 20261231,
+  "params": 184086,
+  "named": {
+   "rectangle as rectangle": 3344,
+   "rectangle as circle": 1,
+   "rectangle as triangle": 1,
+   "circle as rectangle": 1,
+   "circle as circle": 3352,
+   "triangle as triangle": 3301
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     1,
+     123
+    ],
+    "circle": [
+     1,
+     605
+    ],
+    "triangle": [
+     0,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     0,
+     676
+    ],
+    "circle": [
+     0,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     1,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     0,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     0,
+     414
+    ],
+    "circle": [
+     0,
+     457
+    ],
+    "triangle": [
+     0,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     1,
+     807
+    ],
+    "circle": [
+     0,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     1,
+     968
+    ],
+    "circle": [
+     0,
+     965
+    ],
+    "triangle": [
+     0,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     0,
+     773
+    ],
+    "circle": [
+     0,
+     721
+    ],
+    "triangle": [
+     0,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     0,
+     384
+    ],
+    "circle": [
+     1,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "decay_w16d6_e1500_s2",
+  "test_seed": 20261231,
+  "params": 184086,
+  "named": {
+   "rectangle as rectangle": 3345,
+   "rectangle as circle": 1,
+   "circle as rectangle": 1,
+   "circle as circle": 3352,
+   "triangle as triangle": 3301
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     1,
+     123
+    ],
+    "circle": [
+     1,
+     605
+    ],
+    "triangle": [
+     0,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     0,
+     676
+    ],
+    "circle": [
+     0,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     0,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     0,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     0,
+     414
+    ],
+    "circle": [
+     0,
+     457
+    ],
+    "triangle": [
+     0,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     0,
+     807
+    ],
+    "circle": [
+     0,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     1,
+     968
+    ],
+    "circle": [
+     0,
+     965
+    ],
+    "triangle": [
+     0,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     0,
+     773
+    ],
+    "circle": [
+     1,
+     721
+    ],
+    "triangle": [
+     0,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     0,
+     384
+    ],
+    "circle": [
+     0,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "decay_w16d6_e1500_s3",
+  "test_seed": 20261231,
+  "params": 184086,
+  "named": {
+   "rectangle as rectangle": 3341,
+   "rectangle as circle": 5,
+   "circle as rectangle": 6,
+   "circle as circle": 3347,
+   "triangle as triangle": 3301
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     5,
+     123
+    ],
+    "circle": [
+     6,
+     605
+    ],
+    "triangle": [
+     0,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     0,
+     676
+    ],
+    "circle": [
+     0,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     0,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     0,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     1,
+     414
+    ],
+    "circle": [
+     0,
+     457
+    ],
+    "triangle": [
+     0,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     1,
+     807
+    ],
+    "circle": [
+     0,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     1,
+     968
+    ],
+    "circle": [
+     3,
+     965
+    ],
+    "triangle": [
+     0,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     2,
+     773
+    ],
+    "circle": [
+     1,
+     721
+    ],
+    "triangle": [
+     0,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     0,
+     384
+    ],
+    "circle": [
+     2,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "decay_w16d6_e500_s1",
+  "test_seed": 20261231,
+  "params": 184086,
+  "named": {
+   "rectangle as rectangle": 3277,
+   "rectangle as circle": 67,
+   "rectangle as triangle": 2,
+   "circle as rectangle": 95,
+   "circle as circle": 3257,
+   "circle as triangle": 1,
+   "triangle as rectangle": 8,
+   "triangle as circle": 1,
+   "triangle as triangle": 3292
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     16,
+     123
+    ],
+    "circle": [
+     84,
+     605
+    ],
+    "triangle": [
+     9,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     36,
+     676
+    ],
+    "circle": [
+     10,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     14,
+     988
+    ],
+    "circle": [
+     1,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     3,
+     1068
+    ],
+    "circle": [
+     1,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     9,
+     414
+    ],
+    "circle": [
+     9,
+     457
+    ],
+    "triangle": [
+     2,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     13,
+     807
+    ],
+    "circle": [
+     25,
+     815
+    ],
+    "triangle": [
+     1,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     22,
+     968
+    ],
+    "circle": [
+     19,
+     965
+    ],
+    "triangle": [
+     2,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     16,
+     773
+    ],
+    "circle": [
+     29,
+     721
+    ],
+    "triangle": [
+     4,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     9,
+     384
+    ],
+    "circle": [
+     14,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "decay_w16d6_e500_s2",
+  "test_seed": 20261231,
+  "params": 184086,
+  "named": {
+   "rectangle as rectangle": 3299,
+   "rectangle as circle": 46,
+   "rectangle as triangle": 1,
+   "circle as rectangle": 47,
+   "circle as circle": 3306,
+   "triangle as rectangle": 15,
+   "triangle as triangle": 3286
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     12,
+     123
+    ],
+    "circle": [
+     42,
+     605
+    ],
+    "triangle": [
+     14,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     22,
+     676
+    ],
+    "circle": [
+     4,
+     1239
+    ],
+    "triangle": [
+     1,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     12,
+     988
+    ],
+    "circle": [
+     1,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     1,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     11,
+     414
+    ],
+    "circle": [
+     5,
+     457
+    ],
+    "triangle": [
+     2,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     6,
+     807
+    ],
+    "circle": [
+     5,
+     815
+    ],
+    "triangle": [
+     4,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     16,
+     968
+    ],
+    "circle": [
+     16,
+     965
+    ],
+    "triangle": [
+     5,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     10,
+     773
+    ],
+    "circle": [
+     15,
+     721
+    ],
+    "triangle": [
+     3,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     4,
+     384
+    ],
+    "circle": [
+     6,
+     395
+    ],
+    "triangle": [
+     1,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "decay_w16d6_e500_s3",
+  "test_seed": 20261231,
+  "params": 184086,
+  "named": {
+   "rectangle as rectangle": 3192,
+   "rectangle as circle": 147,
+   "rectangle as triangle": 7,
+   "circle as rectangle": 82,
+   "circle as circle": 3270,
+   "circle as triangle": 1,
+   "triangle as rectangle": 16,
+   "triangle as triangle": 3285
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     32,
+     123
+    ],
+    "circle": [
+     66,
+     605
+    ],
+    "triangle": [
+     16,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     70,
+     676
+    ],
+    "circle": [
+     16,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     40,
+     988
+    ],
+    "circle": [
+     1,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     11,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     1,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     17,
+     414
+    ],
+    "circle": [
+     8,
+     457
+    ],
+    "triangle": [
+     2,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     41,
+     807
+    ],
+    "circle": [
+     17,
+     815
+    ],
+    "triangle": [
+     2,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     45,
+     968
+    ],
+    "circle": [
+     25,
+     965
+    ],
+    "triangle": [
+     5,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     34,
+     773
+    ],
+    "circle": [
+     20,
+     721
+    ],
+    "triangle": [
+     5,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     17,
+     384
+    ],
+    "circle": [
+     13,
+     395
+    ],
+    "triangle": [
+     2,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "name_w16d6_class5_s1",
+  "test_seed": 20261231,
+  "params": 184086,
+  "named": {
+   "rectangle as rectangle": 3212,
+   "rectangle as circle": 126,
+   "rectangle as triangle": 8,
+   "circle as rectangle": 109,
+   "circle as circle": 3233,
+   "circle as triangle": 11,
+   "triangle as rectangle": 12,
+   "triangle as triangle": 3289
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     25,
+     123
+    ],
+    "circle": [
+     103,
+     605
+    ],
+    "triangle": [
+     10,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     70,
+     676
+    ],
+    "circle": [
+     16,
+     1239
+    ],
+    "triangle": [
+     1,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     27,
+     988
+    ],
+    "circle": [
+     1,
+     906
+    ],
+    "triangle": [
+     1,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     11,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     1,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     17,
+     414
+    ],
+    "circle": [
+     23,
+     457
+    ],
+    "triangle": [
+     1,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     34,
+     807
+    ],
+    "circle": [
+     32,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     38,
+     968
+    ],
+    "circle": [
+     29,
+     965
+    ],
+    "triangle": [
+     6,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     31,
+     773
+    ],
+    "circle": [
+     26,
+     721
+    ],
+    "triangle": [
+     4,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     14,
+     384
+    ],
+    "circle": [
+     10,
+     395
+    ],
+    "triangle": [
+     1,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "name_w16d6_class5_s2",
+  "test_seed": 20261231,
+  "params": 184086,
+  "named": {
+   "rectangle as rectangle": 3229,
+   "rectangle as circle": 104,
+   "rectangle as triangle": 13,
+   "circle as rectangle": 77,
+   "circle as circle": 3273,
+   "circle as triangle": 3,
+   "triangle as rectangle": 18,
+   "triangle as circle": 2,
+   "triangle as triangle": 3281
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     17,
+     123
+    ],
+    "circle": [
+     50,
+     605
+    ],
+    "triangle": [
+     16,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     64,
+     676
+    ],
+    "circle": [
+     16,
+     1239
+    ],
+    "triangle": [
+     4,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     24,
+     988
+    ],
+    "circle": [
+     9,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     12,
+     1068
+    ],
+    "circle": [
+     5,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     15,
+     414
+    ],
+    "circle": [
+     12,
+     457
+    ],
+    "triangle": [
+     3,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     31,
+     807
+    ],
+    "circle": [
+     15,
+     815
+    ],
+    "triangle": [
+     5,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     34,
+     968
+    ],
+    "circle": [
+     25,
+     965
+    ],
+    "triangle": [
+     5,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     28,
+     773
+    ],
+    "circle": [
+     12,
+     721
+    ],
+    "triangle": [
+     5,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     9,
+     384
+    ],
+    "circle": [
+     16,
+     395
+    ],
+    "triangle": [
+     2,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "name_w16d6_class5_s3",
+  "test_seed": 20261231,
+  "params": 184086,
+  "named": {
+   "rectangle as rectangle": 3284,
+   "rectangle as circle": 59,
+   "rectangle as triangle": 3,
+   "circle as rectangle": 25,
+   "circle as circle": 3328,
+   "triangle as rectangle": 22,
+   "triangle as triangle": 3279
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     17,
+     123
+    ],
+    "circle": [
+     20,
+     605
+    ],
+    "triangle": [
+     16,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     29,
+     676
+    ],
+    "circle": [
+     5,
+     1239
+    ],
+    "triangle": [
+     4,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     13,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     2,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     3,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     8,
+     414
+    ],
+    "circle": [
+     3,
+     457
+    ],
+    "triangle": [
+     2,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     17,
+     807
+    ],
+    "circle": [
+     3,
+     815
+    ],
+    "triangle": [
+     3,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     11,
+     968
+    ],
+    "circle": [
+     5,
+     965
+    ],
+    "triangle": [
+     9,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     19,
+     773
+    ],
+    "circle": [
+     11,
+     721
+    ],
+    "triangle": [
+     5,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     7,
+     384
+    ],
+    "circle": [
+     3,
+     395
+    ],
+    "triangle": [
+     3,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "name_w16d6_map2_s1",
+  "test_seed": 20261231,
+  "params": 188214,
+  "named": {
+   "rectangle as rectangle": 2107,
+   "rectangle as circle": 433,
+   "rectangle as triangle": 806,
+   "circle as rectangle": 2159,
+   "circle as circle": 443,
+   "circle as triangle": 751,
+   "triangle as rectangle": 1598,
+   "triangle as circle": 246,
+   "triangle as triangle": 1457
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     57,
+     123
+    ],
+    "circle": [
+     547,
+     605
+    ],
+    "triangle": [
+     1175,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     252,
+     676
+    ],
+    "circle": [
+     1071,
+     1239
+    ],
+    "triangle": [
+     566,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     374,
+     988
+    ],
+    "circle": [
+     796,
+     906
+    ],
+    "triangle": [
+     103,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     371,
+     1068
+    ],
+    "circle": [
+     478,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     183,
+     484
+    ],
+    "circle": [
+     18,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     170,
+     414
+    ],
+    "circle": [
+     407,
+     457
+    ],
+    "triangle": [
+     222,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     290,
+     807
+    ],
+    "circle": [
+     716,
+     815
+    ],
+    "triangle": [
+     417,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     358,
+     968
+    ],
+    "circle": [
+     818,
+     965
+    ],
+    "triangle": [
+     564,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     293,
+     773
+    ],
+    "circle": [
+     637,
+     721
+    ],
+    "triangle": [
+     422,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     128,
+     384
+    ],
+    "circle": [
+     332,
+     395
+    ],
+    "triangle": [
+     219,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "name_w16d6_map2_s2",
+  "test_seed": 20261231,
+  "params": 188214,
+  "named": {
+   "rectangle as rectangle": 2457,
+   "rectangle as circle": 424,
+   "rectangle as triangle": 465,
+   "circle as rectangle": 2091,
+   "circle as circle": 950,
+   "circle as triangle": 312,
+   "triangle as rectangle": 454,
+   "triangle as circle": 4,
+   "triangle as triangle": 2843
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     52,
+     123
+    ],
+    "circle": [
+     573,
+     605
+    ],
+    "triangle": [
+     242,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     217,
+     676
+    ],
+    "circle": [
+     979,
+     1239
+    ],
+    "triangle": [
+     183,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     250,
+     988
+    ],
+    "circle": [
+     565,
+     906
+    ],
+    "triangle": [
+     33,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     243,
+     1068
+    ],
+    "circle": [
+     271,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     125,
+     484
+    ],
+    "circle": [
+     15,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     119,
+     414
+    ],
+    "circle": [
+     328,
+     457
+    ],
+    "triangle": [
+     49,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     220,
+     807
+    ],
+    "circle": [
+     581,
+     815
+    ],
+    "triangle": [
+     108,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     259,
+     968
+    ],
+    "circle": [
+     687,
+     965
+    ],
+    "triangle": [
+     131,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     185,
+     773
+    ],
+    "circle": [
+     522,
+     721
+    ],
+    "triangle": [
+     116,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     106,
+     384
+    ],
+    "circle": [
+     285,
+     395
+    ],
+    "triangle": [
+     54,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "name_w16d6_map2_s3",
+  "test_seed": 20261231,
+  "params": 188214,
+  "named": {
+   "rectangle as rectangle": 1939,
+   "rectangle as circle": 380,
+   "rectangle as triangle": 1027,
+   "circle as rectangle": 1911,
+   "circle as circle": 394,
+   "circle as triangle": 1048,
+   "triangle as rectangle": 1357,
+   "triangle as circle": 321,
+   "triangle as triangle": 1623
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     64,
+     123
+    ],
+    "circle": [
+     532,
+     605
+    ],
+    "triangle": [
+     1083,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     315,
+     676
+    ],
+    "circle": [
+     1103,
+     1239
+    ],
+    "triangle": [
+     510,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     425,
+     988
+    ],
+    "circle": [
+     800,
+     906
+    ],
+    "triangle": [
+     85,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     428,
+     1068
+    ],
+    "circle": [
+     503,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     172,
+     484
+    ],
+    "circle": [
+     21,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     187,
+     414
+    ],
+    "circle": [
+     399,
+     457
+    ],
+    "triangle": [
+     215,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     338,
+     807
+    ],
+    "circle": [
+     723,
+     815
+    ],
+    "triangle": [
+     426,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     400,
+     968
+    ],
+    "circle": [
+     853,
+     965
+    ],
+    "triangle": [
+     494,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     330,
+     773
+    ],
+    "circle": [
+     632,
+     721
+    ],
+    "triangle": [
+     354,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     152,
+     384
+    ],
+    "circle": [
+     352,
+     395
+    ],
+    "triangle": [
+     189,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "name_w16d6_skip_class5_s1",
+  "test_seed": 20261231,
+  "params": 188694,
+  "named": {
+   "rectangle as rectangle": 3239,
+   "rectangle as circle": 97,
+   "rectangle as triangle": 10,
+   "circle as rectangle": 23,
+   "circle as circle": 3325,
+   "circle as triangle": 5,
+   "triangle as rectangle": 3,
+   "triangle as circle": 2,
+   "triangle as triangle": 3296
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     38,
+     123
+    ],
+    "circle": [
+     13,
+     605
+    ],
+    "triangle": [
+     4,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     41,
+     676
+    ],
+    "circle": [
+     9,
+     1239
+    ],
+    "triangle": [
+     1,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     20,
+     988
+    ],
+    "circle": [
+     4,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     8,
+     1068
+    ],
+    "circle": [
+     2,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     19,
+     414
+    ],
+    "circle": [
+     1,
+     457
+    ],
+    "triangle": [
+     1,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     27,
+     807
+    ],
+    "circle": [
+     5,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     27,
+     968
+    ],
+    "circle": [
+     8,
+     965
+    ],
+    "triangle": [
+     1,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     23,
+     773
+    ],
+    "circle": [
+     11,
+     721
+    ],
+    "triangle": [
+     3,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     11,
+     384
+    ],
+    "circle": [
+     3,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "name_w16d6_skip_class5_s2",
+  "test_seed": 20261231,
+  "params": 188694,
+  "named": {
+   "rectangle as rectangle": 3203,
+   "rectangle as circle": 130,
+   "rectangle as triangle": 13,
+   "circle as rectangle": 37,
+   "circle as circle": 3310,
+   "circle as triangle": 6,
+   "triangle as rectangle": 14,
+   "triangle as circle": 3,
+   "triangle as triangle": 3284
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     51,
+     123
+    ],
+    "circle": [
+     20,
+     605
+    ],
+    "triangle": [
+     11,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     59,
+     676
+    ],
+    "circle": [
+     15,
+     1239
+    ],
+    "triangle": [
+     5,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     20,
+     988
+    ],
+    "circle": [
+     8,
+     906
+    ],
+    "triangle": [
+     1,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     12,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     1,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     23,
+     414
+    ],
+    "circle": [
+     15,
+     457
+    ],
+    "triangle": [
+     4,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     35,
+     807
+    ],
+    "circle": [
+     7,
+     815
+    ],
+    "triangle": [
+     3,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     36,
+     968
+    ],
+    "circle": [
+     9,
+     965
+    ],
+    "triangle": [
+     4,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     36,
+     773
+    ],
+    "circle": [
+     9,
+     721
+    ],
+    "triangle": [
+     3,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     13,
+     384
+    ],
+    "circle": [
+     3,
+     395
+    ],
+    "triangle": [
+     3,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "name_w16d6_skip_class5_s3",
+  "test_seed": 20261231,
+  "params": 188694,
+  "named": {
+   "rectangle as rectangle": 3248,
+   "rectangle as circle": 88,
+   "rectangle as triangle": 10,
+   "circle as rectangle": 5,
+   "circle as circle": 3346,
+   "circle as triangle": 2,
+   "triangle as rectangle": 2,
+   "triangle as triangle": 3299
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     44,
+     123
+    ],
+    "circle": [
+     7,
+     605
+    ],
+    "triangle": [
+     0,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     38,
+     676
+    ],
+    "circle": [
+     0,
+     1239
+    ],
+    "triangle": [
+     2,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     12,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     3,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     1,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     16,
+     414
+    ],
+    "circle": [
+     0,
+     457
+    ],
+    "triangle": [
+     0,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     28,
+     807
+    ],
+    "circle": [
+     1,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     26,
+     968
+    ],
+    "circle": [
+     3,
+     965
+    ],
+    "triangle": [
+     0,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     16,
+     773
+    ],
+    "circle": [
+     2,
+     721
+    ],
+    "triangle": [
+     2,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     12,
+     384
+    ],
+    "circle": [
+     1,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "size_w8d6_s1",
+  "test_seed": 20261231,
+  "params": 46350,
+  "named": {
+   "rectangle as rectangle": 3341,
+   "rectangle as circle": 4,
+   "rectangle as triangle": 1,
+   "circle as rectangle": 3,
+   "circle as circle": 3350,
+   "triangle as rectangle": 2,
+   "triangle as triangle": 3299
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     3,
+     123
+    ],
+    "circle": [
+     3,
+     605
+    ],
+    "triangle": [
+     2,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     2,
+     676
+    ],
+    "circle": [
+     0,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     0,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     0,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     1,
+     414
+    ],
+    "circle": [
+     0,
+     457
+    ],
+    "triangle": [
+     0,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     1,
+     807
+    ],
+    "circle": [
+     1,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     1,
+     968
+    ],
+    "circle": [
+     0,
+     965
+    ],
+    "triangle": [
+     2,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     2,
+     773
+    ],
+    "circle": [
+     0,
+     721
+    ],
+    "triangle": [
+     0,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     0,
+     384
+    ],
+    "circle": [
+     2,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "size_w8d6_s2",
+  "test_seed": 20261231,
+  "params": 46350,
+  "named": {
+   "rectangle as rectangle": 3340,
+   "rectangle as circle": 6,
+   "circle as rectangle": 6,
+   "circle as circle": 3347,
+   "triangle as rectangle": 5,
+   "triangle as triangle": 3296
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     3,
+     123
+    ],
+    "circle": [
+     6,
+     605
+    ],
+    "triangle": [
+     5,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     2,
+     676
+    ],
+    "circle": [
+     0,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     0,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     0,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     1,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     0,
+     414
+    ],
+    "circle": [
+     1,
+     457
+    ],
+    "triangle": [
+     1,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     2,
+     807
+    ],
+    "circle": [
+     0,
+     815
+    ],
+    "triangle": [
+     1,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     2,
+     968
+    ],
+    "circle": [
+     2,
+     965
+    ],
+    "triangle": [
+     1,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     0,
+     773
+    ],
+    "circle": [
+     1,
+     721
+    ],
+    "triangle": [
+     2,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     2,
+     384
+    ],
+    "circle": [
+     2,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "size_w8d6_s3",
+  "test_seed": 20261231,
+  "params": 46350,
+  "named": {
+   "rectangle as rectangle": 3329,
+   "rectangle as circle": 14,
+   "rectangle as triangle": 3,
+   "circle as rectangle": 4,
+   "circle as circle": 3349,
+   "triangle as rectangle": 2,
+   "triangle as triangle": 3299
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     1,
+     123
+    ],
+    "circle": [
+     4,
+     605
+    ],
+    "triangle": [
+     2,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     8,
+     676
+    ],
+    "circle": [
+     0,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     8,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     0,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     2,
+     414
+    ],
+    "circle": [
+     0,
+     457
+    ],
+    "triangle": [
+     2,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     5,
+     807
+    ],
+    "circle": [
+     0,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     4,
+     968
+    ],
+    "circle": [
+     2,
+     965
+    ],
+    "triangle": [
+     0,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     3,
+     773
+    ],
+    "circle": [
+     0,
+     721
+    ],
+    "triangle": [
+     0,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     3,
+     384
+    ],
+    "circle": [
+     2,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "skip_w16d6_long_s1",
+  "test_seed": 20261231,
+  "params": 188694,
+  "named": {
+   "rectangle as rectangle": 3344,
+   "rectangle as circle": 2,
+   "circle as circle": 3353,
+   "triangle as rectangle": 3,
+   "triangle as triangle": 3298
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     1,
+     123
+    ],
+    "circle": [
+     0,
+     605
+    ],
+    "triangle": [
+     3,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     1,
+     676
+    ],
+    "circle": [
+     0,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     0,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     0,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     0,
+     414
+    ],
+    "circle": [
+     0,
+     457
+    ],
+    "triangle": [
+     1,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     1,
+     807
+    ],
+    "circle": [
+     0,
+     815
+    ],
+    "triangle": [
+     1,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     1,
+     968
+    ],
+    "circle": [
+     0,
+     965
+    ],
+    "triangle": [
+     1,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     0,
+     773
+    ],
+    "circle": [
+     0,
+     721
+    ],
+    "triangle": [
+     0,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     0,
+     384
+    ],
+    "circle": [
+     0,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "skip_w16d6_long_s2",
+  "test_seed": 20261231,
+  "params": 188694,
+  "named": {
+   "rectangle as rectangle": 3329,
+   "rectangle as circle": 15,
+   "rectangle as triangle": 2,
+   "circle as rectangle": 1,
+   "circle as circle": 3352,
+   "triangle as rectangle": 1,
+   "triangle as triangle": 3300
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     11,
+     123
+    ],
+    "circle": [
+     1,
+     605
+    ],
+    "triangle": [
+     1,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     3,
+     676
+    ],
+    "circle": [
+     0,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     2,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     1,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     1,
+     414
+    ],
+    "circle": [
+     0,
+     457
+    ],
+    "triangle": [
+     0,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     3,
+     807
+    ],
+    "circle": [
+     0,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     5,
+     968
+    ],
+    "circle": [
+     0,
+     965
+    ],
+    "triangle": [
+     1,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     7,
+     773
+    ],
+    "circle": [
+     1,
+     721
+    ],
+    "triangle": [
+     0,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     1,
+     384
+    ],
+    "circle": [
+     0,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "skip_w16d6_long_s3",
+  "test_seed": 20261231,
+  "params": 188694,
+  "named": {
+   "rectangle as rectangle": 3339,
+   "rectangle as circle": 5,
+   "rectangle as triangle": 2,
+   "circle as circle": 3353,
+   "triangle as rectangle": 2,
+   "triangle as triangle": 3299
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     2,
+     123
+    ],
+    "circle": [
+     0,
+     605
+    ],
+    "triangle": [
+     1,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     3,
+     676
+    ],
+    "circle": [
+     0,
+     1239
+    ],
+    "triangle": [
+     0,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     2,
+     988
+    ],
+    "circle": [
+     0,
+     906
+    ],
+    "triangle": [
+     1,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     0,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     0,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     2,
+     414
+    ],
+    "circle": [
+     0,
+     457
+    ],
+    "triangle": [
+     0,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     1,
+     807
+    ],
+    "circle": [
+     0,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     2,
+     968
+    ],
+    "circle": [
+     0,
+     965
+    ],
+    "triangle": [
+     2,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     0,
+     773
+    ],
+    "circle": [
+     0,
+     721
+    ],
+    "triangle": [
+     0,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     2,
+     384
+    ],
+    "circle": [
+     0,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "skip_w16d6_s1",
+  "test_seed": 20261231,
+  "params": 188694,
+  "named": {
+   "rectangle as rectangle": 3274,
+   "rectangle as circle": 65,
+   "rectangle as triangle": 7,
+   "circle as rectangle": 12,
+   "circle as circle": 3337,
+   "circle as triangle": 4,
+   "triangle as rectangle": 2,
+   "triangle as triangle": 3299
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     24,
+     123
+    ],
+    "circle": [
+     12,
+     605
+    ],
+    "triangle": [
+     1,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     34,
+     676
+    ],
+    "circle": [
+     3,
+     1239
+    ],
+    "triangle": [
+     1,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     13,
+     988
+    ],
+    "circle": [
+     1,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     0,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     1,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     6,
+     414
+    ],
+    "circle": [
+     1,
+     457
+    ],
+    "triangle": [
+     0,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     23,
+     807
+    ],
+    "circle": [
+     4,
+     815
+    ],
+    "triangle": [
+     0,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     18,
+     968
+    ],
+    "circle": [
+     2,
+     965
+    ],
+    "triangle": [
+     1,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     19,
+     773
+    ],
+    "circle": [
+     5,
+     721
+    ],
+    "triangle": [
+     1,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     6,
+     384
+    ],
+    "circle": [
+     4,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "skip_w16d6_s2",
+  "test_seed": 20261231,
+  "params": 188694,
+  "named": {
+   "rectangle as rectangle": 3022,
+   "rectangle as circle": 302,
+   "rectangle as triangle": 22,
+   "circle as rectangle": 40,
+   "circle as circle": 3307,
+   "circle as triangle": 6,
+   "triangle as rectangle": 35,
+   "triangle as circle": 3,
+   "triangle as triangle": 3263
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     68,
+     123
+    ],
+    "circle": [
+     35,
+     605
+    ],
+    "triangle": [
+     24,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     145,
+     676
+    ],
+    "circle": [
+     6,
+     1239
+    ],
+    "triangle": [
+     10,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     72,
+     988
+    ],
+    "circle": [
+     5,
+     906
+    ],
+    "triangle": [
+     4,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     37,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     2,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     39,
+     414
+    ],
+    "circle": [
+     10,
+     457
+    ],
+    "triangle": [
+     7,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     89,
+     807
+    ],
+    "circle": [
+     7,
+     815
+    ],
+    "triangle": [
+     7,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     93,
+     968
+    ],
+    "circle": [
+     11,
+     965
+    ],
+    "triangle": [
+     11,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     72,
+     773
+    ],
+    "circle": [
+     11,
+     721
+    ],
+    "triangle": [
+     9,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     31,
+     384
+    ],
+    "circle": [
+     7,
+     395
+    ],
+    "triangle": [
+     4,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "skip_w16d6_s3",
+  "test_seed": 20261231,
+  "params": 188694,
+  "named": {
+   "rectangle as rectangle": 3236,
+   "rectangle as circle": 105,
+   "rectangle as triangle": 5,
+   "circle as rectangle": 30,
+   "circle as circle": 3320,
+   "circle as triangle": 3,
+   "triangle as rectangle": 14,
+   "triangle as circle": 3,
+   "triangle as triangle": 3284
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     37,
+     123
+    ],
+    "circle": [
+     22,
+     605
+    ],
+    "triangle": [
+     10,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     43,
+     676
+    ],
+    "circle": [
+     8,
+     1239
+    ],
+    "triangle": [
+     7,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     23,
+     988
+    ],
+    "circle": [
+     3,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     5,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     2,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     18,
+     414
+    ],
+    "circle": [
+     6,
+     457
+    ],
+    "triangle": [
+     6,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     28,
+     807
+    ],
+    "circle": [
+     5,
+     815
+    ],
+    "triangle": [
+     1,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     34,
+     968
+    ],
+    "circle": [
+     10,
+     965
+    ],
+    "triangle": [
+     5,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     19,
+     773
+    ],
+    "circle": [
+     9,
+     721
+    ],
+    "triangle": [
+     5,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     11,
+     384
+    ],
+    "circle": [
+     3,
+     395
+    ],
+    "triangle": [
+     0,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "skip_w8d6_s1",
+  "test_seed": 20261231,
+  "params": 47502,
+  "named": {
+   "rectangle as rectangle": 2125,
+   "rectangle as circle": 913,
+   "rectangle as triangle": 308,
+   "circle as rectangle": 748,
+   "circle as circle": 2401,
+   "circle as triangle": 204,
+   "triangle as rectangle": 105,
+   "triangle as circle": 13,
+   "triangle as triangle": 3183
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     70,
+     123
+    ],
+    "circle": [
+     397,
+     605
+    ],
+    "triangle": [
+     42,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     320,
+     676
+    ],
+    "circle": [
+     367,
+     1239
+    ],
+    "triangle": [
+     65,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     388,
+     988
+    ],
+    "circle": [
+     123,
+     906
+    ],
+    "triangle": [
+     11,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     337,
+     1068
+    ],
+    "circle": [
+     62,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     104,
+     484
+    ],
+    "circle": [
+     3,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     169,
+     414
+    ],
+    "circle": [
+     102,
+     457
+    ],
+    "triangle": [
+     19,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     314,
+     807
+    ],
+    "circle": [
+     224,
+     815
+    ],
+    "triangle": [
+     35,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     338,
+     968
+    ],
+    "circle": [
+     272,
+     965
+    ],
+    "triangle": [
+     30,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     275,
+     773
+    ],
+    "circle": [
+     227,
+     721
+    ],
+    "triangle": [
+     26,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     125,
+     384
+    ],
+    "circle": [
+     127,
+     395
+    ],
+    "triangle": [
+     8,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "skip_w8d6_s2",
+  "test_seed": 20261231,
+  "params": 47502,
+  "named": {
+   "rectangle as rectangle": 3142,
+   "rectangle as circle": 150,
+   "rectangle as triangle": 54,
+   "circle as rectangle": 58,
+   "circle as circle": 3282,
+   "circle as triangle": 13,
+   "triangle as rectangle": 17,
+   "triangle as circle": 1,
+   "triangle as triangle": 3283
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     42,
+     123
+    ],
+    "circle": [
+     42,
+     605
+    ],
+    "triangle": [
+     11,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     105,
+     676
+    ],
+    "circle": [
+     27,
+     1239
+    ],
+    "triangle": [
+     7,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     43,
+     988
+    ],
+    "circle": [
+     2,
+     906
+    ],
+    "triangle": [
+     0,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     10,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     3,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     22,
+     414
+    ],
+    "circle": [
+     14,
+     457
+    ],
+    "triangle": [
+     6,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     57,
+     807
+    ],
+    "circle": [
+     12,
+     815
+    ],
+    "triangle": [
+     3,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     51,
+     968
+    ],
+    "circle": [
+     21,
+     965
+    ],
+    "triangle": [
+     4,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     46,
+     773
+    ],
+    "circle": [
+     16,
+     721
+    ],
+    "triangle": [
+     2,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     28,
+     384
+    ],
+    "circle": [
+     8,
+     395
+    ],
+    "triangle": [
+     3,
+     386
+    ]
+   }
+  }
+ },
+ {
+  "run": "skip_w8d6_s3",
+  "test_seed": 20261231,
+  "params": 47502,
+  "named": {
+   "rectangle as rectangle": 3146,
+   "rectangle as circle": 159,
+   "rectangle as triangle": 41,
+   "circle as rectangle": 65,
+   "circle as circle": 3272,
+   "circle as triangle": 16,
+   "triangle as rectangle": 19,
+   "triangle as circle": 1,
+   "triangle as triangle": 3281
+  },
+  "by_area": {
+   "0-500": {
+    "rectangle": [
+     52,
+     123
+    ],
+    "circle": [
+     57,
+     605
+    ],
+    "triangle": [
+     5,
+     2205
+    ]
+   },
+   "500-700": {
+    "rectangle": [
+     91,
+     676
+    ],
+    "circle": [
+     21,
+     1239
+    ],
+    "triangle": [
+     11,
+     943
+    ]
+   },
+   "700-900": {
+    "rectangle": [
+     39,
+     988
+    ],
+    "circle": [
+     3,
+     906
+    ],
+    "triangle": [
+     4,
+     153
+    ]
+   },
+   "900-1200": {
+    "rectangle": [
+     14,
+     1068
+    ],
+    "circle": [
+     0,
+     582
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   },
+   "1200-1600": {
+    "rectangle": [
+     4,
+     484
+    ],
+    "circle": [
+     0,
+     21
+    ],
+    "triangle": [
+     0,
+     0
+    ]
+   }
+  },
+  "by_contrast": {
+   "0-100": {
+    "rectangle": [
+     22,
+     414
+    ],
+    "circle": [
+     11,
+     457
+    ],
+    "triangle": [
+     4,
+     417
+    ]
+   },
+   "100-150": {
+    "rectangle": [
+     50,
+     807
+    ],
+    "circle": [
+     20,
+     815
+    ],
+    "triangle": [
+     7,
+     793
+    ]
+   },
+   "150-200": {
+    "rectangle": [
+     62,
+     968
+    ],
+    "circle": [
+     23,
+     965
+    ],
+    "triangle": [
+     5,
+     967
+    ]
+   },
+   "200-250": {
+    "rectangle": [
+     42,
+     773
+    ],
+    "circle": [
+     15,
+     721
+    ],
+    "triangle": [
+     3,
+     738
+    ]
+   },
+   "250-442": {
+    "rectangle": [
+     24,
+     384
+    ],
+    "circle": [
+     12,
+     395
+    ],
+    "triangle": [
+     1,
+     386
+    ]
+   }
+  }
+ }
+]

@@ -53,7 +53,7 @@ each time they were shown, 100 images did as well as 10,000 plain ones.
 
 Every number is an average or a count over at least three training runs, scored on images no model
 has seen. The full write-ups, one question each, are in the [reports](docs/reports/README.md). More are
-in progress, on naming, several shapes, model size, what the training images look
+in progress, on error functions, several shapes, model size, what the training images look
 like, and how established models compare.
 
 ## Run it

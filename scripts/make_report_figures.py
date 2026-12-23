@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import yaml
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 
 from data.augment import augment
 from data.dataset_config import DatasetConfig, build_gpu_loader
@@ -140,6 +140,38 @@ def where_before_what(out: Path) -> None:
     fig.suptitle("A model learns where a shape is long before it learns what it is",
                  x=0.125, y=0.985, ha="left", color=INK, fontsize=12)
     fig.savefig(out / "03_where_before_what.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def small_shapes_look_alike(out: Path) -> None:
+    runs = load("03_naming_errors.json")
+    fig, (pixels, ax) = plt.subplots(1, 2, figsize=(11.5, 4.2), gridspec_kw={"width_ratios": (1.25, 1), "wspace": 0.16})
+    canvas, places = np.zeros((72, 101)), ((2, 20), (30, 26), (65, 34))
+    for left, size in places:  # a square above a circle of the same size
+        y, x = np.mgrid[:size, :size] + 0.5 - size / 2
+        circle = x ** 2 + y ** 2 <= (size / 2) ** 2
+        canvas[35 - size:35, left:left + size] = np.where(circle, 1, 2)  # 2: the corners
+        canvas[37:37 + size, left:left + size] = circle
+        pixels.annotate(f"{size} px", (left + size / 2, 73), ha="center", va="top", color=INK, fontsize=10,
+                        annotation_clip=False)
+    pixels.imshow(canvas, cmap=ListedColormap(["white", "#b9b9b9", WRONG]), interpolation="nearest")
+    pixels.axis("off")
+    pixels.set_title("What tells a square from a circle: its corners", loc="left", color=INK, fontsize=11)
+    short = [r for r in runs if r["run"].startswith("decay_w16d6_e500")]
+    bins = list(short[0]["by_area"])
+    for name, color in zip(("rectangle", "circle", "triangle"), COLORS):
+        rows = [[r["by_area"][b][name] for r in short] for b in bins]
+        points = [(i, 100 * sum(w for w, _ in row) / sum(n for _, n in row))
+                  for i, row in enumerate(rows) if sum(n for _, n in row) >= 300]
+        ax.plot(*zip(*points), color=color, lw=2, marker="o", ms=8, mec="white", mew=1.5, label=name.capitalize() + "s")
+    ax.set_xticks(range(len(bins)), ["under\n500", "500-\n700", "700-\n900", "900-\n1,200", "1,200-\n1,600"])
+    ax.set_xlabel("Pixels the shape covers", color=MUTED)
+    ax.set_ylim(-0.5, 18)
+    ax.set_yticks(range(0, 16, 5), [f"{v}%" for v in range(0, 16, 5)])
+    ax.set_title("Shapes misnamed after 500 epochs", loc="left", color=INK, fontsize=11)
+    ax.legend(frameon=False, labelcolor=INK, fontsize=10, loc="upper right")
+    plain_axes(ax)
+    fig.savefig(out / "03_small_shapes_look_alike.png", dpi=130, facecolor="white", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -559,8 +591,8 @@ def augment_or_vary(out: Path) -> None:
     plt.close(fig)
 
 
-FIGURES = (coordinates_vs_heatmap, depth, where_before_what, steady_vs_shrinking, joined_vs_single, branch_roles,
-           fixed_vs_unlimited, learning_then_memorizing, stretching_a_small_set)
+FIGURES = (coordinates_vs_heatmap, depth, where_before_what, small_shapes_look_alike, steady_vs_shrinking,
+           joined_vs_single, branch_roles, fixed_vs_unlimited, learning_then_memorizing, stretching_a_small_set)
 
 
 def main() -> None:
