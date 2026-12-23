@@ -51,6 +51,9 @@ train_on:
   sizes_from_10: {train: {shape_size_range: [10, 128]}}
   plain+zoom: {augment: [zoom]}
 
+  # One kind of shape only: does it learn to find the others?
+  rectangles: {train: {shape_types: [RECTANGLE]}}
+
   # The narrowest images (one color scheme, upright, one size), alone and with every augmentation.
   narrow: {train: &narrow {<<: *warm_on_cool, rotate_shapes: false, shape_size_range: [40, 64]}}
   narrow+all: {train: *narrow, augment: [zoom, rotate, color_mix, edges, low_contrast, blur, noise]}
@@ -83,3 +86,6 @@ test_on:
   cool on warm: {shape_color_range: *cool, background_color_range: *warm}
   upright: {rotate_shapes: false}
   10-20 px: {shape_size_range: [10, 20]}
+  128-180 px: {shape_size_range: [128, 180], largest: 0.95}
+  180-240 px: {shape_size_range: [180, 240], largest: 0.95}
+  many colors: {multicolor_chance: 1.0}

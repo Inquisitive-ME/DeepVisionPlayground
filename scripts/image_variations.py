@@ -35,8 +35,10 @@ from torchvision import transforms
 from data.annotations import ShapeOutline, ShapeType
 from data.dataset_config import DatasetConfig, build_cpu_dataset, build_gpu_loader
 from data.gpu_shapes import plan_batch, render_batch
+from data.new_shapes import NEW_SHAPES, draw_new_shapes
+from data.prepare import PREPARE, rule
 from data.synthetic_shapes_dataset import ShapeDataset
-from scripts.eval_by_size import SIZES, TEST_SEED
+from scripts.eval_by_size import SIZES, TEST_SEED, predict
 from scripts.eval_sweep import _load_run
 
 IMAGE_SIZE = (256, 256)
@@ -75,19 +77,39 @@ def summarize(errors: torch.Tensor, shape: torch.Tensor, named: torch.Tensor,
     }
 
 
+class Rule(torch.nn.Module):
+    """``rule`` from data/prepare.py, dressed up as a network, to be scored like one."""
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return x
+
+    def decode(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        return rule(x)
+
+
+def load(run_dir: Path) -> tuple[Any, dict[str, Any]]:
+    """(model, training config); the name "rule" stands for the rule without a network."""
+    if run_dir.name == "rule":
+        return Rule(), {"task": "rule"}
+    model, cfg, _, _ = _load_run(run_dir)
+    return model, cfg
+
+
 @torch.no_grad()
 def score(study: dict[str, Any], run_dirs: list[Path], num_images: int, test_seed: int,
-          pil: bool = False) -> list[dict[str, Any]]:
+          pil: bool = False, prepare: str = "nothing") -> list[dict[str, Any]]:
     """Score every run on every kind of test image, ``num_images`` for each shape size.
+    ``prepare`` names what is done to a picture before the network sees it (data/prepare.py).
 
     ``accuracy`` names the shape at the center the model found. ``accuracy_at_true_center``
     reads the name at the true center instead: if only that one is high, the model can
     still name the shape and fails at finding it."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    runs: list[tuple[Any, dict[str, Any], Any, Any]] = [_load_run(d) for d in run_dirs]
+    runs = [load(d) for d in run_dirs]
     results: list[dict[str, Any]] = [
-        {"run": d.name, "epochs": cfg["epochs"], "seed": cfg["seed"], "test_seed": test_seed, "tests": {}}
-        for d, (_, cfg, _, _) in zip(run_dirs, runs)
+        {"run": d.name, "epochs": cfg.get("epochs"), "seed": cfg.get("seed"), "test_seed": test_seed,
+         "prepare": prepare, "tests": {}}
+        for d, (_, cfg) in zip(run_dirs, runs)
     ]
     plain = DatasetConfig.default_for_task("heatmap")
     for name, overrides in study["test_on"].items():
@@ -101,11 +123,14 @@ def score(study: dict[str, Any], run_dirs: list[Path], num_images: int, test_see
                 images = images.to(device)
                 truth = torch.tensor([a[0]["center"] for a in anns], device=device) * IMAGE_SIZE[0]
                 shape = torch.tensor([a[0]["shape"] for a in anns], device=device)
-                for i, (model, _, _, _) in enumerate(runs):
-                    out = model(images)
-                    centers, classes = model.decode(out)
-                    cell = (truth / out.stride).round().long().clamp(0, out.heatmap.shape[-1] - 1)
-                    there = out.class_logits[torch.arange(len(images)), :, cell[:, 1], cell[:, 0]].argmax(dim=1)
+                shown, carry_back = PREPARE[prepare](images)
+                for i, (model, cfg) in enumerate(runs):
+                    centers, classes = predict(model, cfg["task"], shown)
+                    centers, there = carry_back(centers), classes
+                    if cfg["task"] == "heatmap" and "pose" not in prepare:
+                        out = model(shown)
+                        cell = (truth / out.stride).round().long().clamp(0, out.heatmap.shape[-1] - 1)
+                        there = out.class_logits[torch.arange(len(images)), :, cell[:, 1], cell[:, 0]].argmax(dim=1)
                     found[i].append(torch.stack(
                         [(centers - truth).norm(dim=1), shape, classes, there]).cpu())
             for i, parts in enumerate(found):
@@ -155,6 +180,30 @@ def sweep(kind: str, run_dirs: list[Path], num_images: int, test_seed: int) -> d
     return {k: torch.cat([b[k].cpu() for b in batches]).numpy() for k in batches[0]}
 
 
+@torch.no_grad()
+def score_new_shapes(run_dirs: list[Path], num_images: int, test_seed: int) -> list[dict[str, Any]]:
+    """How far each run is from the center of mass of shapes it never saw, and what it calls them."""
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    runs = [load(d) for d in run_dirs]
+    results: list[dict[str, Any]] = [{"run": d.name, "test_seed": test_seed, "tests": {}} for d in run_dirs]
+    for name in NEW_SHAPES:
+        rng = random.Random(f"{test_seed}-{name}")
+        answers: list[list[tuple[torch.Tensor, torch.Tensor]]] = [[] for _ in runs]
+        for _ in range(math.ceil(num_images / 100)):
+            images, truth = draw_new_shapes([name] * 100, rng, IMAGE_SIZE[0], device)
+            for i, (model, cfg) in enumerate(runs):
+                centers, classes = predict(model, cfg["task"], images)
+                answers[i].append(((centers - truth).norm(dim=1), classes))
+        for result, parts in zip(results, answers):
+            errors, named = (torch.cat(p) for p in zip(*parts))
+            result["tests"][name] = {
+                "median_px": round(errors.median().item(), 3), "p90_px": round(errors.quantile(0.9).item(), 3),
+                "found": round((errors <= FOUND_PX).float().mean().item(), 4),
+                "named_as": torch.bincount(named, minlength=len(ShapeType)).tolist(),
+            }
+    return results
+
+
 def example_images(dc: DatasetConfig, count: int, seed: int) -> tuple[torch.Tensor, list[list[dict]]]:
     """Always drawn on the CPU, so that a figure can draw the same images again."""
     return next(iter(build_gpu_loader(dc, batch_size=count, num_images=count, image_size=IMAGE_SIZE,
@@ -181,6 +230,9 @@ def main() -> None:
     p.add_argument("--score", type=Path, nargs="+", metavar="RUN_DIR")
     p.add_argument("--out", type=Path)
     p.add_argument("--sweep", choices=SWEEPS, help="With --score: save every answer on this kind of image")
+    p.add_argument("--new-shapes", action="store_true", help="With --score: test on shapes nothing was trained on")
+    p.add_argument("--prepare", choices=PREPARE, nargs="+", default=["nothing"],
+                   help="With --score: change the pictures like this before the network sees them")
     p.add_argument("--examples", type=int, metavar="N", help="With --score: save answers to N images of each kind")
     p.add_argument("--num-images", type=int, default=1000, help="Test images per kind and size group")
     p.add_argument("--test-seed", type=int, default=TEST_SEED, help="Which test images to generate")
@@ -199,7 +251,9 @@ def main() -> None:
         elif args.examples:
             args.out.write_text(json.dumps(examples(study, args.score[0], args.examples, args.test_seed)) + "\n")
         else:
-            results = score(study, args.score, args.num_images, args.test_seed, args.pil)
+            results = score_new_shapes(args.score, args.num_images, args.test_seed) if args.new_shapes else [
+                r for prepare in args.prepare
+                for r in score(study, args.score, args.num_images, args.test_seed, args.pil, prepare)]
             args.out.write_text("[\n" + ",\n".join(json.dumps(r) for r in results) + "\n]\n")
 
 
