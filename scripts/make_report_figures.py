@@ -397,23 +397,27 @@ def show(ax: Any, image: torch.Tensor) -> None:
 def changed_images(out: Path) -> None:
     """The first three test images of each kind, with the answers of a model trained on plain ones."""
     saved = json.loads((REPORTS / "data" / "10_examples.json").read_text())
-    tests = yaml.safe_load(STUDY.read_text())["test_on"]
+    study = yaml.safe_load(STUDY.read_text())
     plain = by_training("10_scores.json")["plain"]
-    kinds = [("plain", "Plain"), ("thick outline", "Thick outline"), ("thin outline", "Thin outline"),
+    unseen = [size for r in by_training("10_unseen_shapes.json")["plain"] for shape in ("hexagon", "cup", "star")
+              for size in r["shapes"][shape].values()]
+    kinds = [("plain", "Plain"), ("new shapes", "New shapes"), ("thin outline", "Thin outline"),
              ("texture", "Textured background"), ("noise 80", "Strong noise"), ("blur 4", "Blur"),
-             ("contrast 5-10", "Low contrast"), ("10-20 px", "Tiny")]
+             ("contrast 5-10", "Low contrast"), ("10-20 px", "Tiny"), ("180-240 px", "Huge")]
     fig, axes = plt.subplots(3, len(kinds), figsize=(2.05 * len(kinds), 7.2))
     for column, (kind, label) in zip(axes.T, kinds):
-        images, anns = example_images(DatasetConfig.default_for_task("heatmap").merged(tests[kind]), 3, saved["seed"])
-        for ax, image, ann, answer in zip(column, images, anns, saved["answers"][kind]):
+        images, shapes = example_images(study, kind, 3, saved["seed"])
+        for ax, image, shape, answer in zip(column, images, shapes, saved["answers"][kind]):
             show(ax, image)
             for color, width in (("white", 3.2), ("black", 1.4)):
                 ax.plot(*answer["center"], "o", ms=9, mfc="none", mec=color, mew=width)
-            right = answer["named"] == ann[0]["shape"]
-            ax.set_xlabel(("\u2713 " if right else "\u2717 ") + SHAPES[answer["named"]], fontsize=10,
-                          color=INK if right else WRONG, fontweight="normal" if right else "bold")
-        column[0].set_title(f"{label}\nfound {score(plain, kind, 'found'):.0f}%, "
-                            f"named {score(plain, kind, 'accuracy'):.0f}%", fontsize=9.5, color=INK, loc="left")
+            right = answer["named"] == shape
+            mark = "calls it a " if shape < 0 else "\u2713 " if right else "\u2717 "
+            ax.set_xlabel(mark + SHAPES[answer["named"]], fontsize=10, color=INK if right or shape < 0 else WRONG,
+                          fontweight="normal" if right or shape < 0 else "bold")
+        rates = f"found {100 * mean(u['within_5_px'] for u in unseen):.0f}%" if kind == "new shapes" else (
+            f"found {score(plain, kind, 'found'):.0f}%, named {score(plain, kind, 'accuracy'):.0f}%")
+        column[0].set_title(f"{label}\n{rates}", fontsize=9.5, color=INK, loc="left")
     fig.tight_layout(w_pad=0.4, h_pad=0.6)
     fig.savefig(out / "10_changed_images.png", dpi=90, facecolor="white", bbox_inches="tight")
     plt.close(fig)
@@ -555,27 +559,35 @@ def color_reach(out: Path) -> None:
     plt.close(fig)
 
 
-# weakness: (test images, trained without, with augmentation, with the real thing)
-REMEDIES = (
-    ("Other colors", "plain", "warm_on_cool", "warm_on_cool+color_mix", "plain"),
-    ("Other angles", "plain", "upright", "upright+rotate", "plain"),
-    ("Other sizes", "plain", "mid_sizes", "mid_sizes+zoom", "plain"),
-    ("Thin outlines", "thin outline", "plain", "plain+edges", "fill_and_outlines"),
-    ("Thick outlines", "thick outline", "plain", "plain+edges", "fill_and_outlines"),
-    ("Textured background", "texture", "plain", "plain+degrade", "textures"),
+# label: (test images, then what was trained on: without it, augmented, varied; what was prepared)
+WAYS_OUT = (
+    ("Other colors", "plain", "warm_on_cool", "warm_on_cool+color_mix", "plain", "clean"),
+    ("Other angles", "plain", "upright", "upright+rotate", "plain", "clean, pose and turn"),
+    ("Other sizes", "plain", "mid_sizes", "mid_sizes+zoom", "plain", "clean and pose"),
+    ("Thin outlines", "thin outline", "plain", "plain+edges", "fill_and_outlines", "clean"),
+    ("Textured background", "texture", "plain", "plain+degrade", "textures", "clean"),
+    ("Strong noise", "noise 80", "plain", "plain+degrade", None, "clean"),
+    ("Low contrast", "contrast 5-10", "plain", "plain+degrade", None, "clean"),
+    ("Tiny shapes", "10-20 px", "plain", "plain+zoom", "sizes_from_10", "clean and pose"),
 )
 
 
-def augment_or_vary(out: Path) -> None:
+def three_ways_out(out: Path) -> None:
     runs = by_training("10_scores.json")
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4), sharey=True)
+    prepared = by_training("10_prepared.json")
+    looks = ((MUTED, "o", 9, "As it is"), (COLORS[0], "o", 13, "Trained on varied images"),
+             (COLORS[1], "D", 7, "Trained with augmentation"), (COLORS[2], "^", 9, "Knowledge, no training"))
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5), sharey=True)
     for ax, metric, title in zip(axes, ("found", "accuracy"), ("Found within 5 px (%)", "Named correctly (%)")):
-        for y, (_, test, before, augmented, real) in enumerate(REMEDIES):
-            values = [score(runs[name], test, metric) for name in (before, augmented, real)]
-            ax.plot([min(values), max(values)], [y, y], color=GRID, lw=3, zorder=1)
-            for v, color, marker, size in zip(values, (MUTED, COLORS[1], COLORS[0]), "oDo", (9, 7, 12)):
-                ax.plot(v, y, marker, ms=size, color=color, mec="white", mew=1.5, zorder=3 - size / 20)
-        ax.set_yticks(range(len(REMEDIES)), [r[0] for r in REMEDIES])
+        for y, (_, test, before, augmented, varied, preparation) in enumerate(WAYS_OUT):
+            values = [score(runs[name], test, metric) if name in runs else None for name in (before, varied, augmented)]
+            values.append(score([r for r in prepared[before] if r["prepare"] == preparation], test, metric))
+            known = [v for v in values if v is not None]
+            ax.plot([min(known), max(known)], [y, y], color=GRID, lw=3, zorder=1)
+            for v, (color, marker, size, _) in zip(values, looks):
+                if v is not None:
+                    ax.plot(v, y, marker, ms=size, color=color, mec="white", mew=1.2, zorder=3 - size / 20)
+        ax.set_yticks(range(len(WAYS_OUT)), [w[0] for w in WAYS_OUT])
         ax.set_xlim(0, 104)
         ax.set_title(title, loc="left", color=INK, fontsize=11)
         plain_axes(ax)
@@ -583,18 +595,18 @@ def augment_or_vary(out: Path) -> None:
         ax.grid(axis="x", color=GRID, lw=1)
         ax.tick_params(axis="y", colors=INK)
     axes[0].invert_yaxis()
-    for label, color, marker, size in (("Without it in training", MUTED, "o", 9), ("Augmentation", COLORS[1], "D", 7),
-                                       ("The real thing", COLORS[0], "o", 12)):
-        axes[0].plot([], [], marker, ms=size, color=color, label=label)
-    axes[0].legend(frameon=False, labelcolor=INK, fontsize=10, loc="lower left")
+    handles = [axes[0].plot([], [], marker, ms=size, color=color, label=label)[0]
+               for color, marker, size, label in looks]
+    fig.legend(handles=handles, frameon=False, labelcolor=INK, fontsize=10, loc="lower center", ncols=4,
+               bbox_to_anchor=(0.5, -0.06))
     fig.tight_layout()
-    fig.savefig(out / "10_augment_or_vary.png", dpi=110, facecolor="white", bbox_inches="tight")
+    fig.savefig(out / "10_three_ways_out.png", dpi=110, facecolor="white", bbox_inches="tight")
     plt.close(fig)
 
 
 FIGURES = (coordinates_vs_heatmap, depth, where_before_what, small_shapes_look_alike, steady_vs_shrinking,
            joined_vs_single, branch_roles, fixed_vs_unlimited, learning_then_memorizing, stretching_a_small_set,
-           changed_images, trained_on_tested_on, hollow_shapes, color_reach, augment_or_vary)
+           changed_images, trained_on_tested_on, hollow_shapes, color_reach, three_ways_out)
 
 
 def main() -> None:

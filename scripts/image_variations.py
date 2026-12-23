@@ -178,18 +178,26 @@ def sweep(kind: str, run_dirs: list[Path], num_images: int, test_seed: int) -> d
     return {k: torch.cat([b[k].cpu() for b in batches]).numpy() for k in batches[0]}
 
 
-def example_images(dc: DatasetConfig, count: int, seed: int) -> tuple[torch.Tensor, list[list[dict]]]:
-    """Always drawn on the CPU, so that a figure can draw the same images again."""
-    return next(iter(build_gpu_loader(dc, batch_size=count, num_images=count, image_size=IMAGE_SIZE,
-                                      seed=seed, device="cpu")))
+def example_images(study: dict[str, Any], kind: str, count: int, seed: int) -> tuple[torch.Tensor, list[int]]:
+    """(images, shape types) of one kind in the study file, or of "new shapes", which have no
+    type (-1). Always drawn on the CPU, so that a figure can draw the same images again."""
+    if kind == "new shapes":
+        from scripts.unseen_shapes import SHAPES, draw  # it uses this module
+        cpu = torch.device("cpu")
+        images = torch.cat([draw(s, 1, (64, 96), IMAGE_SIZE[0], seed, cpu)[0] for s in list(SHAPES)[:count]])
+        return images, [-1] * count
+    dc = DatasetConfig.default_for_task("heatmap").merged(study["test_on"][kind])
+    images, anns = next(iter(build_gpu_loader(
+        dc, batch_size=count, num_images=count, image_size=IMAGE_SIZE, seed=seed, device="cpu")))
+    return images, [a[0]["shape"] for a in anns]
 
 
 @torch.no_grad()
 def examples(study: dict[str, Any], run_dir: Path, count: int, seed: int) -> dict[str, Any]:
     model, _, _, device = _load_run(run_dir)
     kinds = {}
-    for name, overrides in study["test_on"].items():
-        images, _ = example_images(DatasetConfig.default_for_task("heatmap").merged(overrides), count, seed)
+    for name in (*study["test_on"], "new shapes"):
+        images, _ = example_images(study, name, count, seed)
         centers, classes = model.decode(model(images.to(device)))  # type: ignore[operator]
         kinds[name] = [{"center": [round(v, 1) for v in c], "named": k}
                        for c, k in zip(centers.tolist(), classes.tolist())]
