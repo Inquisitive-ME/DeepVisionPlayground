@@ -50,8 +50,8 @@ GRID, STRIP = (-4.0, 0.95, 4.6), -2.2  # where the 16x16 map sits before it is u
 SIZES = ("20-40", "40-64", "64-96", "96-128")
 # layer sizes of each network, and which of the exported channels goes in front of its stack
 NETS = {
-    "coordinates": ((256, 128, 64, 32, 16), (0, 0, 3, 3, 0)),
-    "map": ((256, 128, 64, 32, 16, 32, 64, 64), (0, 0, 1, 3, 0, 1, 0, 0)),
+    "coordinates": ((256, 128, 64, 32, 16), (0, 1, 2, 2, 3)),
+    "map": ((256, 128, 64, 32, 16, 32, 64, 64), (0, 1, 2, 1, 0, 2, 0, 0)),
 }
 
 
