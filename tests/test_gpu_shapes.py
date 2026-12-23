@@ -298,3 +298,24 @@ def test_multicolored_shapes_stay_clear_of_the_background_and_have_no_hard_edges
             steps.append((image[:, :, 1:] - image[:, :, :-1]).norm(dim=0)[inside].max().item())
     assert several > 115  # a few find no four colors that fit, and stay plain
     assert max(steps) < 15  # neighbors differ a little, never as shape and background do
+
+
+def test_unmarked_cups_are_in_the_image_and_in_no_label():
+    def first_batch(cups, shapes):
+        dc = DatasetConfig.default_for_task("multi_heatmap").merged({"unmarked_cups": cups, "num_shapes_range": shapes})
+        return next(iter(build_gpu_loader(dc, batch_size=20, num_images=20, image_size=(256, 256), seed=3,
+                                          device="cpu", with_instances=True)))
+
+    images, annotations, instances = first_batch([1, 1], [0, 0])
+    assert not any(annotations) and not instances.any()
+    for image in images:
+        colors, counts = image.flatten(1).T.unique(dim=0, return_counts=True)
+        assert len(colors) == 2 and counts.min() > 100  # the background and one cup
+
+    # The same shapes as without cups, and no cup on top of them (checked on the first image: the
+    # later ones differ, because cups draw from the same random numbers).
+    with_cups, marked, where = first_batch([2, 2], [3, 3])
+    without, alone, _ = first_batch([0, 0], [3, 3])
+    assert marked[0] == alone[0]
+    changed = (with_cups[0] != without[0]).any(dim=0)
+    assert changed.sum() > 100 and not (changed & (where[0] > 0)).any()
