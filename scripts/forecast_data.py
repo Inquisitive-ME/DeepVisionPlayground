@@ -65,7 +65,8 @@ def main() -> None:
             own = sizes[i - 2:i + 1]
             on_trained, on_new = zip(*(points[n] for n in own))
             print(f"with {own[-1]:,}: " + ", ".join(
-                f"{m:,} -> {forecast(own, on_trained, on_new, m):.3f} (true {points[m][1]:.3f})" for m in sizes[i + 1:]))
+                f"{m:,} -> {forecast(own, on_trained, on_new, m):.3f} (true {points[m][1]:.3f})"
+                for m in sizes[i + 1:]))
 
 
 if __name__ == "__main__":
