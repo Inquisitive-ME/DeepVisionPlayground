@@ -69,13 +69,13 @@ def build(view: View, net: str) -> list[Layer]:
     return [Layer(view, *args) for args in zip(maps, spread(sizes, TURN), map(plate_size, sizes), names)]
 
 
-def cross(panel: Panel, at: Sequence[float], size: float = 0.17, z: float = 20) -> list[Drawn]:
+def cross(panel: Panel, at: Sequence[float], size: float = 0.17, z: float = 20, width: float = 5) -> list[Drawn]:
     """The true center: a white cross that stays the same size when the panel zooms."""
     def draw(m: Drawn) -> None:
         c = panel.spot(*at)
         arms = np.array([[size, 0, 0], [0, size, 0]])
         m.set_segments(c - arms, c + arms)
-    return [Drawn(draw, "#000000", 9, z=z), Drawn(draw, "#ffffff", 5, z=z + 0.1)]
+    return [Drawn(draw, "#000000", width + 4, z=z), Drawn(draw, "#ffffff", width, z=z + 0.1)]
 
 
 def marker(panel: Panel, at: Any, color: str, radius: float = 0.1, z: float = 21) -> list[Drawn]:
@@ -98,7 +98,7 @@ class TwoWays(Explainer):
         self.add(image, *truth)
         self.show(image, run_time=0.5)
         self.say("Where is the center of this shape?")
-        self.hold(1.3)
+        self.hold(1.5)
         self.show(truth, run_time=0.4)
         self.hold(1.1)
 
@@ -122,9 +122,7 @@ class TwoWays(Explainer):
         self.add(target, rim)
         self.play(*map(FadeOut, numbers), *self.fade(0, lines), run_time=0.4)
         self.show(target, rim, run_time=0.6)
-        self.hold(2.2)
-        self.say("We trained networks to answer each way, on the same task.")
-        self.hold(2.5)
+        self.hold(2)
         self.hide(target, rim, truth, run_time=0.4)
 
 
@@ -139,12 +137,12 @@ class Shrink(Explainer):
             self.add(*layer.parts)
         net[0].front.shown.set_value(1)
         net[0].front.filled.set_value(1)
-        self.say("The first network shrinks the image, layer by layer.")
+        self.say("A network that answers in numbers shrinks the image, layer by layer.", parts={"in numbers": COORDS})
         end = net[-1].x.get_value()
-        self.play(view.pose.animate.to(plain=(TURN, TILT, 0), center=(end * 0.47, 0.15, 0), width=13.6), run_time=1.3)
+        self.play(view.pose.animate.to(plain=(TURN, TILT, 0), center=(end * 0.47, 0.5, 0), width=14.6), run_time=1.3)
         self.play(*self.fade(1, net[0]), run_time=0.2)
-        self.play(self.flow(net[1:], 2.2))
-        self.hold(0.7)
+        self.play(self.flow(net[1:], 2))
+        self.hold(0.5)
         self.play(*self.fade(0, net[:-1], net[-1].label, net[-1].rims, net[-1].plates[:-1], run_time=0.8),
                   view.pose.animate(run_time=1.1).to(**facing(*GRID, plate_size(16))))
 
@@ -172,8 +170,8 @@ class Unroll(Explainer):
         self.play(*self.fade(1, rim, lines, image, where), *map(FadeIn, notes), run_time=0.4)
         self.say("Then the grid is unrolled, row by row, into a list.")
         self.play(LaggedStart(*(row.go((-WIDE / 2 + (r + 0.5) * WIDE / 16, STRIP), (WIDE / 16, 0.34))
-                                for r, row in enumerate(rows)), lag_ratio=0.35, run_time=3.8),
-                  band.animate(run_time=3.2, rate_func=linear).set_value(15))
+                                for r, row in enumerate(rows)), lag_ratio=0.35, run_time=3.5),
+                  band.animate(run_time=2.95, rate_func=linear).set_value(15))
         self.hold(0.2)
 
         self.say("All 128 maps together: 32,768 numbers.")
@@ -187,7 +185,7 @@ class Unroll(Explainer):
                   strip.go((0, middle + high / 2 - (which + 0.5) * high / 128), (WIDE, high / 128)), run_time=0.8)
         self.show(full, run_time=0.8)
         self.hide(strip, run_time=0.2)
-        self.hold(1.1)
+        self.hold(0.9)
         self.say("The triangle is still in there, as scattered stripes.")
         self.hold(2.7)
 
@@ -196,7 +194,7 @@ class Unroll(Explainer):
         self.add(hidden)
         self.play(full.go((0, middle), (WIDE, 0.45)), run_time=1.2)
         self.play(*self.fade(1, hidden), *self.fade(0, full), run_time=0.4)
-        self.hold(1)
+        self.hold(1.1)
 
 
 class Sum(Explainer):
@@ -229,8 +227,8 @@ class Sum(Explainer):
                     return
                 m.set_segments(np.stack([slots[pick], 0 * pick + base, 0 * pick], axis=1),
                                np.stack([slots[pick], tips[pick], 0 * pick], axis=1))
-            waiting = Drawn(lambda m, bars=bars: bars(m, past=False), "#4a5665", 4, z=4)
-            used = Drawn(bars, COORDS, 4, z=5, shown=1)
+            waiting = Drawn(lambda m, bars=bars: bars(m, past=False), "#5d6b7c", 5, z=4)
+            used = Drawn(bars, COORDS, 5, z=5, shown=1)
             zero = Drawn(lambda m: m.set_segments(np.array([[left, base, 0]]), np.array([[left + wide, base, 0]])),
                          MUTED, 1.5, z=3)
 
@@ -255,7 +253,7 @@ class Sum(Explainer):
             self.play(*self.fade(1, waiting, zero, line), *map(FadeIn, signs), run_time=0.4)
             done.add_updater(follow)
             self.add(done, total)
-            self.play(done.animate.set_value(256), run_time=4 if axis == 0 else 2.2, rate_func=linear)
+            self.play(done.animate.set_value(256), run_time=4 if axis == 0 else 1.9, rate_func=linear)
             done.clear_updaters()
             total.clear_updaters()
             self.hold(0.6 if axis == 0 else 0.4)
@@ -267,14 +265,14 @@ class Sum(Explainer):
         miss = Drawn(lambda m: m.set_segments(image.spot(*center)[None], image.spot(*answer)[None]), "#ffffff", 4, z=15)
         self.add(*dot, *truth, miss)
         off = np.linalg.norm(answer - center)
-        self.show(dot, truth, run_time=0.3)
+        self.play(*self.fade(1, dot, truth), *self.fade(0, rulers), run_time=0.4)
         self.say(f"The answer lands {off:.0f} px from the true center.", COORDS)
-        self.play(*self.fade(1, miss), *self.fade(0, hidden, rulers, run_time=0.4),
+        self.play(*self.fade(1, miss), *self.fade(0, hidden, run_time=0.4),
                   image.pose.animate.to(center=((center + answer) / 2).tolist() + [0], width=76), run_time=1.2)
         words = [text(f"{off:.0f} px off", 76, COORDS).move_to([2.9, 1.0, 0]),
                  text("typical for this network and shape size", 27, MUTED).move_to([2.9, 0.1, 0])]
         self.play(*map(FadeIn, words), run_time=0.4)
-        self.hold(2.2)
+        self.hold(1.9)
 
 
 class TheMap(Explainer):
@@ -288,7 +286,7 @@ class TheMap(Explainer):
             self.add(*layer.parts)
         net[0].front.filled.set_value(1)
         self.play(*self.fade(1, net[0].front), run_time=0.4)
-        self.say("The second network shrinks the image too,")
+        self.say("A network that answers with a map shrinks the image too,", parts={"with a map": MAP})
         end = net[-1].x.get_value()
         self.play(view.pose.animate.to(plain=(TURN, TILT, 0), center=(end * 0.47, 0.2, 0),
                                        width=end * np.cos(np.radians(TURN)) + 3.6), run_time=1.3)
@@ -322,19 +320,19 @@ class ReadOff(Explainer):
         self.show(image, rim, run_time=0.4)
         self.say("Its answer is wherever that picture is brightest.")
         self.play(*self.fade(1, aim), gap.animate.set_value(0.6), run_time=1.1)
-        self.hold(1.7)
+        self.hold(1.8)
 
         # output cell c is centered on pixel 4c, so in cells the picture is half a cell further along than px / 4
         self.say("Laid over the image, that is right on the triangle.")
         over.shown.set_value(1)
         self.play(over.pose.animate.to(plain=LEFT_PANEL, center=(32.5, 32.5, 0)), over.solid.animate.set_value(0),
                   run_time=1.2)
-        self.hold(1.7)
+        self.hold(1.5)
 
         center, answer = D["center"], D["map_prediction"]
         near, wide = (answer + center) / 2, 34
         cells = {"center": (*(near / 4 + 0.5), 0), "width": wide / 4}
-        self.say("Each cell covers 4×4 pixels. A second output fine-tunes the spot.")
+        self.say("Each cell covers 4×4 pixels; a second output fine-tunes it.")
         self.play(image.pose.animate.to(center=(*near, 0), width=wide), over.pose.animate.to(**cells),
                   out.pose.animate.to(**cells), *self.fade(0, aim, run_time=0.4), run_time=1.4)
         grids = [image.grid(color="#16883a", width=1), over.grid(color=BG, width=2), out.grid(color=BG, width=2)]
@@ -351,35 +349,42 @@ class ReadOff(Explainer):
         self.add(*dot)
         self.show(dot, run_time=0.3)
         self.play(slide.animate.set_value(1), run_time=0.8, rate_func=smooth)
-        self.hold(1.2)
+        self.hold(0.9)
         truth = cross(image, center, 0.22, z=30)
         self.add(*truth)
         off = np.linalg.norm(answer - center)
         self.say(f"It lands {off:.0f} px from the true center.", MAP)
         words = [text(f"{off:.0f} px off", 76, MAP).move_to([3.5, 1.0, 0]),
                  text("typical for this network and shape size", 27, MUTED).move_to([3.5, 0.1, 0])]
-        self.play(*self.fade(1, truth), *self.fade(0, out, rim, grids[2]), *map(FadeOut, values), run_time=0.4)
+        self.play(*self.fade(1, truth), over.shown.animate.set_value(0.45), *self.fade(0, out, rim, grids[2]),
+                  *map(FadeOut, values), run_time=0.4)
         self.play(*map(FadeIn, words), run_time=0.4)
         self.hold(2.1)
 
 
 class Typical(Explainer):
-    """Two typical test images from each size group, with both answers."""
+    """Two typical test images from each size group with both answers, all zoomed in to the same scale."""
+
+    across = 112  # px of the image shown in each panel
 
     def construct(self) -> None:
         panels, marks = [], []
         for i in range(8):
+            center = D["example_centers"][i]
             panel = Panel(D["example_pictures"][i], ((i % 4 - 1.5) * 3.3, 0.57 + (0.5 - i // 4) * 3.2), 3.05)
             panels.append(panel)
-            marks.append([*marker(panel, D["example_coordinate_guesses"][i], COORDS),
-                          *marker(panel, D["example_map_guesses"][i], MAP, z=22),
-                          *cross(panel, D["example_centers"][i], 0.1, z=30)])
+            marks.append([*marker(panel, D["example_coordinate_guesses"][i], COORDS, 0.13),
+                          *marker(panel, D["example_map_guesses"][i], MAP, 0.13, z=22),
+                          *cross(panel, center, 0.08, z=30, width=3)])
         self.add(*panels, *(m for group in marks for m in group))
-        self.play(LaggedStart(*(AnimationGroup(*self.fade(1, p)) for p in panels), lag_ratio=0.1, run_time=0.9))
-        self.say("Typical answers: coordinates, the map, and a white cross for the truth.",
-                 parts={"coordinates": COORDS, "the map": MAP}, size=32)
-        self.play(LaggedStart(*(AnimationGroup(*self.fade(1, m)) for m in marks), lag_ratio=0.15, run_time=1.2))
-        self.hold(3.2)
+        self.play(LaggedStart(*(AnimationGroup(*self.fade(1, p)) for p in panels), lag_ratio=0.1, run_time=0.8))
+        self.say("Typical answers, zoomed in: coordinates, map, and the true center.",
+                 parts={"coordinates": COORDS, "map": MAP}, size=32)
+        half = self.across / 2
+        self.play(*(p.pose.animate.to(center=(*np.clip(c, half, 256 - half), 0), width=self.across)
+                    for p, c in zip(panels, D["example_centers"])), run_time=1)
+        self.play(LaggedStart(*(AnimationGroup(*self.fade(1, m)) for m in marks), lag_ratio=0.15, run_time=1))
+        self.hold(2.7)
 
 
 class Misses(Explainer):
@@ -427,7 +432,7 @@ class Misses(Explainer):
             extras += [target.frame(), *cross(target, (middle, middle), 0.1)]
         self.add(*extras)
         self.play(*self.fade(1, targets, extras), run_time=0.5)
-        self.say("Each dot is one test image, placed by how far off the answer was.", size=33)
+        self.say("Each dot is one answer, placed by how far off it was.")
         shown: list[Any] = []
         for s, size in enumerate(SIZES):
             old, shown = shown, [
@@ -439,9 +444,10 @@ class Misses(Explainer):
             ]
             for m, target in enumerate(targets):
                 target.cells = clouds[m][s]
+                target.redraw()  # hold() shows a still frame, which does not run updaters
             self.remove(*old)
             self.add(*shown)
-            self.hold(3 if s == 0 else 2)
+            self.hold(2.8 if s == 0 else 1.8)
         params = [kinds[m][0]["params"] for m in (0, 1)]
         self.say(f"And the coordinate network has {params[0] / params[1]:.0f} times as many parameters.")
         # squares with areas in proportion to the parameter counts
