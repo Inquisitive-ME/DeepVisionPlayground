@@ -134,7 +134,141 @@ def where_before_what(out: Path) -> None:
     plt.close(fig)
 
 
-FIGURES = (coordinates_vs_heatmap, depth, where_before_what)
+def steady_vs_shrinking(out: Path) -> None:
+    runs = load("05_learning_curves.json")
+    fig, axes = plt.subplots(2, 2, figsize=(10, 5.8), sharex=True, sharey="row",
+                             gridspec_kw={"hspace": 0.3, "wspace": 0.08})
+    columns = (("none", "Steady learning rate"), ("cosine", "Shrinking learning rate"))
+    for (top, bottom), (decay, name) in zip(axes.T, columns):
+        for run, color in zip([r for r in runs if r["lr_decay"] == decay], COLORS):
+            top.plot(run["epoch"], [100 * v for v in run["single/accuracy"]], color=color, lw=1)
+            bottom.plot(run["epoch"], run["single/median_center_px"], color=color, lw=1, label=f"Seed {run['seed']}")
+        plain_axes(top)
+        plain_axes(bottom)
+        top.set_title(name, loc="left", color=INK, fontsize=11)
+        bottom.set_xlabel("Epochs of 1,000 new images", color=MUTED)
+    top, bottom = axes[:, 0]
+    top.set_ylim(90, 100.3)
+    top.set_yticks(range(90, 101, 2), [f"{v}%" for v in range(90, 101, 2)])
+    top.set_ylabel("Named correctly", color=MUTED)
+    bottom.set_yscale("log")
+    bottom.set_ylim(0.18, 4)
+    bottom.set_yticks([0.2, 0.5, 1, 2], ["0.2", "0.5", "1", "2"])
+    bottom.minorticks_off()
+    bottom.set_ylabel("Median error (px, log scale)", color=MUTED)
+    axes[1, 1].legend(frameon=False, labelcolor=INK, fontsize=10, loc="upper right")
+    fig.suptitle("With a steady learning rate, a good model can still have a bad epoch at any time",
+                 x=0.125, y=0.98, ha="left", color=INK, fontsize=12)
+    fig.savefig(out / "05_steady_vs_shrinking.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def worst_group_wrong(run: Run) -> float:
+    """Percent of shapes named wrong in the run's weakest size group."""
+    return 100 * (1 - min(g["accuracy"] for g in run["by_size"].values()))
+
+
+def joined_vs_single(out: Path) -> None:
+    from_scratch = [r for r in load("07_joined_models.json")
+                    if r["run"].startswith(("joint", "single", "decay", "size", "skipbase"))]
+    models = (("One small, 46K parameters", 46_350), ("Two joined, 72K", 72_342), ("One bigger, 184K", 184_086))
+    training = (("500 epochs", 500, "none"), ("1,500 epochs", 1500, "none"),
+                ("500 epochs,\nshrinking learning rate", 500, "cosine"),
+                ("1,500 epochs,\nshrinking learning rate", 1500, "cosine"))
+    fig, ax = plt.subplots(figsize=(9, 4.6))
+    for i, ((label, params), color) in enumerate(zip(models, COLORS)):
+        for row, (_, epochs, decay) in enumerate(training):
+            wrong = [max(worst_group_wrong(r), 0.01) for r in from_scratch if r["params"] == params
+                     and r["config"]["epochs"] == epochs and r["config"].get("lr_decay", "none") == decay]
+            if wrong:
+                y = row + (i - 1) * 0.22
+                ax.plot([min(wrong), max(wrong)], [y, y], color=color, lw=2, solid_capstyle="round", alpha=0.45)
+                ax.plot(wrong, [y] * len(wrong), "o", ms=9, color=color, mec="white", mew=1.5,
+                        label=label if row == 0 else None)
+    ax.set_xscale("log")
+    ax.set_xlim(0.008, 12)
+    ax.set_xticks([0.01, 0.1, 1, 10], ["0.01% or less", "0.1%", "1%", "10%"])
+    ax.minorticks_off()
+    ax.set_yticks(range(len(training)), [name for name, *_ in training])
+    ax.set_ylim(len(training) - 0.5, -0.6)
+    plain_axes(ax)
+    ax.grid(visible=False, axis="y")
+    ax.grid(axis="x", color=GRID, lw=1)
+    ax.tick_params(axis="y", labelcolor=INK)
+    ax.axvline(1, color=MUTED, lw=1.5, ls=(0, (6, 4)), zorder=1)
+    ax.annotate("solved: under 1%", (1, -0.6), xytext=(-6, -12), textcoords="offset points", ha="right",
+                color=MUTED, fontsize=9)
+    ax.set_xlabel("Shapes named wrong, in each run's weakest size group (log scale)", color=MUTED)
+    ax.legend(frameon=False, labelcolor=INK, fontsize=10, loc="upper center", bbox_to_anchor=(0.4, -0.14), ncols=3)
+    ax.set_title("With enough training all three solve the task. The joined model gets there first",
+                 loc="left", color=INK, fontsize=12, pad=12)
+    fig.savefig(out / "07_joined_vs_single.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def branch_roles(out: Path) -> None:
+    runs = [r for r in load("07_branch_roles.json") if r["run"].startswith("decay_joint_e1500")]
+    groups = [(label, [r for r in runs if r["condition"] == condition]) for label, condition in
+              (("Both branches", "both"), ("Shallow branch silenced", "without_8x4"),
+               ("Deep branch silenced", "without_8x6"))]
+    fig, (where, what) = plt.subplots(1, 2, figsize=(11, 4.4), gridspec_kw={"wspace": 0.22})
+    lines_by_size(where, groups, "median_px", name_ends=False)
+    where.set_yscale("log")
+    where.set_yticks([0.2, 0.5, 1, 2, 5, 10, 20, 50], ["0.2", "0.5", "1", "2", "5", "10", "20", "50"])
+    where.minorticks_off()
+    where.set_title("Where: median center error (px, log scale)", loc="left", color=INK, fontsize=11)
+    lines_by_size(what, groups, "accuracy_at_true_center", name_ends=False)
+    what.set_ylim(-0.04, 1.04)
+    what.set_yticks([0, 0.25, 0.5, 0.75, 1], ["0%", "25%", "50%", "75%", "100%"])
+    what.axhline(1 / 3, color=MUTED, lw=1.5, ls=(0, (6, 4)), zorder=1)
+    what.annotate("guessing: 33%", (3, 1 / 3), xytext=(14, -14), textcoords="offset points", ha="right",
+                  color=MUTED, fontsize=9)
+    what.set_title("What: named correctly at the true center", loc="left", color=INK, fontsize=11)
+    fig.legend(*where.get_legend_handles_labels(), frameon=False, labelcolor=INK, fontsize=10,
+               loc="upper center", bbox_to_anchor=(0.5, 0.0), ncols=3)
+    fig.suptitle("The two branches split the work: the deep one finds the shape, the shallow one names it",
+                 x=0.125, y=1.0, ha="left", color=INK, fontsize=12)
+    fig.savefig(out / "07_branch_roles.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def fixed_vs_unlimited(out: Path) -> None:
+    runs = load("09_fixed_vs_unlimited.json")
+    set_sizes = (100, 1_000, 10_000, 100_000, 0)
+    fig, axes = plt.subplots(2, 2, figsize=(10.5, 6.6), sharex=True, sharey="row",
+                             gridspec_kw={"hspace": 0.22, "wspace": 0.08})
+    models = ((72_342, "Two joined small models, 72K parameters"), (733_734, "Bigger model, 734K parameters"))
+    for (error, named), (params, title) in zip(axes.T, models):
+        for ax, metric, scale in ((error, "median_px", 1), (named, "accuracy", 100)):
+            for which, label, color in (("trained_on", "Images it trained on", COLORS[0]),
+                                        ("new", "New images", COLORS[1])):
+                points = []
+                for x, n in enumerate(set_sizes):
+                    of_size = [r for r in runs if r["params"] == params and r["config"]["train_set_size"] == n]
+                    if n == 0 and which == "trained_on":
+                        continue  # it never sees an image twice
+                    points.append((x, [scale * r["memorization"][which][metric] for r in of_size]))
+                points = [(x, vs) for x, vs in points if vs]
+                ax.plot([x for x, _ in points], [mean(vs) for _, vs in points], color=color, lw=2, label=label)
+                for x, vs in points:
+                    ax.plot([x] * len(vs), vs, "o", ms=8, color=color, mec="white", mew=1.5)
+            plain_axes(ax)
+        error.set_title(title, loc="left", color=INK, fontsize=11)
+        named.set_xticks(range(len(set_sizes)), [f"{n:,}" if n else "Unlimited" for n in set_sizes])
+        named.set_xlabel("Different training images", color=MUTED)
+    error, named = axes[:, 0]
+    error.set_yscale("log")
+    error.set_yticks([0.2, 0.5, 1, 2, 5, 10, 20, 50], ["0.2", "0.5", "1", "2", "5", "10", "20", "50"])
+    error.minorticks_off()
+    error.set_ylabel("Median error (px, log scale)", color=MUTED)
+    named.set_ylabel("Named correctly", color=MUTED)
+    named.yaxis.set_major_formatter(lambda v, _: f"{v:g}%")
+    axes[0, 1].legend(frameon=False, labelcolor=INK, fontsize=10, loc="upper right")
+    fig.savefig(out / "09_fixed_vs_unlimited.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+FIGURES = (coordinates_vs_heatmap, depth, where_before_what, steady_vs_shrinking, joined_vs_single, branch_roles)
 
 
 def main() -> None:

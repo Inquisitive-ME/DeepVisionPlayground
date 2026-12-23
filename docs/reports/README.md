@@ -17,12 +17,16 @@ The numbers behind each graph are in [`data/`](data/).
 | | **Find several** | |
 | 4 | What changes with several shapes in one image, and how do we improve it? | First tests |
 | | **Make it better** | |
-| 5 | How much of "a better model" is just better training settings? | Runs done |
+| 5 | [How much of "a better model" is just better training settings?](05_training_settings.md) | Done |
 | 6 | How small can the model be? | Planned |
-| 7 | Do small models, joined together, beat one bigger model? | Running |
+| 7 | [Do small models, joined together, beat one bigger model?](07_joining_small_models.md) | Done |
 | | **Put it in context** | |
 | 8 | How do established models do: MobileNet, EfficientNet, RF-DETR, YOLO, Faster R-CNN? | Running |
-| 9 | Does unlimited training data beat a fixed training set, and by how much? | Planned |
+| | **What to train on** | |
+| 9 | Does unlimited training data beat a fixed training set, and by how much? | Running |
+| 10 | Can a model learn to handle colors, outlines and backgrounds it never saw? | Running |
+| | **Learn from the big models** | |
+| 11 | What sets the well-known architectures apart, and can we measure it? | Planned |
 
 ## Animations
 

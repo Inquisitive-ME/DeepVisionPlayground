@@ -1,0 +1,179 @@
+# 7. Do small models, joined together, beat one bigger model?
+
+**Short answer: they match it, with 40% of the parameters.** Two small models joined side by
+side (72,342 parameters) end up as precise as one model 2.5 times their size, and they learn
+to name shapes sooner. But given enough of the right training, every model here solves the
+task, even a single one of 46,350 parameters.
+
+**The surprise was how they share the work.** We expected one branch to handle small shapes
+and the other large ones. Instead one finds the shape and the other names it.
+
+![Shapes named wrong for three models under four kinds of training. With 1,500 epochs and a shrinking learning rate all nine runs are far under the 1% line. With 500 epochs and a shrinking learning rate only the joined model's three runs are](images/07_joined_vs_single.png)
+
+## The question
+
+Small shapes and large shapes ask for different things. A shallow network is good at fine
+detail but cannot see across a large shape ([report 2](02_how_far_a_model_sees.md)); a deep one
+can. So instead of one bigger network, why not two small ones, each suited to one job?
+
+## How the joining works
+
+Both networks ("branches") look at the whole image on their own, and each produces a small
+map with 8 values per position. The two maps are stacked into one with 16 values per position,
+and a tiny layer (390 parameters, including the final outputs) mixes them into one answer:
+
+```text
+            ┌─ shallow branch: 8 wide, depth 4 (sees 47-63 px) ──┐
+  image ────┤                                                    ├── stack ── mix ── map, offset, name
+            └─ deep branch: 8 wide, depth 6 (sees 191-255 px) ───┘
+```
+
+There is no vote and no switch. The mixing layer learns what to take from each branch.
+
+## What was run
+
+The joined model against two single ones: its own deep branch alone (46,350 parameters) and a
+network twice as wide (184,086). We could not make a single model of exactly 72,342 parameters,
+because widths come in steps of 8, so the two singles sit on either side.
+
+Each was trained from scratch on 1,000 newly generated images per epoch, with Adam at 1e-3, for
+500 or 1,500 epochs. The learning rate was either kept steady or shrunk smoothly to zero. Three
+seeds each. Everything is scored on the same 10,000 images per size group, generated after the
+last of these models was trained.
+
+"Solved" means a median error of 2 px or less **and** at least 99% named correctly, in all four
+size groups.
+
+## Results
+
+| Runs that solved the task | One small<br>46,350 | Two joined<br>72,342 | One bigger<br>184,086 |
+|---|:---:|:---:|:---:|
+| 500 epochs, steady learning rate | 0 of 3 | 0 of 3 | 0 of 3 |
+| 1,500 epochs, steady | not run | **3 of 3** | 1 of 3 |
+| 500 epochs, shrinking | @@SKIPBASE@@ | **3 of 3** | 0 of 3 |
+| 1,500 epochs, shrinking | **3 of 3** | **3 of 3** | **3 of 3** |
+
+Median center error after the best training (1,500 epochs, shrinking), mean and spread over
+three seeds:
+
+| | Parameters | 20-40 px | 40-64 px | 64-96 px | 96-128 px |
+|---|---:|---:|---:|---:|---:|
+| One small | 46,350 | 0.40 ± 0.05 | 0.31 ± 0.03 | 0.30 ± 0.03 | 0.37 ± 0.03 |
+| **Two joined** | 72,342 | **0.27 ± 0.00** | **0.21 ± 0.01** | **0.21 ± 0.01** | **0.28 ± 0.00** |
+| One bigger | 184,086 | 0.26 ± 0.01 | 0.20 ± 0.01 | 0.19 ± 0.01 | 0.25 ± 0.01 |
+
+All nine name at least 99.7% of the smallest shapes correctly, and practically all of the others.
+
+### Who does what?
+
+To find out, we silenced one branch at a time in the finished models, replacing its output with
+its own average so that it says the same thing for every image:
+
+![With the shallow branch silenced, position stays within 1 px but naming drops to 33%, pure guessing. With the deep branch silenced, position is lost but most names are still right at the true center](images/07_branch_roles.png)
+
+- **Without the shallow branch, the model finds the shape but cannot name it.** Position stays
+  within 1 px at every size, but it calls every shape a rectangle.
+- **Without the deep branch, the position is lost,** by 4 to 63 px. If we point the model at the
+  true center, it still names 67% to 100% of shapes correctly.
+
+This happened in **all nine** joined models we trained from scratch for this test, across three kinds
+of training. The deep branch is not just bad at naming: the scores it gives the three names have no
+relation to the true shape (correlations of 0.07 or less). Nobody told the models to split the work
+this way.
+
+### Learning speed
+
+| Epochs until... | One small | Two joined | One bigger |
+|---|---:|---:|---:|
+| error is under 2 px | 88 to 336 | 70 to 117 | 50 to 61 |
+| 90% are named correctly | 200 to 374 | 125 to 149 | 159 to 271 |
+
+(Averaged over 10 epochs, from the runs with 1,500 epochs and a shrinking learning rate.)
+
+The bigger model locates shapes first, but the joined one names them first. There is also a
+moment where the two jobs get in each other's way: as the bigger model starts to learn names, its
+position error goes *up* by 25% to 85% before it recovers, in all six runs we have. In the six
+joined runs it rose by 9% at most. That fits the split above, since naming and locating mostly
+use different branches, but we have not tested whether it is the cause.
+
+### Does it matter how they are joined?
+
+We also trained the branches separately first, in two ways: as **generalists** (both on all
+sizes) or as **specialists** (the shallow one on shapes of 20-64 px, the deep one on 64-128 px).
+Then we either kept them **frozen** and trained only the mixing layer, or **tuned** everything
+together. These runs used 500 epochs per stage and a steady learning rate.
+
+| | Solved | Smallest shapes named correctly |
+|---|:---:|---:|
+| From scratch together, 1,500 epochs | 3 of 3 | 99.7% to 99.9% |
+| Two generalists, frozen | 3 of 3 | 99.1% to 99.6% |
+| Two specialists, tuned | 2 of 3 | 98.8% to 99.5% |
+| Two generalists, tuned | 1 of 3 | 97.0% to 99.8% |
+| From scratch together, 500 epochs | 0 of 3 | 96.3% to 98.2% |
+
+Many of these sit within a point of the 99% line, and with a steady learning rate a run can
+move that much from one epoch to the next ([report 5](05_training_settings.md)). So we would not
+rank the methods. Two things do stand out:
+
+- **Freezing works.** Two finished models can be combined by training a 390-parameter layer.
+- **Specialists are very good at their own sizes.** The shallow network named 99.8% of the smallest
+  shapes when trained on small ones only, and 97.2% to 98.2% when trained on all sizes.
+
+Branches that first learned the whole task by themselves do **not** split it afterwards. Silence
+either one, and the other still finds and names many of the shapes. The split only appeared when
+the two learned together from the start.
+
+## What this shows
+
+- **Joining is a good use of parameters.** The joined model beats its own deep branch at every size
+  and matches a single model 2.5 times larger.
+- **What it saves is training.** The gap in reliability shows up when training is short or the
+  learning rate is steady. With the best training it disappears.
+- **Two different branches beat two identical ones.** After 500 epochs, two deep branches (92,982
+  parameters) were less precise than one shallow and one deep (0.52-0.64 against 0.40-0.50 px).
+- **Networks can organize themselves.** YOLOX, a detector from 2021, was *designed* with separate
+  parts for "what" and "where", and its authors [measured a gain from it](https://arxiv.org/abs/2107.08430).
+  Here the same split appeared without being asked for.
+
+## What we got wrong on the way
+
+An early look at these runs suggested that joining was the only reliable way to solve the task:
+3 of 3 against 1 of 3 for the bigger model. That was true for a steady learning rate, but the
+verdict depended on which epoch training happened to stop at. Shrinking the learning rate removed the
+wobble, and with it most of the difference.
+
+## How sure we are
+
+- **The split of work:** very sure for this pair of branches, since all nine models show it. Because
+  they all fell back on the same name, we checked that this was not a scoring mistake: "rectangle"
+  wins by a clear margin each time, not by a tie.
+- **Matching a bigger model:** three seeds each with little spread. On average the bigger model is
+  still ahead by 0.02 px or so, which is within reach of the noise.
+- **Solving it in 500 epochs:** the joined runs are over the line by a little (99.0% to 99.4%) and the
+  bigger ones under by a little (97.8% to 98.9%). They do not overlap, but it is a small gap.
+- **No single model of exactly the same size was tested.** The joined model is much closer to the
+  bigger single model than its size suggests, but part of its lead over the small one is simply size.
+- One task, one shape per image. Whether the split survives several shapes is a question for report 4.
+
+## Reproduce it
+
+```bash
+# The joined model, trained together from scratch
+python -m scripts.run_training --task heatmap --branches 8x4,8x6 --gpu-data \
+    --epochs 1500 --lr 1e-3 --lr-decay cosine --num-val-images 1000 --seed 1
+
+# The single models: the same, with --width 8 --depth 6 or --width 16 --depth 6
+# instead of --branches. For the short runs use --epochs 500; for a steady learning
+# rate leave out --lr-decay.
+
+# From trained branches (add --freeze-branches to train only the mixing layer)
+python -m scripts.run_training --task heatmap --branch-runs runs/<shallow run>,runs/<deep run> \
+    --gpu-data --epochs 500 --lr 1e-3 --num-val-images 1000 --seed 1
+
+# Repeat with --seed 2 and 3, then:
+python -m scripts.eval_by_size runs/<each run> --num-images 10000 --test-seed 20261228 \
+    --out docs/reports/data/07_joined_models.json
+python -m scripts.branch_roles runs/<each joined run> --test-seed 20261228 \
+    --out docs/reports/data/07_branch_roles.json
+python -m scripts.make_report_figures
+```

@@ -31,11 +31,20 @@ largest shapes from 7.6 to 1.2 px, for 10,000 extra parameters.
 
 ![Median center error by shape size for four depths: shallow models fail on shapes larger than what they can see](docs/reports/images/02_depth.png)
 
-Every number is an average over three training runs, scored on images no model has seen.
-The full write-ups are [report 1](docs/reports/01_coordinates_vs_heatmap.md) and
-[report 2](docs/reports/02_how_far_a_model_sees.md). More are in progress, on [training
-settings, model size, combining small models and how established models
-compare](docs/reports/README.md).
+**Two small networks trained side by side divided the job between them.** We joined a shallow
+and a deep one, expecting them to split small shapes from large. Instead one learned to find
+the shape and the other to name it, in nine out of nine trainings, without being told to.
+Together they match a single network 2.5 times their size.
+
+![Silencing the shallow branch leaves position within 1 px but drops naming to guessing. Silencing the deep branch loses the position, while most names stay right](docs/reports/images/07_branch_roles.png)
+
+**Good training was worth more than a bigger model.** A 46,350-parameter network trained well
+solves the task in three runs out of three. One four times that size, trained the simple way, never did.
+
+Every number is an average or a count over at least three training runs, scored on images no model
+has seen. The full write-ups, one question each, are in the [reports](docs/reports/README.md). More are
+in progress, on naming, several shapes, model size, fixed against unlimited training data,
+and how established models compare.
 
 ## Run it
 
