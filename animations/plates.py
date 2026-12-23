@@ -44,9 +44,12 @@ def text(s: str, size: float = 30, color: str = INK, parts: dict[str, str] | Non
 
 
 def put(word: Any, x: float, y: float) -> Any:
-    """Center a word on x, with the bottom of its first letter on y, so that words in a row line up."""
+    """Center a word on x, with the bottom of its first letter on y, so that words in a row line up. Signs, and a
+    "y", do not stand on the line, so they do not count."""
     word.move_to([x, 0, 0])
-    return word.shift([0, y - word[0].get_bottom()[1], 0])
+    letters = word.original_text.replace(" ", "")
+    first = next((i for i, c in enumerate(letters) if c not in "+\u2212×=…y"), 0)
+    return word.shift([0, y - word[first].get_bottom()[1], 0])
 
 
 def span(values: np.ndarray, digits: int = 0) -> str:
@@ -259,6 +262,24 @@ class Picture(ImageMobject):
         self.pixel_array = np.concatenate([self.cells, alpha], axis=2)
         w, h = w / 2, h / 2
         self.points = np.array([[x - w, y + h, 0], [x + w, y + h, 0], [x - w, y - h, 0], [x + w, y - h, 0]])
+
+
+class Laid(ImageMobject):
+    """A picture whose corners (top left, top right, bottom left, bottom right) are wherever ``corners`` says."""
+
+    def __init__(self, cells: np.ndarray, corners: Callable[[], np.ndarray], shown: float = 0, z: float = 0) -> None:
+        super().__init__(np.zeros((2, 2, 3), np.uint8))
+        self.cells, self.where, self.shown = cells, corners, ValueTracker(shown)
+        self.set_resampling_algorithm(RESAMPLING_ALGORITHMS["nearest"])
+        self.set_z_index(z)
+        self.add_updater(Laid.redraw)
+        self.redraw()
+
+    def redraw(self) -> None:
+        shown = self.shown.get_value()
+        alpha = np.full((*self.cells.shape[:2], 1), round(255 * shown), np.uint8)
+        self.pixel_array = np.concatenate([self.cells, alpha], axis=2)
+        self.points = self.where() if shown > 0.001 else np.zeros((4, 3))
 
 
 def plate_size(n: int) -> float:
