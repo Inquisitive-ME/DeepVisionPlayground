@@ -75,12 +75,14 @@ class TwoTrainings(Explainer):
         self.say("These are images for training a small network.")
         self.hold(1.6)
         self.play(fixed.pose.animate(rate_func=smooth).to(plain=(0, y - 0.35, 9.6), center=(cols / 2, rows / 2, 0),
-                                                          width=cols), run_time=1.9)
+                                                          width=cols), run_time=1.2)
+        self.hold(0.7)
         self.say("One training shows it the same 1,000, again and again.", parts={"the same 1,000": OLD})
         far = Panel(D["set"], (0, y - 0.35), 9.6, shown=1)
         self.add(far)
         self.remove(fixed)
-        self.play(far.pose.animate.to(plain=(xs[0], y, wide)), run_time=0.8)
+        self.play(far.pose.animate.to(plain=(xs[0], y, wide)), run_time=0.4)
+        self.hold(0.4)
 
         epoch, slow = ValueTracker(1), 7  # rounds before this one are slow enough to follow
         shown_epochs, walls = D["shown_epochs"], D["shown"]
@@ -124,7 +126,7 @@ class TwoTrainings(Explainer):
         right = count(xs[1], lambda n: f"{n * 1000:,} so far, each shown once", NEW)
         total = always_redraw(lambda: put(text(f"images shown to each: {now() * 1000:,}", 27, INK), 0, -2.55))
         self.add(fresh)
-        self.play(*self.fade(1, fresh), FadeIn(heads[1]), run_time=0.4)
+        self.play(*self.fade(1, fresh, run_time=0.13), FadeIn(heads[1]), run_time=0.4)
         epoch.add_updater(refill)
         self.add(epoch, sweep(fresh), right, total)
         self.play(epoch.animate.set_value(slow), run_time=3, rate_func=linear)
@@ -155,7 +157,7 @@ class OldAndNew(Explainer):
         self.add(*old, *spots)
         self.say("Three images it was trained on, from the set of 1,000.", parts={"trained on": OLD})
         self.show(spots, run_time=0.4)
-        self.hold(1.3)
+        self.hold(1.6)
 
         def card(y: float, title: str, color: str, images: int, kind: str) -> list[Any]:
             """How a model does on one kind of image, over its three trainings."""
@@ -168,8 +170,8 @@ class OldAndNew(Explainer):
             """A model's dot, which can slide from the answer of one model to that of the other."""
             a, b, t = D[f"{kind}_points_1000"][i], D[f"{kind}_points_0"][i], ValueTracker(0)
             return marker(panel, lambda: a + (b - a) * t.get_value(), ANSWER, 0.1), t
-        self.play(*(p.pose.animate.set(points=home) for p, home in zip(old, homes)), *self.fade(0, far, spots),
-                  run_time=1.1)
+        self.play(*(p.pose.animate.set(points=home) for p, home in zip(old, homes)), *self.fade(0, far, spots, run_time=0.13),
+                  run_time=0.9)
         truths = [cross(p, D["old_centers"][i], 0.1, z=30, width=3) for i, p in enumerate(old)]
         dots = [points("old", i, p)[0] for i, p in enumerate(old)]
         self.add(*(m for group in (*dots, *truths) for m in group))
@@ -387,6 +389,7 @@ class Perfect(Explainer):
 
     def construct(self) -> None:
         wall = Panel((D["set"] * 0.16 + np.array([18, 22, 27]) * 0.84).astype(np.uint8), (0, 0.5), 14.3)
+        wall.shown.set_value(1)
         self.add(wall)
         cards = []
         for x, title, color, kind in ((-3.5, "on its 1,000 training images", OLD, "trained_on"),
@@ -394,7 +397,7 @@ class Perfect(Explainer):
             cards.append([put(text(title, 32, color), x, 2.35),
                           put(text(f"{typical_miss(1000, kind)} px off", 62, INK), x, 0.75),
                           put(text(f"{share_named(1000, kind)} named", 44, INK), x, -0.75)])
-        self.play(*self.fade(1, wall), *map(FadeIn, cards[0]), run_time=0.6)
+        self.play(*map(FadeIn, cards[0]), run_time=0.6)
         self.say("A perfect training score says nothing by itself.", ANSWER)
         self.hold(1.3)
         self.play(*map(FadeIn, cards[1]), run_time=0.6)

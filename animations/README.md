@@ -39,7 +39,8 @@ animations/.venv/bin/python -m animations.render joined_branches \
     --gif docs/reports/images/07_joining_small_models.gif --gif-clean \
     --gif-parts TwoNetworks Join Expected Silenced WhatBreaks Split
 animations/.venv/bin/python -m animations.render fixed_vs_unlimited \
-    --gif docs/reports/images/09_fixed_vs_unlimited_data.gif --gif-clean
+    --gif docs/reports/images/09_fixed_vs_unlimited_data.gif --gif-clean \
+    --gif-parts TwoTrainings OldAndNew LearnsThenForgets Perfect
 ```
 
 The text is set in Fira Sans; without it Manim falls back to another font.
