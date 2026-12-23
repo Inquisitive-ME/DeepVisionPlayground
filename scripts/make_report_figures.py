@@ -170,7 +170,7 @@ def worst_group_wrong(run: Run) -> float:
 
 def joined_vs_single(out: Path) -> None:
     from_scratch = [r for r in load("07_joined_models.json")
-                    if r["run"].startswith(("joint", "single", "decay", "size", "skipbase"))]
+                    if r["run"].startswith(("joint", "single", "decay", "size"))]
     models = (("One small, 46K parameters", 46_350), ("Two joined, 72K", 72_342), ("One bigger, 184K", 184_086))
     training = (("500 epochs", 500, "none"), ("1,500 epochs", 1500, "none"),
                 ("500 epochs,\nshrinking learning rate", 500, "cosine"),
@@ -186,8 +186,8 @@ def joined_vs_single(out: Path) -> None:
                 ax.plot(wrong, [y] * len(wrong), "o", ms=9, color=color, mec="white", mew=1.5,
                         label=label if row == 0 else None)
     ax.set_xscale("log")
-    ax.set_xlim(0.008, 12)
-    ax.set_xticks([0.01, 0.1, 1, 10], ["0.01% or less", "0.1%", "1%", "10%"])
+    ax.set_xlim(0.008, 100)
+    ax.set_xticks([0.01, 0.1, 1, 10, 100], ["0.01% or less", "0.1%", "1%", "10%", "100%"])
     ax.minorticks_off()
     ax.set_yticks(range(len(training)), [name for name, *_ in training])
     ax.set_ylim(len(training) - 0.5, -0.6)

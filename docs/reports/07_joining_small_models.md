@@ -50,7 +50,7 @@ size groups.
 |---|:---:|:---:|:---:|
 | 500 epochs, steady learning rate | 0 of 3 | 0 of 3 | 0 of 3 |
 | 1,500 epochs, steady | not run | **3 of 3** | 1 of 3 |
-| 500 epochs, shrinking | @@SKIPBASE@@ | **3 of 3** | 0 of 3 |
+| 500 epochs, shrinking | 0 of 3 | **3 of 3** | 0 of 3 |
 | 1,500 epochs, shrinking | **3 of 3** | **3 of 3** | **3 of 3** |
 
 Median center error after the best training (1,500 epochs, shrinking), mean and spread over
@@ -90,7 +90,8 @@ this way.
 
 (Averaged over 10 epochs, from the runs with 1,500 epochs and a shrinking learning rate.)
 
-The bigger model locates shapes first, but the joined one names them first. There is also a
+After 500 epochs the small model was nowhere near done: its three runs named 97%, 89% and only 41%
+of the smallest shapes. The bigger model locates shapes first, but the joined one names them first. There is also a
 moment where the two jobs get in each other's way: as the bigger model starts to learn names, its
 position error goes *up* by 25% to 85% before it recovers, in all six runs we have. In the six
 joined runs it rose by 9% at most. That fits the split above, since naming and locating mostly
@@ -151,6 +152,7 @@ wobble, and with it most of the difference.
   still ahead by 0.02 px or so, which is within reach of the noise.
 - **Solving it in 500 epochs:** the joined runs are over the line by a little (99.0% to 99.4%) and the
   bigger ones under by a little (97.8% to 98.9%). They do not overlap, but it is a small gap.
+  The gap to the small model is large.
 - **No single model of exactly the same size was tested.** The joined model is much closer to the
   bigger single model than its size suggests, but part of its lead over the small one is simply size.
 - One task, one shape per image. Whether the split survives several shapes is a question for report 4.
@@ -175,5 +177,7 @@ python -m scripts.eval_by_size runs/<each run> --num-images 10000 --test-seed 20
     --out docs/reports/data/07_joined_models.json
 python -m scripts.branch_roles runs/<each joined run> --test-seed 20261228 \
     --out docs/reports/data/07_branch_roles.json
+python -m scripts.export_curves runs/<each 1,500-epoch run> --every 1 \
+    --out docs/reports/data/07_learning_curves.json   # we kept the first 600 epochs
 python -m scripts.make_report_figures
 ```

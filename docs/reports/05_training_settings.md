@@ -68,6 +68,11 @@ After the worst drops it took about five epochs to get back to 99%. So a steady-
 always fine, but whether it is fine *at the moment training stops* is down to luck. We think that is
 what decided the "1 of 3" above.
 
+**It needs enough epochs, though.** With only 500, the 46,350-parameter network did *worse* with a
+shrinking rate: it named 41% to 97% of the smallest shapes, against 93% to 97% with a steady one. Small
+networks learn names late ([report 7](07_joining_small_models.md) has the timings), and by then the
+learning rate was already running out.
+
 ### Learning rate and class weight
 
 - **1e-3 was the best or close to it for every network.** At 3e-3 the largest network (733,734

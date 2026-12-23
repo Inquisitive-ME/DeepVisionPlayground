@@ -2299,5 +2299,137 @@
     "accuracy": 1.0
    }
   }
+ },
+ {
+  "test_seed": 20261228,
+  "run": "decay_w8d6_e500_s1",
+  "config": {
+   "task": "heatmap",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 8,
+   "depth": 6,
+   "head_norm": false,
+   "branches": [],
+   "freeze_branches": false,
+   "skip": false,
+   "train_set_size": 0,
+   "lr": 0.001,
+   "lr_decay": "cosine",
+   "lambda_class": 1.0,
+   "epochs": 500,
+   "seed": 1
+  },
+  "params": 46350,
+  "by_size": {
+   "20-40": {
+    "median_px": 0.953,
+    "mean_px": 1.079,
+    "accuracy": 0.9744
+   },
+   "40-64": {
+    "median_px": 0.777,
+    "mean_px": 0.864,
+    "accuracy": 0.9962
+   },
+   "64-96": {
+    "median_px": 0.74,
+    "mean_px": 0.827,
+    "accuracy": 0.9996
+   },
+   "96-128": {
+    "median_px": 0.91,
+    "mean_px": 1.045,
+    "accuracy": 0.9983
+   }
+  }
+ },
+ {
+  "test_seed": 20261228,
+  "run": "decay_w8d6_e500_s2",
+  "config": {
+   "task": "heatmap",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 8,
+   "depth": 6,
+   "head_norm": false,
+   "branches": [],
+   "freeze_branches": false,
+   "skip": false,
+   "train_set_size": 0,
+   "lr": 0.001,
+   "lr_decay": "cosine",
+   "lambda_class": 1.0,
+   "epochs": 500,
+   "seed": 2
+  },
+  "params": 46350,
+  "by_size": {
+   "20-40": {
+    "median_px": 2.793,
+    "mean_px": 3.039,
+    "accuracy": 0.4143
+   },
+   "40-64": {
+    "median_px": 2.839,
+    "mean_px": 3.033,
+    "accuracy": 0.4169
+   },
+   "64-96": {
+    "median_px": 3.037,
+    "mean_px": 3.16,
+    "accuracy": 0.4025
+   },
+   "96-128": {
+    "median_px": 2.9,
+    "mean_px": 3.095,
+    "accuracy": 0.408
+   }
+  }
+ },
+ {
+  "test_seed": 20261228,
+  "run": "decay_w8d6_e500_s3",
+  "config": {
+   "task": "heatmap",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 8,
+   "depth": 6,
+   "head_norm": false,
+   "branches": [],
+   "freeze_branches": false,
+   "skip": false,
+   "train_set_size": 0,
+   "lr": 0.001,
+   "lr_decay": "cosine",
+   "lambda_class": 1.0,
+   "epochs": 500,
+   "seed": 3
+  },
+  "params": 46350,
+  "by_size": {
+   "20-40": {
+    "median_px": 1.361,
+    "mean_px": 1.556,
+    "accuracy": 0.8886
+   },
+   "40-64": {
+    "median_px": 1.223,
+    "mean_px": 1.387,
+    "accuracy": 0.9535
+   },
+   "64-96": {
+    "median_px": 1.246,
+    "mean_px": 1.373,
+    "accuracy": 0.9655
+   },
+   "96-128": {
+    "median_px": 1.344,
+    "mean_px": 1.51,
+    "accuracy": 0.9575
+   }
+  }
  }
 ]
