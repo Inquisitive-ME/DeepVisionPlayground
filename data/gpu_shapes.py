@@ -178,6 +178,7 @@ def plan_batch(
     shape_color_range: ColorRange = ANY_COLOR,
     background_color_range: ColorRange = ANY_COLOR,
     max_color_distance: float = 0.0,
+    center_x_range: tuple[float, float] = (0.0, 1.0),
     with_noise: bool = False,
 ) -> _ShapeBatchPlan:
     """Sample annotations on CPU and pack into fixed-size tensors.
@@ -239,7 +240,8 @@ def plan_batch(
 
             placed_box: tuple[int, int, int, int] | None = None
             for _try in range(10):
-                x0 = rng.randint(0, w - sw)
+                x0 = rng.randint(max(0, math.ceil(center_x_range[0] * w - sw / 2)),
+                                 min(w - sw, math.floor(center_x_range[1] * w - sw / 2)))
                 y0 = rng.randint(0, h - sh)
                 cand = (x0, y0, x0 + sw, y0 + sh)
                 if not _is_overlapping(cand, existing_boxes, max_overlap):
@@ -511,6 +513,7 @@ class GpuShapeLoader(Iterable):
         shape_color_range: ColorRange = ANY_COLOR,
         background_color_range: ColorRange = ANY_COLOR,
         max_color_distance: float = 0.0,
+        center_x_range: tuple[float, float] = (0.0, 1.0),
     ):
         if num_shapes_range[0] < 0 or num_shapes_range[1] < num_shapes_range[0]:
             raise ValueError(f"bad num_shapes_range={num_shapes_range}")
@@ -538,6 +541,7 @@ class GpuShapeLoader(Iterable):
         self.shape_color_range = shape_color_range
         self.background_color_range = background_color_range
         self.max_color_distance = max_color_distance
+        self.center_x_range = center_x_range
         self.with_masks = with_masks
         self.with_instances = with_instances
         self.device = torch.device(device)
@@ -586,7 +590,8 @@ class GpuShapeLoader(Iterable):
                 image_seeds=list(islice(self._fixed_order, self.batch_size)) if self.fixed_set_size else None,
                 background=self.background, shape_outline=self.shape_outline, outline_chance=self.outline_chance,
                 shape_color_range=self.shape_color_range, background_color_range=self.background_color_range,
-                max_color_distance=self.max_color_distance, with_noise=self.noise_std > 0,
+                max_color_distance=self.max_color_distance, center_x_range=self.center_x_range,
+                with_noise=self.noise_std > 0,
             )
             images, masks = render_batch(
                 plan, self.image_size, self.device,

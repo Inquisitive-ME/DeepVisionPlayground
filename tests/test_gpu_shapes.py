@@ -9,6 +9,7 @@ import torch
 from PIL import Image, ImageDraw, ImageFilter
 
 from data.annotations import BackgroundType, ShapeOutline, ShapeType
+from data.dataset_config import DatasetConfig, build_gpu_loader
 from data.gpu_shapes import GpuShapeLoader, _bbox_overlap_ratio, gaussian_blur, plan_batch, render_batch
 
 CUDA_AVAILABLE = torch.cuda.is_available()
@@ -258,3 +259,13 @@ def test_random_background_mixes_solid_and_textured():
     images, _ = next(iter(loader))
     textured = sum(len(img.flatten(1).T.unique(dim=0)) > 2 for img in images)
     assert 35 <= textured <= 65
+
+
+def test_centers_stay_in_the_allowed_part_of_the_image():
+    wanted = DatasetConfig.default_for_task("heatmap").merged({"center_x_range": [0.65, 1]})
+    loader = build_gpu_loader(wanted, batch_size=50, num_images=200, image_size=(256, 256), seed=1, device="cpu")
+    shapes = [a[0] for _, anns in loader for a in anns]
+    assert len(shapes) == 200
+    for s in shapes:  # turning a triangle moves its center a little
+        assert s["center"][0] >= (0.55 if s["shape"] == ShapeType.TRIANGLE.value else 0.65)
+        assert s["bbox"].x_max <= 256
