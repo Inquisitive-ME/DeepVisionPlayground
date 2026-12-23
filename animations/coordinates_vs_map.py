@@ -238,8 +238,8 @@ class Sum(Explainer):
                 m.set_segments(ends[:1], ends[1:])
             line = Drawn(ruler, COORDS, 5, z=6)
             rulers.append(line)
-            words = ("pushes right", "pushes left") if axis == 0 else ("pushes down", "pushes up")
-            signs = [text(w, 26, MUTED).move_to([left + wide - 0.9, base + h, 0]) for w, h in zip(words, (1.5, -1.5))]
+            ways = ("pushes right", "pushes left") if axis == 0 else ("pushes down", "pushes up")
+            signs = [text(w, 26, MUTED).move_to([left + wide - 0.9, base + h, 0]) for w, h in zip(ways, (1.5, -1.5))]
             self.add(waiting, used, zero, line)
 
             def total_at(name: str = name, axis: int = axis) -> Any:

@@ -5,6 +5,7 @@ Every image, feature map and output shown is real, exported from trained models.
 
 | Animation | For |
 |---|---|
+| `coordinates_vs_map.py` | [Report 1](../docs/reports/01_coordinates_vs_heatmap.md) |
 | `how_far_a_model_sees.py` | [Report 2](../docs/reports/02_how_far_a_model_sees.md) |
 
 `plates.py` holds the drawing pieces they share: pictures you can zoom into down to the pixel, and
@@ -34,5 +35,5 @@ animations/.venv/bin/python -m animations.render how_far_a_model_sees \
 
 The text is set in Fira Sans; without it Manim falls back to another font.
 
-To use other trained models, run `python -m animations.export_activations` first, in the
-main environment.
+To use other trained models, run `python -m animations.export_coordinates_vs_map` (report 1) or
+`python -m animations.export_activations` (report 2) first, in the main environment.
