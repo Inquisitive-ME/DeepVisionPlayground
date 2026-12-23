@@ -1682,7 +1682,7 @@ class FurtherAway(Explainer):
         miss = off(0)
         self.play(*self.fade(1, dots[0], truths[0]), FadeIn(miss), run_time=0.4)
         self.hold(2.8)
-        self.say("One solution: look at it from further away.", parts={"from further away": FILTER})
+        self.say("We can look at it from further away.", parts={"from further away": FILTER})
         self.play(*self.fade(0, overs[0], dots[0], truths[0]), FadeOut(miss), *map(FadeOut, words[0]), run_time=0.4)
         second.shown.set_value(1)
         first.shown.set_value(0)
@@ -1693,11 +1693,229 @@ class FurtherAway(Explainer):
         self.play(*self.fade(1, overs[1]), run_time=0.5)
         self.play(*self.fade(1, dots[1], truths[1]), FadeIn(off(1)), run_time=0.4)
         self.hold(2.6)
-        note = put(text("on 600 shapes of 200 to 240 px", 25, MUTED), 3.8, -2.0)
-        self.say(f"Typically {typical[0]:.0f} px off before, and {typical[1]:.1f} px from further away.",
+        note = put(text("on 2,000 shapes of 200 to 240 px", 25, MUTED), 3.8, -2.0)
+        self.say(f"Typically {typical[0]:.1f} px off before, and {typical[1]:.1f} px from further away.",
                  parts={f"{typical[1]:.1f} px": COORDS})
         self.play(FadeIn(note), run_time=0.3)
         self.hold(3.4)
+
+
+def small_network(maps: Sequence[np.ndarray], left: float, y: float, width: float) -> list[Layer]:
+    """The four shrinking layers, drawn small: from ``left`` on, around the height ``y``. ``width`` as in a View."""
+    view = View(TURN, TILT, (0, 0, 0), width)
+    sizes = [len(m[0]) for m in maps]
+    net = [Layer(view, [heat(m, MAPS, m[1:-1, 1:-1].max()) for m in stack.astype(float)], x, plate_size(n), "")
+           for stack, x, n in zip(maps, spread(sizes, TURN, 0.5), sizes)]
+    k = 14.222 / width
+    at = view.screen(np.concatenate([p.corners((0, len(p.cells) - 1), (0, len(p.cells) - 1)) for p in net[0].plates]))
+    middle = view.screen(np.array([[net[0].x.get_value(), 0, 0]]))[0]
+    # the camera looks at a point in the plane of the screen
+    right, up = at[:, 0].min() - left, middle[1] - y
+    turn, tilt = np.radians(TURN), np.radians(TILT)
+    view.pose.to(center=(right / k * np.cos(turn), up / k / np.cos(tilt), -right / k * np.sin(turn)))
+    return net
+
+
+class TwoLooks(Explainer):
+    """The image and a smaller copy of it go through the same network."""
+
+    def construct(self) -> None:
+        pictures, center = (G["huge_picture"], G["huge_away"]), G["huge_center"]
+        weights, answers = G["decide_weights"][0], G["decide_answers"][0]
+        ys, side = (2.0, -0.8), 2.35
+        spots = [answers[0], answers[1] / 2 + 63.75]  # the second answer, back on the smaller copy
+        truths = [center, center / 2 + 63.75]
+        ins = [Panel(p, (-5.6, y), side) for p, y in zip(pictures, ys)]
+        outs = [Panel(p, (3.35, y), side) for p, y in zip(pictures, ys)]
+        overs = [tint(w, p) for w, p in zip(weights, outs)]
+        marks = [[*marker(p, a, COORDS, 0.09), *cross(p, c, 0.09, z=30, width=2.5)]
+                 for p, a, c in zip(outs, spots, truths)]
+        maps = []
+        for i in range(1, 5):
+            both = G[f"look_layer{i}"].astype(float)
+            inner = both[:, :, 1:-1, 1:-1]
+            clear = inner.std(axis=(2, 3)).mean(axis=0) / (inner.max(axis=(0, 2, 3)) + 1e-6)
+            maps.append(both[:, np.argsort(clear)])  # the map on which the shape is easiest to see is in front
+        nets = [small_network([m[k] for m in maps], -3.65, y, 25) for k, y in enumerate(ys)]
+        words = [put(text(t, 23, MUTED), -5.6, y - side / 2 - 0.3)
+                 for t, y in zip(("up close", "from further away"), ys)]
+        self.add(*ins, *outs, *overs, *(q for m in marks for q in m))
+        self.add(*(q for net in nets for x in net for q in x.parts))
+        self.say("But when should it look from further away? Let the network decide.", parts={"decide": FILTER})
+        self.play(*self.fade(1, ins[0], nets[0]), FadeIn(words[0]), run_time=0.5)
+        self.hold(3)
+        self.say("This one was trained on larger shapes, too, and it always looks twice.", parts={"twice": FILTER})
+        self.play(*self.fade(1, ins[1], nets[1]), FadeIn(words[1]), run_time=0.5)
+        self.hold(3)
+        self.say("Both pictures go through the very same network.", parts={"very same network": FILTER})
+        self.play(*(self.flow(net, 2) for net in nets), run_time=2)
+        self.play(FadeIn(put(text("the same weights", 25, FILTER), -0.9, (ys[0] + ys[1]) / 2 - 0.1)), run_time=0.3)
+        self.hold(1.2)
+        self.say("Each time, it colors in what it takes for the shape.", parts={"colors in": ADDS})
+        self.play(*self.fade(1, outs), run_time=0.4)
+        self.play(*self.fade(1, overs), run_time=0.5)
+        self.hold(2.6)
+        self.say("So there are two answers. Which one should it believe?", parts={"two answers": COORDS})
+        misses_ = [float(np.linalg.norm(a - center)) for a in answers]
+        off = [put(text(f"{m:.{0 if m > 10 else 2}f} px off", 32, COORDS), 5.8, y - 0.1)
+               for m, y in zip(misses_, ys)]
+        self.play(*self.fade(1, marks), *map(FadeIn, off), run_time=0.5)
+        self.hold(3.8)
+
+
+class TrustLayer(Explainer):
+    """The layer that decides: 128 weights and one more, applied to what each look saw. Then softmax, and a sum."""
+
+    def construct(self) -> None:
+        pictures = G["huge_picture"], G["huge_away"]
+        seen, layer = G["decide_seen"][0].astype(float), G["decide_layer"].astype(float)
+        scores, trust, answers = G["decide_scores"][0], G["decide_trust"][0].astype(float), G["decide_answers"][0]
+        ys, side, tall = (2.15, -0.35), 1.9, 2.0
+        middle = sum(ys) / 2
+        looks, gathered, strips, layers_, numbers_, names = [], [], [], [], [], []
+        colors = [ADDS if w > 0 else SUBTRACTS for w in layer]
+        for k, y in enumerate(ys):
+            panel, weights = Panel(pictures[k], (-5.7, y), side), G["decide_weights"][0, k]
+            looks += [panel, tint(weights, panel)]
+            strips.append(Picture(heat(seen[k], MAPS, seen.max() * 0.6).reshape(128, 1, 3), (-3.6, y), (0.5, tall),
+                                  z=2))
+            rows, cols = np.nonzero(weights > 0.1 * weights.max())
+            cells = np.array([panel.spot(16 * c + 8, 16 * r + 8) for r, c in zip(rows, cols)])
+            into = np.broadcast_to(np.array([-3.87, y, 0]), cells.shape)
+            gathered.append(Drawn(lambda m, a=cells, b=into: m.set_segments(a, b), ADDS, 0.8, z=5))
+            starts = np.array([[-3.3, y + tall / 2 - tall * (i + 0.5) / 128, 0] for i in range(128)])
+            end = np.array([-0.7, y, 0])
+            for color in (ADDS, SUBTRACTS):
+                some = starts[[c == color for c in colors]]
+                layers_.append(Drawn(lambda m, a=some, e=end: m.set_segments(a, np.broadcast_to(e, a.shape)),
+                                     color, 0.9, z=3))
+            layers_ += [unit(end), frame(-3.95, 0.95, y - 1.08, y + 1.08, FILTER, 3, z=1)]
+            numbers_.append(put(text(signs(f"{scores[k]:.1f}"), 38, INK), 0.18, y - 0.13))
+            names.append(put(text(("up close", "from further away")[k], 22, MUTED), -5.7, y - side / 2 - 0.27))
+        soft = [frame(1.55, 3.05, middle - 0.45, middle + 0.45, FIXED, 4, z=3),
+                *(Machine.arrow([(1.0, y), (2.3, y), (2.3, middle + np.sign(y - middle) * 0.5)]) for y in ys),
+                *(Machine.arrow([(3.1, middle), (3.5, middle), (3.5, y), (4.0, y)]) for y in ys)]
+        dim = 0.2
+        self.add(*looks, *gathered, *strips, *layers_, *soft)
+        self.say("One more small layer decides. From each look it gets 128 numbers:",
+                 parts={"One more small layer": FILTER})
+        self.play(*self.fade(1, looks, strips), *self.fade(dim, layers_, soft), *map(FadeIn, names), run_time=0.6)
+        self.hold(3)
+        self.say("the numbers of all cells, averaged with their shares.", parts={"their shares": ADDS})
+        self.play(*self.fade(0.6, gathered), run_time=0.6)
+        self.hold(2.8)
+        self.say("It is a dense layer: 128 weights and one more number, all learned.", parts={"dense layer": FILTER})
+        self.play(*self.fade(0, gathered), *self.fade(1, layers_), run_time=0.6)
+        self.hold(3.2)
+        self.say("The same layer for both looks. Out comes one number for each.", parts={"same layer": FILTER})
+        self.play(*map(FadeIn, numbers_), run_time=0.4)
+        self.hold(3)
+        self.say("Softmax makes two shares of them: how far each look is trusted.", parts={"trusted": ADDS})
+        shares = [put(text(f"{100 * t:.0f}%", 50, ADDS), 5.1, y - 0.18) for t, y in zip(trust, ys)]
+        self.play(*self.fade(1, soft), FadeIn(put(text("softmax", 27, FIXED), 2.3, middle - 0.1)), run_time=0.5)
+        self.play(*map(FadeIn, shares), run_time=0.5)
+        self.hold(3.2)
+        total = float((trust * answers[:, 0]).sum())
+        self.say("The answer adds up both looks, each times its share.", parts={"The answer": COORDS})
+        words = f"x = {trust[0]:.2f} × {answers[0, 0]:.1f} + {trust[1]:.2f} × {answers[1, 0]:.1f} = {total:.1f}"
+        self.play(FadeIn(put(text(words, 42, COORDS), 0, -2.45)), run_time=0.5)
+        self.hold(4.2)
+
+
+class TrustMoves(Explainer):
+    """A square that grows from small to very large, and how far the network trusts each look."""
+
+    def construct(self) -> None:
+        sides, trust, weights = G["grow_sides"], G["grow_trust"].astype(float), G["grow_weights"].astype(float)
+        now = ValueTracker(0)
+
+        def at() -> int:
+            return int(np.clip(round(now.get_value()), 0, len(sides) - 1))
+
+        def pair(i: int) -> list[np.ndarray]:
+            out = []
+            for size in (int(sides[i]), int(sides[i]) // 2):
+                cells = np.empty((256, 256, 3), np.uint8)
+                cells[:] = BACK
+                start = (256 - size) // 2
+                cells[start:start + size, start:start + size] = CIRCLE
+                out.append(cells)
+            return out
+        xs, y, side = (-5.05, -1.35), 0.75, 3.4
+        panels = [Panel(p, (x, y), side) for p, x in zip(pair(0), xs)]
+        overs = [tint(w, p) for w, p in zip(weights[0], panels)]
+
+        def change(_: Any) -> None:
+            for panel, over, picture, w in zip(panels, overs, pair(at()), weights[at()]):
+                panel.cells = picture
+                over.opacity = w / w.max() * 0.85
+        titles = [put(text(t, 25, MUTED), x, y + side / 2 + 0.15)
+                  for t, x in zip(("up close", "from further away"), xs)]
+        base, high = -1.0, 3.2
+        places = 2.9, 5.2
+
+        def bar(m: Drawn, k: int) -> None:
+            t = float(np.interp(now.get_value(), range(len(sides)), trust[:, k]))
+            a, b, top = places[k] - 0.6, places[k] + 0.6, base + max(0.02, high * t)
+            m.set_loop(np.array([[a, top, 0], [b, top, 0], [b, base, 0], [a, base, 0]]))
+        bars = [Drawn(lambda m, k=k: bar(m, k), ADDS, 0, fill=1, z=3) for k in (0, 1)]
+        rims = [frame(x - 0.6, x + 0.6, base, base + high, "#5d6875", 2, z=4) for x in places]
+        values = [always_redraw(lambda k=k: put(text(f"{100 * trust[at(), k]:.0f}%", 34, INK), places[k],
+                                                base + high + 0.15)) for k in (0, 1)]
+        names = [put(text(t, 25, INK), x, base - 0.42) for t, x in zip(("close look", "far look"), places)]
+        size = always_redraw(lambda: put(text(f"{sides[at()]} px", 44, CIRCLE_HEX), -3.2, -1.95))
+        self.add(*panels, *overs, *bars, *rims)
+        self.say("Now let a square grow, and watch how the trust moves.", parts={"trust": ADDS})
+        self.play(*self.fade(1, panels, overs, bars, rims), *map(FadeIn, [*titles, *names]), run_time=0.6)
+        self.add(*values, size)
+        self.hold(2.8)
+        self.say("A small shape: it believes the close look.")
+        now.add_updater(change)
+        self.add(now)
+        first, last = int(np.argmin(abs(sides - 72))), int(np.argmin(abs(sides - 124)))
+        self.play(now.animate(rate_func=linear).set_value(first), run_time=3)
+        self.hold(0.8)
+        self.say("In between, it uses both.")
+        self.play(now.animate(rate_func=linear).set_value(last), run_time=3.2)
+        self.hold(0.6)
+        self.say("A very large one: only the look from further away.")
+        self.play(now.animate(rate_func=linear).set_value(len(sides) - 1), run_time=3.6)
+        now.clear_updaters()
+        self.hold(2.2)
+        self.say("Nobody told it what large means. It learned which look to trust.")
+        self.hold(4)
+
+
+class ThreeSolutions(Explainer):
+    """Typical misses on normal and on very large shapes."""
+
+    def construct(self) -> None:
+        table = G["huge_table"]
+        xs = 1.5, 5.0
+        self.say("All solutions next to each other: typical misses, in px.")
+        heads = [put(text(s, 28, MUTED), x, 2.7) for s, x in zip(("64 to 96 px", "200 to 240 px"), xs)]
+        rows = (("as it was", None),
+                ("always look from further away",
+                 "From further away, large shapes are found, but normal ones less exactly."),
+                ("train on larger shapes, too", "Training on larger shapes helps, but it costs exactness as well."),
+                ("both, and let it decide", "Both, and its own choice: exact on normal and on very large shapes."))
+        names = [put(text(name, 32, FILTER if i == 3 else INK), -3.6, 1.75 - i) for i, (name, _) in enumerate(rows)]
+        self.play(*map(FadeIn, [*heads, *names]), run_time=0.4)
+        best = table.argmin(axis=1)
+        for i, (_, caption) in enumerate(rows):
+            if caption:
+                self.say(caption)
+            words = []
+            for k, x in enumerate(xs):
+                v = float(table[k, i])
+                good = i == best[k] or f"{v:.2f}" == f"{table[k, best[k]]:.2f}"
+                size, color = (46, COORDS) if good else (38, INK)
+                words.append(put(text(f"{v:.2f}" if v < 10 else f"{v:.1f}", size, color), x, 1.75 - i))
+            self.play(*map(FadeIn, words), run_time=0.5)
+            self.hold(3.2)
+        self.play(FadeIn(put(text("one training each, 2,000 images per size", 22, MUTED), 0, -2.2)), run_time=0.3)
+        self.say("The price: two looks are twice the work, and 129 more numbers to learn.")
+        self.hold(4)
 
 
 class TheMap(coordinates_vs_map.TheMap):
@@ -1924,9 +2142,10 @@ class AllThree(Explainer):
         self.hold(4.2)
 
 
-# in playing order; training on larger shapes, the second solution, is still to come after FurtherAway
+# in playing order
 PARTS = (ColoredByHand, RowOfBoxes, OneQuestion, WholeNetwork, SoftmaxStep, LockedLayer, TheirWeights, TwoDenseLayers,
          TheCode, BeforeTraining, WhichBoxes, TheOtherSide, TenExamples, ErrorOnTheLines, RaisedInTheImage, ManyImages,
          RaisedCount, OneLayerForAll, ErrorTravelsBack, Stages, OneScore, EveryCell, AddUpToOne, AddItUp, NoDenseLayer,
          HowCouldItKnow, OnlyTheOutline, Unusual, ColoredIn, SameColorTwoScores, HalfAndHalf, LessThanHalf, FurtherAway,
-         TheMap, Peak, NoisyScores, ManySmallVotes, HollowShape, HollowMap, AllThree)
+         TwoLooks, TrustLayer, TrustMoves, ThreeSolutions, TheMap, Peak, NoisyScores, ManySmallVotes, HollowShape,
+         HollowMap, AllThree)

@@ -2,7 +2,8 @@
 
     python -m animations.export_keep_the_grid --average runs/<--coord-head average run> \\
         --without runs/<the same, trained without normalization> --map runs/<heatmap run> \\
-        --dense runs/<--coord-head dense run> \\
+        --dense runs/<--coord-head dense run> --larger runs/<average, trained on shapes up to 240 px> \\
+        --second-look runs/<the same with --second-look> \\
         --steps runs/<the average run>/steps
 
 ``--steps`` is a folder with the network's weights along the way, named after the number of training steps:
@@ -23,9 +24,11 @@ from animations.export_coordinates_vs_map import OUT as FOLLOWED
 from animations.export_coordinates_vs_map import typical
 from data.annotations import ShapeType
 from data.dataset_config import DatasetConfig, build_gpu_loader
+from models.simple_center_net import seen_from_further_away
 from scripts.eval_sweep import _load_run
 
 OUT = Path("docs/reports/data/01_average.npz")
+LARGE_SEED = 20270111  # of the report's test images for very large shapes
 SEED = 99  # these images are shown, or counted for the video; the report's scores come from others
 MARKERS = np.array([(255, 216, 77), (255, 255, 255), (217, 95, 181)])  # what is drawn over them
 SIDES = np.arange(96, 241, 4)  # of a square that grows past half of the picture
@@ -190,33 +193,84 @@ def from_further_away(pictures: np.ndarray) -> np.ndarray:
     return out
 
 
-def very_large(data: dict[str, Any], average: Any, map_: Any, dense: Any) -> None:
-    """Shapes far beyond the training sizes, as they are and seen from further away."""
-    pictures, centers, _ = draw(600, seed=4711, shape_size_range=(200, 240), largest=0.95)
-    away = from_further_away(pictures)
-    near, far = look(average, pictures), look(average, away)
-    off = np.stack([near["answer"], (far["answer"] - 63.75) * 2]) - centers
-    misses = np.linalg.norm(off, axis=-1)
+def typical_miss(answers: np.ndarray, centers: np.ndarray) -> float:
+    return float(np.median(np.linalg.norm(answers - centers, axis=-1)))
+
+
+def very_large(data: dict[str, Any], average: Any, map_: Any, dense: Any, larger: Any, second: Any) -> None:
+    """Shapes far beyond the usual training sizes: as they are, seen from further away, and the two other solutions."""
+    table = []
+    for size in ((64, 96), (200, 240)):  # the last one stays for what follows
+        pictures, centers, _ = draw(2000, seed=LARGE_SEED, shape_size_range=size, largest=0.95)
+        away = from_further_away(pictures)
+        near, far = look(average, pictures), look(average, away)
+        with torch.no_grad():
+            looks = [second.both_looks(x) for x in as_input(pictures).split(100)]
+        trust, close, distant = (torch.cat(v).numpy() for v in zip(*looks))
+        both = trust[:, :1] * close[:, :2] + trust[:, 1:] * distant[:, :2]
+        answers = near["answer"], (far["answer"] - 63.75) * 2, look_only(larger, pictures), both * 256
+        table.append([typical_miss(a, centers) for a in answers])
+        print(size, "as it was, always from further away, trained on larger, second look", np.round(table[-1], 3),
+              "trust in the look from further away", np.median(trust[:, 1]))
+    off = np.stack(answers[:2]) - centers
     i = typical(off, pictures, centers, MARKERS)[0]
-    print("very large shapes: as they are, from further away: typical", np.median(misses, axis=1), "mean",
-          misses.mean(axis=1), "worst", misses.max(axis=1), "shown", i, misses[:, i])
+    print("shown", i, np.linalg.norm(off[:, i], axis=1))
     data |= {"huge_picture": pictures[i], "huge_away": away[i], "huge_center": centers[i],
              "huge_weights": np.stack([near["weights"][i], far["weights"][i]]),
-             "huge_answers": np.stack([near["answer"][i], far["answer"][i]]),
-             "huge_miss": np.median(misses, axis=1)}
+             "huge_answers": np.stack([near["answer"][i], far["answer"][i]]), "huge_miss": np.array(table)[1, :2],
+             "huge_table": np.array(table)}
     others = [np.stack([f(pictures), (f(away) - 63.75) * 2]) - centers
               for f in (lambda p: ask_map(map_, p)[1], lambda p: ask_dense(dense, p))]
     data["huge_others"] = np.median(np.linalg.norm(others, axis=-1), axis=-1)  # map and dense, as above
     print("map and dense, as they are and from further away", data["huge_others"])
+    data |= {f"decide_{k}": v for k, v in decide(second, pictures[i:i + 1]).items()}
+    keep: list[list[int]] = []  # filled in by the first look, so that both looks show the same maps
+    with torch.no_grad():
+        maps = [feature_maps(second.features[0], as_input(p[i:i + 1])[0], keep) for p in (away, pictures)][::-1]
+    data |= {f"look_{k}": np.stack([m[k][:4] for m in maps]) for k in maps[0]}
+    sides = np.arange(24, 241, 4)
+    grown = np.empty((len(sides), 256, 256, 3), np.uint8)
+    grown[:] = data["circle_colors"][1]
+    for square, side in zip(grown, sides):
+        start = (256 - side) // 2
+        square[start:start + side, start:start + side] = data["circle_colors"][0]
+    found = decide(second, grown)
+    data |= {"grow_sides": sides, "grow_trust": found["trust"], "grow_weights": found["weights"].astype(np.float16)}
+    print("this image: scores of trust, trust, answers", data["decide_scores"], data["decide_trust"],
+          data["decide_answers"], centers[i])
+
+
+def look_only(model: Any, pictures: np.ndarray) -> np.ndarray:
+    with torch.no_grad():
+        return torch.cat([model(x)[:, :2] * 256 for x in as_input(pictures).split(100)]).numpy()
+
+
+@torch.no_grad()
+def decide(second: Any, pictures: np.ndarray) -> dict[str, np.ndarray]:
+    """What the network with a second look sees, close and from further away, and how far it trusts each look."""
+    x = as_input(pictures)
+    trust, close, distant = second.both_looks(x)
+    seen, weights = [], []
+    for view in (x, seen_from_further_away(x)):
+        features = second.features(view)
+        scores = second.head.score(features.unflatten(1, (-1, 16, 16)))[:, 0]
+        weights.append(scores.flatten(1).softmax(dim=1).view_as(scores))
+        seen.append(second.head.look(features)[1])
+    scores = torch.cat([second.trust(q) for q in seen], dim=1)
+    assert torch.allclose(scores.softmax(dim=1), trust, atol=1e-5)
+    return {"trust": trust.numpy(), "scores": scores.numpy(), "seen": torch.stack(seen, dim=1).numpy(),
+            "weights": torch.stack(weights, dim=1).numpy(), "layer": second.trust.weight[0].numpy().copy(),
+            "answers": torch.stack([close[:, :2], distant[:, :2]], dim=1).numpy() * 256}
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("average", "without", "map", "dense", "steps"):
+    for name in ("average", "without", "map", "dense", "larger", "second-look", "steps"):
         p.add_argument(f"--{name}", type=Path, required=True)
     args = p.parse_args()
-    nets: list[Any] = [_load_run(run)[0].cpu().eval() for run in (args.average, args.without, args.map, args.dense)]
-    average, without, map_, dense = nets
+    runs = args.average, args.without, args.map, args.dense, args.larger, args.second_look
+    nets: list[Any] = [_load_run(run)[0].cpu().eval() for run in runs]
+    average, without, map_, dense, larger, second = nets
     followed = np.load(FOLLOWED)
     circle, center = followed["image"], followed["center"]
     color, background = circle[int(center[1]), int(center[0])], circle[0, 0]
@@ -229,7 +283,8 @@ def main() -> None:
         # copies, because learning() loads other weights into this network
         "filter": head.score.weight.detach().flatten().numpy().copy(),
         "filter_plus": head.score.bias.detach().numpy().copy(),
-        "circle_centers": center[None], "by_hand": covered(circle[None], center[None])[0],
+        "circle_centers": center[None], "circle_colors": np.stack([color, background]),
+        "by_hand": covered(circle[None], center[None])[0],
     }
     x = as_input(circle[None])
     with torch.no_grad():
@@ -269,7 +324,7 @@ def main() -> None:
 
     noisy(data, average, map_)
     hollow(data, average, map_, dense)
-    very_large(data, average, map_, dense)
+    very_large(data, average, map_, dense, larger, second)
     learning(data, average, args.steps, np.stack([circle, *pictures[which]]))  # last: this changes the network
     np.savez_compressed(OUT, **data)
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e3:.0f} KB)")
