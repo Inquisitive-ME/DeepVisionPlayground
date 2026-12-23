@@ -82,7 +82,7 @@ def test_another_shape_for_one_branch_lands_in_the_same_place():
         offset = torch.full((len(x), 2, 16, 16), 0.5)
         return HeatmapOutput(place.sum(dim=1, keepdim=True), offset, name, stride=4)
 
-    model.forward = forward
+    model.forward = forward  # type: ignore[method-assign]
     places = torch.tensor([[4, 7], [9, 3], [12, 12], [2, 8]])  # x, y in cells
     images = torch.zeros(4, 3, 64, 64)
     anns = []
