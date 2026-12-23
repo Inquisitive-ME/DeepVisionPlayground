@@ -32,7 +32,8 @@ AVERAGE_OVER = 1000  # images per size group over which a unit's average is take
 MARKERS = np.array([(217, 95, 181), (244, 114, 48)])  # the colors that mark the two networks' answers
 
 
-def typical(misses: np.ndarray, pictures: np.ndarray, centers: np.ndarray, markers: np.ndarray = MARKERS) -> list[int]:
+def typical(misses: np.ndarray, pictures: np.ndarray, centers: np.ndarray, markers: np.ndarray = MARKERS,
+            most: int = 200) -> list[int]:
     """Images from most to least typical: every model misses by close to its own median.
 
     Leaves out those that are hard to look at: where a marker would not stand out from the picture, or the
@@ -46,7 +47,7 @@ def typical(misses: np.ndarray, pictures: np.ndarray, centers: np.ndarray, marke
         seen = np.array([pictures[i][y, x], pictures[i][0, 0], pictures[i][-1, -1]]).astype(int)
         return bool(np.linalg.norm(seen[:, None] - markers, axis=-1).min() > 110
                     and np.linalg.norm(seen[0] - seen[1:], axis=-1).min() > 110)
-    return [int(i) for i in order[:200] if readable(i)]
+    return [int(i) for i in order[:most] if readable(i)]
 
 
 @torch.no_grad()

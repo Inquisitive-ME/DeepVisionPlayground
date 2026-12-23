@@ -3,7 +3,7 @@
     python -m animations.export_one_network --clean runs/<dense> runs/<average> runs/<map> \\
         --rough runs/<the same three, trained on noise and textures> --every runs/<all trainings of all three>
 
-The typical misses that the video quotes are not from here, but from the report's own scores.
+The average misses that the video quotes are not from here, but from the report's own scores.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import numpy as np
 import torch
 
 from animations.export_coordinates_vs_map import typical
-from animations.export_keep_the_grid import as_input, ask_dense, ask_map, covered, draw, look, typical_miss
+from animations.export_keep_the_grid import as_input, ask_dense, ask_map, average_miss, covered, draw, look
 from animations.rough import GRAY, with_noise, with_texture
 from scripts.eval_by_size import SIZES
 from scripts.eval_sweep import _load_run
@@ -62,8 +62,8 @@ def ramp(data: dict[str, Any], nets: Nets, name: str, size: tuple[int, int]) -> 
     answers = ask_all(nets, np.stack([with_noise(clean[i], i, float(s)) for s in STEPS]))
     data |= {f"{name}_picture": clean[i], f"{name}_which": np.array(i), f"{name}_center": centers[i],
              f"{name}_answers": answers}
-    print(name, "shown", i, "typical with the strongest noise, never saw it and trained on it",
-          np.median(np.linalg.norm(off, axis=2), axis=1).round(2))
+    print(name, "shown", i, "average miss with the strongest noise, never saw it and trained on it",
+          np.linalg.norm(off, axis=2).mean(axis=1).round(2))
     far = np.linalg.norm(answers - centers[i], axis=3)
     print("  this picture, noise 0, 24 and 50", far[:, :, [0, 12, 25]].round(2).tolist())
     # how the two averages score this picture and all others, clean and with the strongest noise
@@ -72,8 +72,8 @@ def ramp(data: dict[str, Any], nets: Nets, name: str, size: tuple[int, int]) -> 
         found = [look(models[1], p) for p in (clean, worst)]
         data |= {f"{name}_{kind}_scores": np.stack([f["scores"][i] for f in found]),
                  f"{name}_{kind}_weights": np.stack([f["weights"][i] for f in found]),
-                 f"{name}_{kind}_background": np.array([np.median(f["scores"][cover == 0]) for f in found]),
-                 f"{name}_{kind}_shape": np.array([np.median(f["scores"][cover > 0.5]) for f in found]),
+                 f"{name}_{kind}_background": np.array([f["scores"][cover == 0].mean() for f in found]),
+                 f"{name}_{kind}_shape": np.array([f["scores"][cover > 0.5].mean() for f in found]),
                  f"{name}_{kind}_votes_off": np.array([(f["weights"] * (cover == 0)).sum(axis=(1, 2)).mean()
                                                        for f in found])}
         print("  average,", kind, {k: data[f"{name}_{kind}_{k}"].round(3).tolist() for k in
@@ -94,7 +94,7 @@ def textured(data: dict[str, Any], nets: Nets) -> None:
     i = typical((answers - centers).reshape(6, COUNT, 2), plain, centers, MARKERS[[0, 2, 3]])[0]
     data |= {"texture_picture": plain[i], "texture_which": np.array(i), "texture_center": centers[i],
              "texture_answers": answers[:, :, i]}
-    print("texture shown", i, off[:, i].round(2), "typical", np.median(off, axis=1).round(2))
+    print("texture shown", i, off[:, i].round(2), "average", off.mean(axis=1).round(2))
 
 
 def hollow(data: dict[str, Any], nets: Nets) -> None:
@@ -116,7 +116,7 @@ def hollow(data: dict[str, Any], nets: Nets) -> None:
     print("votes of the averages on cells with some outline", data["hollow_votes_on"].round(3))
     for k, kind in enumerate(nets):
         for j, n in enumerate(NAMES):
-            print("hollow,", kind, n, "typical", round(typical_miss(answers[k, j], centers), 2), "names right",
+            print("hollow,", kind, n, "average", round(average_miss(answers[k, j], centers), 2), "names right",
                   data["hollow_right"][k, j].round(2), "says", data["hollow_says"][k, j])
 
 

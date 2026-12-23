@@ -53,7 +53,10 @@ The text is set in Fira Sans; without it Manim falls back to another font.
 
 Recorded lines are optional and found by name: `animations/voice/<video>/<Scene>_<n>.wav` is played with the
 n-th caption of that scene, for example `animations/voice/wrong_thing/StillOff_1.wav`. A scene waits until its line
-is over, and a line can run on over captions that have none. `CAPTIONS=0` leaves out the captions that are spoken.
+is over, and a line can run on over captions that have none.
+
+The first scenes of `keep_the_grid` and `wrong_thing` show the real answers of two networks after every round of
+training, from `docs/reports/data/openings.npz` (`python -m animations.export_openings`).
 
 To use other trained models, run `python -m animations.export_coordinates_vs_map` and then
 `python -m animations.export_keep_the_grid` and `python -m animations.export_one_network` (report 1),

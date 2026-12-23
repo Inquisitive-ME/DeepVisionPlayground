@@ -98,13 +98,13 @@ def learning(data: dict[str, Any], model: Any, steps: Path, shown: np.ndarray) -
         seen.append(look(model, shown))
         found = look(model, pictures)
         others.append(((found["weights"] * on).sum(axis=(1, 2)).mean(),
-                       np.median(np.linalg.norm(found["answer"] - centers, axis=1))))
+                       average_miss(found["answer"], centers)))
     data |= {"stages": np.array(stages), "stage_weights": np.stack([s["weights"] for s in seen]).astype(np.float16),
              "stage_answer": np.stack([s["answer"] for s in seen]), "stage_on_shape": np.array(others)[:, 0],
              "stage_miss": np.array(others)[:, 1]}
     print("pushed up: on the shape, background", data["pushed_up"])
     for row in zip(stages, data["stage_on_shape"].round(3), data["stage_miss"].round(2)):
-        print("step, share on the shape, typical miss:", *row)
+        print("step, share on the shape, average miss:", *row)
 
 
 def ask_map(model: Any, pictures: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -118,39 +118,6 @@ def ask_map(model: Any, pictures: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 def ask_dense(model: Any, pictures: np.ndarray) -> np.ndarray:
     with torch.no_grad():
         return torch.cat([model(x)[:, :2] * 256 for x in as_input(pictures).split(100)]).numpy()
-
-
-def noisy(data: dict[str, Any], average: Any, map_: Any) -> None:
-    """The same images clean and with heavy noise: scores, votes and answers."""
-    for name, size in (("noise", (64, 96)), ("noise_small", (20, 40))):
-        clean, centers, _ = draw(400, seed=31337, shape_size_range=size)
-        grain = np.random.default_rng(7).standard_normal(clean.shape, np.float32) * 50  # as the generator does it
-        pictures = np.stack([clean, np.clip(clean + grain, 0, 255).astype(np.uint8)])
-        found = [look(average, p) for p in pictures]
-        maps, peaks = zip(*(ask_map(map_, p) for p in pictures))
-        background = covered(clean, centers) == 0
-        votes = [(f["weights"] * background).sum(axis=(1, 2)) for f in found]
-        off = np.stack([found[1]["answer"], peaks[1]]) - centers
-        without_noise = np.linalg.norm(found[0]["answer"] - centers, axis=1)
-        i = typical(off, clean, centers, MARKERS)[0]
-        at = np.stack(np.meshgrid(np.arange(64), np.arange(64)), axis=-1) * 4
-        away = np.linalg.norm(at[None] - centers[:, None, None], axis=-1) > 24 + size[1] / 2
-        data |= {
-            f"{name}_pictures": pictures[:, i], f"{name}_center": centers[i], f"{name}_background": background[i],
-            f"{name}_scores": np.stack([f["scores"][i] for f in found]),
-            f"{name}_weights": np.stack([f["weights"][i] for f in found]),
-            f"{name}_answers": np.stack([f["answer"][i] for f in found]), f"{name}_map": maps[1][i].astype(np.float16),
-            f"{name}_peak": peaks[1][i],
-            # over all images, clean and noisy: typical background score, votes off the shape, misses
-            f"{name}_background_score": np.array([np.median(f["scores"][background]) for f in found]),
-            f"{name}_shape_score": np.array([np.median(f["scores"][covered(clean, centers) > 0.5]) for f in found]),
-            f"{name}_votes_off": np.array([v.mean() for v in votes]),
-            f"{name}_miss": np.median(np.linalg.norm(off, axis=2), axis=1),
-            f"{name}_clean_miss": np.median(without_noise),
-            f"{name}_map_away": np.median(np.where(away, maps[1], 0).max(axis=(1, 2)))}
-        print(name, "shown", i, "misses", np.linalg.norm(off[:, i], axis=1).round(2), "its votes off the shape",
-              [v[i].round(3) for v in votes], *(f"{k} {data[f'{name}_{k}']}" for k in (
-                  "background_score", "shape_score", "votes_off", "miss", "map_away")))
 
 
 def hollow(data: dict[str, Any], average: Any, map_: Any, dense: Any) -> None:
@@ -172,9 +139,9 @@ def hollow(data: dict[str, Any], average: Any, map_: Any, dense: Any) -> None:
         "hollow_maps": np.stack([map_filled[i], map_ringed[i]]).astype(np.float16),
         # over all images: misses of the average, the map, the dense layers, and the middle of a perfectly even ring;
         # the share of the votes on the ring; the typical score in the hole; the map at the center, filled and hollow
-        "hollow_miss": np.median(np.linalg.norm(off, axis=2), axis=1),
+        "hollow_miss": np.linalg.norm(off, axis=2).mean(axis=1),
         "hollow_votes_on": (found["weights"] * (ring > 0)).sum(axis=(1, 2)).mean(),
-        "hollow_hole": np.median(found["scores"][hole]),
+        "hollow_hole": found["scores"][hole].mean(),
         "hollow_there": np.array([np.median(m[np.arange(len(m)), y, x]) for m in (map_filled, map_ringed)])}
     print("hollow shown", i, "misses", np.linalg.norm(off[:, i], axis=1).round(2), *(
         f"{k} {data[f'hollow_{k}']}" for k in ("miss", "votes_on", "hole", "there")))
@@ -204,8 +171,8 @@ def from_further_away(pictures: np.ndarray) -> np.ndarray:
     return out
 
 
-def typical_miss(answers: np.ndarray, centers: np.ndarray) -> float:
-    return float(np.median(np.linalg.norm(answers - centers, axis=-1)))
+def average_miss(answers: np.ndarray, centers: np.ndarray) -> float:
+    return float(np.linalg.norm(answers - centers, axis=-1).mean())
 
 
 def very_large(data: dict[str, Any], average: Any, map_: Any, dense: Any, larger: Any, second: Any) -> None:
@@ -220,7 +187,7 @@ def very_large(data: dict[str, Any], average: Any, map_: Any, dense: Any, larger
         trust, close, distant = (torch.cat(v).numpy() for v in zip(*looks))
         both = trust[:, :1] * close[:, :2] + trust[:, 1:] * distant[:, :2]
         answers = near["answer"], (far["answer"] - 63.75) * 2, look_only(larger, pictures), both * 256
-        table.append([typical_miss(a, centers) for a in answers])
+        table.append([average_miss(a, centers) for a in answers])
         print(size, "as it was, always from further away, trained on larger, second look", np.round(table[-1], 3),
               "trust in the look from further away", np.median(trust[:, 1]))
     off = np.stack(answers[:2]) - centers
@@ -232,7 +199,7 @@ def very_large(data: dict[str, Any], average: Any, map_: Any, dense: Any, larger
              "huge_table": np.array(table)}
     others = [np.stack([f(pictures), (f(away) - 63.75) * 2]) - centers
               for f in (lambda p: ask_map(map_, p)[1], lambda p: ask_dense(dense, p))]
-    data["huge_others"] = np.median(np.linalg.norm(others, axis=-1), axis=-1)  # map and dense, as above
+    data["huge_others"] = np.linalg.norm(others, axis=-1).mean(axis=-1)  # map and dense, as above
     print("map and dense, as they are and from further away", data["huge_others"])
     data |= {f"decide_{k}": v for k, v in decide(second, pictures[i:i + 1]).items()}
     keep: list[list[int]] = []  # filled in by the first look, so that both looks show the same maps
@@ -312,10 +279,10 @@ def main() -> None:
     order = typical(off, pictures, centers, MARKERS)
     which = [next(i for i in order if kinds[i] == kind.value) for kind in KINDS]
     data |= {"large_pictures": pictures[which], "large_centers": centers[which],
-             "large_miss": np.median(misses, axis=1)}
+             "large_miss": misses.mean(axis=1)}
     for name, f in found.items():
         data |= {f"large_{name}_{k}": v[which] for k, v in f.items()}
-    print("large", which, misses[:, which].round(3), "typical", data["large_miss"])
+    print("large", which, misses[:, which].round(3), "average", data["large_miss"])
 
     # the large circle again, with its two colors swapped
     big, (cx, cy) = pictures[which[1]], centers[which[1]].astype(int)
@@ -333,7 +300,6 @@ def main() -> None:
         square[start:start + side, start:start + side] = color
     data |= {"half_sides": SIDES, "half_weights": look(average, squares)["weights"].astype(np.float16)}
 
-    noisy(data, average, map_)
     hollow(data, average, map_, dense)
     opening(data, average, dense)
     very_large(data, average, map_, dense, larger, second)

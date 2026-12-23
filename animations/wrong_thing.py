@@ -10,13 +10,15 @@ from pathlib import Path
 from typing import Any, Sequence
 
 import numpy as np
-from manim import LEFT, AnimationGroup, FadeIn, FadeOut, LaggedStart, ValueTracker, always_redraw, linear
+from manim import AnimationGroup, FadeIn, FadeOut, LaggedStart, ValueTracker, always_redraw, linear
 
-from animations.plates import INK, MUTED, Drawn, Explainer, Panel, cross, diagnosis, marker, put, text
-from animations.two_numbers import ADDS, COORDS
+from animations.plates import INK, MUTED, Drawn, Examples, Explainer, Panel, cross, diagnosis, heat, marker, put, text
+from animations.two_numbers import ADDS, COORDS, MAPS
 
 DATA = Path(__file__).parents[1] / "docs/reports/data"
 G = np.load(DATA / "12_wrong_thing.npz")
+E = np.load(DATA / "openings.npz")
+MANY = 1_500_000  # images in a training: 1,500 rounds of 1,000 new ones
 POSITION, NAMING, QUIET = COORDS, ADDS, "#8d98a5"  # the two parts of the error
 NAMES = "rectangle", "circle", "triangle"
 CLOSE = 44  # px across, in the close-ups
@@ -48,6 +50,54 @@ def curve(xs: np.ndarray, ys: np.ndarray, reach: ValueTracker, color: str, width
     return Drawn(so_far, color, width, z=5)
 
 
+def colored(network: str) -> list[list[np.ndarray]]:
+    """What a network computes for the first picture of the opening, layer by layer."""
+    maps = [E[f"{network}_layer{i}"].astype(float) for i in range(1, 5)]
+    return [[heat(m, MAPS, m[1:-1, 1:-1].max()) for m in sorted(layer, key=lambda m: m.std())] for layer in maps]
+
+
+class TwoThingsAtOnce(Explainer):
+    """The goal, and why the data is synthetic."""
+
+    def construct(self) -> None:
+        examples = Examples(self, E["pictures"], E["centers"], E["rounds"], E["stuck"], POSITION, MANY)
+        self.say("Let's say we want to teach a computer two things at once: "
+                 "what shape is in an image, and exactly where its center is.",
+                 parts={"what shape": NAMING, "where its center is": POSITION})
+        self.play(*self.fade(1, examples.panels[0]), run_time=0.5)
+        self.hold(3)
+        name = put(text(NAMES[E["kinds"][0]], 44, NAMING), 4.6, 0.4)
+        self.play(FadeIn(name), run_time=0.4)
+        self.hold(0.9)
+        self.play(*self.fade(1, examples.big_cross), run_time=0.4)
+        self.hold(1.9)
+        self.say("We'll generate synthetic data.")
+        self.hold(2.3)
+        self.play(FadeOut(name), run_time=0.3)
+        self.say("That way we have as many images as we want, and we always know exactly where the center is.")
+        examples.draw_many()
+        self.hold(1.6)
+
+
+class NameAndCenter(Explainer):
+    """What the network gets, and what it gives."""
+
+    def construct(self) -> None:
+        self.in_and_out(E["pictures"][0], colored("stuck"), E["stuck"][-1, 0], POSITION,
+                        "So we build a neural network and train it.", "",
+                        "For every image, it gives us a name, and two numbers: "
+                        "how far across the center is, and how far down.", NAMES[E["kinds"][0]], NAMING)
+
+
+class WatchItTrain(Explainer):
+    """The network's answers to the same pictures, round after round."""
+
+    def construct(self) -> None:
+        Examples(self, E["pictures"], E["centers"], E["rounds"], E["stuck"], POSITION, MANY, drawn=True).train(5)
+        self.say("And it works.")
+        self.hold(2.8)
+
+
 class StillOff(Explainer):
     """The network names every shape right, and misses every center by a bit."""
 
@@ -56,38 +106,38 @@ class StillOff(Explainer):
         places = [((i % 3 - 1) * 4.3, 2.55 - (i // 3) * 3.1) for i in range(6)]
         panels = [Panel(p, at, side, z=1) for p, at in zip(G["pictures"], places)]
         assert (G["named"] == G["kinds"]).all()
-        self.add(*panels)
+        dots = [d for p, a in zip(panels, G["answers"]) for d in marker(p, a, POSITION, 0.09)]
+        self.add(*panels, *dots)
+        self.say("Look at these.")
         self.play(LaggedStart(*(AnimationGroup(*self.fade(1, p)) for p in panels), lag_ratio=0.1, run_time=0.8))
-        self.say("This network looks at a picture, and names the shape.", parts={"names the shape": NAMING})
+        self.play(*self.fade(1, dots), run_time=0.4)
+        self.hold(1.8)
+        self.say("Every name is right.", parts={"name": NAMING})
         words = [text(NAMES[n], 30, NAMING).move_to([x, y - side / 2 - 0.26, 0])
                  for n, (x, y) in zip(G["named"], places)]
         self.play(LaggedStart(*map(FadeIn, words), lag_ratio=0.2, run_time=1.2))
-        self.hold(2.4)
-        self.say("It also gives two numbers: x and y of its center.", parts={"x and y of its center": POSITION})
-        words += [text(f"{axis} {v:.0f}", 30, POSITION).move_to([x + side / 2 + 0.2, y + up, 0], LEFT)
-                  for at, (x, y) in zip(G["answers"], places) for axis, v, up in zip("xy", at, (0.3, -0.3))]
-        self.play(*map(FadeIn, words[len(panels):]), run_time=0.4)
-        dots = [d for p, a in zip(panels, G["answers"]) for d in marker(p, a, POSITION, 0.09)]
-        self.add(*dots)
-        self.play(*self.fade(1, dots), run_time=0.5)
-        self.hold(2.7)
-        self.say("We drew these pictures ourselves, so we know the exact right answers.")
-        self.hold(3.4)
-        self.say("Every name is right. But look closely at the centers.")
+        self.hold(2)
+        self.say("But zoom in on the centers.", parts={"the centers": POSITION})
         self.play(*map(FadeOut, words), run_time=0.3)
         self.play(*(p.pose.animate.to(center=(*c, 0), width=CLOSE) for p, c in zip(panels, G["centers"])),
                   run_time=1.6)
         truth = [d for p, c in zip(panels, G["centers"]) for d in cross(p, c, 0.13, z=18, width=4)]
         self.add(*truth)
         self.play(*self.fade(1, truth), run_time=0.4)
-        self.hold(2)
+        self.hold(1.4)
         off = np.linalg.norm(G["answers"] - G["centers"], axis=1)
-        self.say(f"Every one of them is off. The typical miss is {G['stuck_miss'][-1]:.1f} px.",
-                 parts={"off": POSITION})
+        assert abs(off.mean() - 3) < 0.25
+        self.say("Every one of them is a little off, by about three pixels on average.",
+                 parts={"about three pixels on average": POSITION})
         notes = [text(f"{v:.1f} px", 30, INK).move_to([x, y - side / 2 - 0.26, 0])
                  for v, (x, y) in zip(off, places)]
         self.play(*map(FadeIn, notes), run_time=0.4)
-        self.hold(3.4)
+        self.hold(4)
+        self.say("On images this simple, that shouldn't happen.")
+        self.hold(2.6)
+        self.say("So why does it?")
+        self.hold(2.4)
+        self.pause()
 
 
 class UsualFixes(Explainer):
@@ -112,7 +162,7 @@ class UsualFixes(Explainer):
 
 
 class NoBetter(Explainer):
-    """The real curve of the typical miss, over the first training and 500 more rounds."""
+    """The real curve of the average miss, over the first training and 500 more rounds."""
 
     def construct(self) -> None:
         first, more = G["stuck_miss"].astype(float), G["mse_1_miss"].astype(float)
@@ -130,7 +180,7 @@ class NoBetter(Explainer):
         names = [put(text(s, 26, MUTED), x, low - 0.45) for s, x in
                  (("1,500 rounds of training", (left + xs[n]) / 2), ("500 more", (xs[n] + right) / 2))]
         self.add(axis, *lines, *ticks, names[0])
-        self.say("Its typical miss, over the whole training.")
+        self.say("Its average miss, over the whole training.")
         lines[0].shown.set_value(1)
         self.play(reach[0].animate(rate_func=linear).set_value(1), run_time=2.6)
         end = put(text(f"{first[-1]:.1f} px", 40, POSITION), xs[n] - 0.75, ys[n - 1] + 0.45)
@@ -339,7 +389,7 @@ class Moving(Explainer):
     """The same stuck network, trained on with the old and with the new error function: every answer to 500 images."""
 
     def construct(self) -> None:
-        rounds, off, typical = G["rounds"], G["off"].astype(float), G["off_typical"].astype(float)
+        rounds, off, average = G["rounds"], G["off"].astype(float), G["off_average"].astype(float)
         xs, y, side = (-3.6, 3.6), 0.7, 5.0
         now = ValueTracker(0)  # where in ``rounds``
 
@@ -364,7 +414,7 @@ class Moving(Explainer):
                                   ("the new one: position × 4,096", POSITION, xs[1]))]
 
         def number(k: int) -> Any:
-            return put(text(f"typically {between(typical[k]):.1f} px off", 32, POSITION), xs[k], y - side / 2 - 0.45)
+            return put(text(f"{between(average[k]):.1f} px off on average", 32, POSITION), xs[k], y - side / 2 - 0.45)
         numbers = [always_redraw(lambda k=k: number(k)) for k in (0, 1)]
         clock = always_redraw(lambda: put(text(f"round {between(rounds.astype(float)):.0f}", 30, INK), 0, -2.75))
         self.add(*panels, *rings, *truths)
@@ -393,7 +443,7 @@ class IsItTheBalance(Explainer):
             return float(G[f"{name}_miss"][-1])
         self.say("But why did it help? Each answer needs its own test.")
         heads = [put(text("what we changed", 26, MUTED), -3.7, 2.95),
-                 put(text("typical miss after 500 rounds", 26, MUTED), 3.4, 2.95)]
+                 put(text("average miss after 500 rounds", 26, MUTED), 3.4, 2.95)]
         self.play(*map(FadeIn, heads), run_time=0.4)
         self.hold(2.8)
         scale = 3.9 / end("mse_1")
@@ -479,5 +529,5 @@ class Diagnosis(Explainer):
 
 
 # in playing order; the sweep of how much the position counts belongs after IsItTheBalance, and is still to come
-PARTS = (StillOff, UsualFixes, NoBetter, TheErrorFunction, SamePrice, WhatFillsTheError, SharedWeights, OneNumber,
-         Moving, IsItTheBalance, NotFree, LookBehindTheError, Diagnosis)
+PARTS = (TwoThingsAtOnce, NameAndCenter, WatchItTrain, StillOff, UsualFixes, NoBetter, TheErrorFunction, SamePrice,
+         WhatFillsTheError, SharedWeights, OneNumber, Moving, IsItTheBalance, NotFree, LookBehindTheError, Diagnosis)

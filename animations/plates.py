@@ -6,7 +6,6 @@ of tilted plates, seen by a camera that can turn, pan and zoom. Things have a ``
 """
 from __future__ import annotations
 
-import os
 import wave
 from pathlib import Path
 from typing import Any, Callable, Sequence
@@ -28,7 +27,9 @@ from manim import (
     ValueTracker,
     VGroup,
     VMobject,
+    always_redraw,
     config,
+    linear,
 )
 from scipy.spatial import ConvexHull
 
@@ -491,6 +492,78 @@ class Cone:
         self.shown = [p.shown for p in self.parts]
 
 
+class Examples:
+    """How a video opens: generated pictures with their true centers, and then a model that learns to find them.
+
+    The crosses are there before the model answers anything. ``answers`` are (rounds, pictures, 2), in px.
+    """
+
+    def __init__(self, scene: Explainer, pictures: np.ndarray, centers: np.ndarray, rounds: np.ndarray,
+                 answers: np.ndarray, color: str, total: int, drawn: bool = False) -> None:
+        """``total`` is how many pictures there are in the end. ``drawn``: start with all of them on screen."""
+        self.scene, self.rounds, self.answers = scene, rounds, answers.astype(float)
+        self.spots = [((i % 8 - 3.5) * 1.66, 2.75 - i // 8 * 1.66) for i in range(len(pictures))]
+        self.small = 1.52
+        self.panels = [Panel(p, at, self.small) for p, at in zip(pictures, self.spots)]
+        if not drawn:
+            self.panels[0].pose.to(plain=(0, 0.55, 5.6))
+            self.panels[0].redraw()
+        self.panels[0].set_z_index(5)
+        self.crosses = [cross(p, c.tolist(), 0.085, z=20, width=2.5) for p, c in zip(self.panels, centers)]
+        self.big_cross = cross(self.panels[0], centers[0].tolist(), 0.22, z=20, width=6)
+        self.now = ValueTracker(0)  # how far along ``rounds``
+        self.dots = [marker(p, lambda i=i: self.answer(i), color, 0.06) for i, p in enumerate(self.panels)]
+        self.total = total
+        self.count = put(text(f"{total:,} images, all different", 36, INK), 0, -2.15)
+        scene.add(*self.panels, *(d for c in (*self.crosses, self.big_cross) for d in c))
+        if drawn:
+            for shown in (*(p.shown for p in self.panels), *(d.shown for c in self.crosses for d in c)):
+                shown.set_value(1)
+            scene.add(self.count)
+
+    def answer(self, i: int) -> np.ndarray:
+        at = float(np.clip(self.now.get_value(), 0, len(self.rounds) - 1.001))
+        k, t = int(at), at % 1
+        # the first answers are far outside, so they wait at the edge
+        return np.clip(self.answers[k, i] * (1 - t) + self.answers[k + 1, i] * t, 3, 253)
+
+    def goal(self) -> None:
+        """One picture, and the center we want."""
+        self.scene.play(*Explainer.fade(1, self.panels[0]), run_time=0.5)
+        self.scene.hold(1.4)
+        self.scene.play(*Explainer.fade(1, self.big_cross), run_time=0.5)
+
+    def draw_many(self, run_time: float = 5) -> None:
+        """More and more pictures, each with its center, and how many there will be."""
+        self.scene.play(*Explainer.fade(0, self.big_cross), *Explainer.fade(1, self.crosses[0]),
+                        self.panels[0].pose.animate.to(plain=(*self.spots[0], self.small)), run_time=0.8)
+        appear = [AnimationGroup(*Explainer.fade(1, p, c)) for p, c in zip(self.panels[1:], self.crosses[1:])]
+        far = ValueTracker(0)  # the count starts slowly, and is at the total when the last picture appears
+
+        def counted() -> Any:
+            n = round(self.total ** far.get_value())
+            return put(text(f"{n:,} images, all different" if n > 1 else "1 image", 36, INK), 0, -2.15)
+        count = always_redraw(counted)
+        self.scene.add(count)
+        self.scene.play(LaggedStart(*appear, lag_ratio=0.35, run_time=run_time),
+                        far.animate(rate_func=linear, run_time=run_time).set_value(1))
+        self.scene.remove(count)
+        self.scene.add(self.count)
+
+    def train(self, run_time: float = 6) -> None:
+        """The real answers of a model, from before its training to the end of it."""
+        def clock() -> Any:
+            at = float(np.interp(self.now.get_value(), range(len(self.rounds)), self.rounds))
+            return put(text(f"round {at:,.0f} of {self.rounds[-1]:,}", 36, INK), 0, -2.15)
+        label = always_redraw(clock)
+        self.scene.add(*(d for dot in self.dots for d in dot))
+        self.scene.play(*Explainer.fade(1, self.dots), FadeOut(self.count), run_time=0.5)
+        self.scene.add(label)
+        self.scene.hold(0.8)
+        self.scene.play(self.now.animate(rate_func=linear).set_value(len(self.rounds) - 1), run_time=run_time)
+        label.clear_updaters()
+
+
 def diagnosis(symptom: str, check: str, fix: str) -> tuple[Drawn, list[Any]]:
     """The card that ends a video: its frame, and its three lines, to be shown one after the other."""
     left, right, top, bottom = -6.1, 6.1, 3.0, -2.3
@@ -509,7 +582,7 @@ def diagnosis(symptom: str, check: str, fix: str) -> tuple[Drawn, list[Any]]:
 
 
 # the three networks of the series, always in this order and in these colors
-NETWORKS = {"dense": "#ffd84d", "average": "#d95fb5", "map": "#f47230"}
+NETWORKS = {"dense": "#ffd84d", "vote": "#d95fb5", "map": "#f47230"}
 TESTS = ("clean shapes", "very large", "noise", "texture", "hollow")
 
 
@@ -537,7 +610,14 @@ def scoreboard(found: dict[str, Sequence[Any]]) -> tuple[list[Drawn], dict[str, 
 
 
 VOICE = Path(__file__).parent / "voice"  # spoken lines, if there are any: <video>/<Scene>_<n>.wav
-CAPTION = DOWN * 3.45
+CAPTION, WIDEST = DOWN * 3.45, 13.4
+
+
+def halves(s: str) -> tuple[str, str]:
+    """A long sentence on two lines of similar length, broken after a comma or a colon if there is one near."""
+    words = s.split(" ")
+    pairs = [(" ".join(words[:i]), " ".join(words[i:])) for i in range(1, len(words))]
+    return min(pairs, key=lambda pair: max(map(len, pair)) - 8 * (pair[0][-1] in ",:."))
 
 
 class Explainer(Scene):
@@ -554,25 +634,22 @@ class Explainer(Scene):
 
     def say(self, s: str, color: str = INK, size: float = 34, parts: dict[str, str] | None = None,
             at: Any = CAPTION) -> None:
-        """Show a caption, and play the spoken line with its number, if there is one.
-
-        With ``CAPTIONS=0`` in the environment, a caption that is spoken stays out of the picture.
-        """
-        new = text(s, size, color, parts).move_to(at)
-        if new.width > 13.4:
-            new.scale_to_fit_width(13.4)
-        new.set_z_index(1000)
+        """Show a caption, on two lines if it is long, and play the spoken line with its number, if there is one."""
+        new = text(s, size, color, parts)
+        if new.width > WIDEST:
+            new = VGroup(*(text(line, size, color, parts) for line in halves(s)))
+            for line, side in zip(new, (1, -1)):
+                line.move_to([0, side * size * 0.0077, 0])
+            assert new.width < WIDEST + 0.3, f"too long for two lines: {s}"
+        new.move_to(at).set_z_index(1000)
         self.said += 1
         clip = VOICE / type(self).__module__.split(".")[-1] / f"{type(self).__name__}_{self.said}.wav"
-        spoken = clip.exists()
-        if spoken:
+        if clip.exists():
             self.wait_for_voice(0.25)
             with wave.open(str(clip)) as f:
                 self.voice_ends = self.renderer.time + f.getnframes() / f.getframerate()
             # not self.add_sound: it adds nothing right after an animation that came from Manim's cache
             self.renderer.file_writer.add_sound(str(clip), self.renderer.time)
-        if os.environ.get("CAPTIONS") == "0" and at is CAPTION and (spoken or self.voice_ends > self.renderer.time):
-            new.set_opacity(0)
         old, self.line = self.line, new
         if old:
             self.play(FadeOut(old), run_time=0.13)
@@ -583,6 +660,48 @@ class Explainer(Scene):
         left = self.voice_ends + pause - self.renderer.time
         if self.voice_ends and left > 0:
             self.wait(max(left, 1 / config.frame_rate), frozen_frame=True)
+
+    def in_and_out(self, picture: np.ndarray, layers: Sequence[Sequence[np.ndarray]], answer: np.ndarray, color: str,
+                   build: str, goes_in: str, comes_out: str, name: str = "", name_color: str = "#ffd84d") -> None:
+        """A model, a picture that goes into it, and the position that comes out, and a name if there is one.
+
+        The last three are the captions. ``goes_in`` can be empty.
+        """
+        panel = Panel(picture, (-4.5, 0.6), 4.8)
+        net = small_network(layers, -1.55, 0.6, 24)
+        last = net[-1].view.screen(net[-1].front.corners((0, 15), (0, 15)))
+        start = np.array([last[:, 0].max() + 0.15, 0.6, 0])
+        outs = [(f"x = {answer[0]:.0f}", 0.6 if name else 1.15, color),
+                (f"y = {answer[1]:.0f}", -0.55 if name else 0.05, color)]
+        outs = [(name, 1.75, name_color), *outs] if name else outs
+        ends = np.array([[4.0, y, 0] for _, y, _ in outs])
+        wires = Drawn(lambda m: m.set_segments(np.repeat([start], len(ends), axis=0), ends), INK, 2.5)
+        words = [put(text(s, 44, c), 5.5, y - 0.17) for s, y, c in outs]
+        x, y = answer
+
+        def ruler(m: Drawn, across: bool) -> None:
+            a, b = (panel.spot([0, x], [y, y]) if across else panel.spot([x, x], [0, y]))
+            m.set_segments(a[None], b[None])
+        rulers = [Drawn(lambda m, k=k: ruler(m, k), color, 5, z=8) for k in (True, False)]
+        dot = marker(panel, answer, color, 0.13)
+        self.add(panel, *(q for layer in net for q in layer.parts), wires, *rulers, *dot)
+        self.say(build)
+        self.play(*self.fade(1, *net), run_time=0.5)
+        self.hold(2.2)
+        self.say(goes_in or comes_out)
+        self.play(*self.fade(1, panel), run_time=0.4)
+        self.play(self.flow(net, 1.6))
+        if goes_in:
+            self.hold(0.7)
+            self.say(comes_out)
+        for word in ([words[0]], words[1:]) if name else (words,):
+            self.play(*self.fade(1, wires), *map(FadeIn, word), run_time=0.4)
+            self.hold(0.7)
+        for k in range(2):
+            self.play(*self.fade(1, rulers[k]), run_time=0.5)
+            self.hold(0.5)
+        self.play(*self.fade(1, dot), run_time=0.3)
+        self.hold(1.8)
 
     def pause(self) -> None:
         """End a chapter: the picture stays for a second, without its caption."""

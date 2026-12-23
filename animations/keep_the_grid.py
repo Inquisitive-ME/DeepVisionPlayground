@@ -19,6 +19,7 @@ from animations.plates import (
     MUTED,
     UNKNOWN,
     Drawn,
+    Examples,
     Explainer,
     Layer,
     Panel,
@@ -62,6 +63,8 @@ from animations.two_numbers import (
 
 DATA = Path(__file__).parents[1] / "docs/reports/data"
 G = np.load(DATA / "01_average.npz")
+E = np.load(DATA / "openings.npz")
+MANY = 1_500_000  # images in a training: 1,500 rounds of 1,000 new ones
 PLACES = G["places"]  # px that each column, and each row, counts for
 VIEW = 31  # px that one cell sees, up to 15 on each side of pixel 16c
 INSIDE, OUTSIDE = (8, 4), (2, 12)  # (row, column) of a cell on the circle, and of one in the background
@@ -132,45 +135,88 @@ def numbers(panel: Panel, words: Sequence[str], colors: np.ndarray, size: float)
     return rows
 
 
+def colored(network: str) -> list[list[np.ndarray]]:
+    """What a network computes for the first picture of the opening, layer by layer."""
+    maps = [E[f"{network}_layer{i}"].astype(float) for i in range(1, 5)]
+    return [[heat(m, MAPS, m[1:-1, 1:-1].max()) for m in sorted(layer, key=lambda m: m.std())] for layer in maps]
+
+
 def missed(panel: Panel, answer: np.ndarray, center: np.ndarray, size: float = 0.13) -> list[Drawn]:
     """An answer, the true center, and the line between them."""
     line = Drawn(lambda m: m.set_segments(panel.spot(*center)[None], panel.spot(*answer)[None]), COORDS, 5, z=15)
     return [line, *marker(panel, answer, COORDS, size), *cross(panel, center.tolist(), size * 0.9, z=30, width=4)]
 
 
-class TheRing(Explainer):
-    """A network with eight million weights misses the middle of a ring. On filled shapes, it does not."""
+class WhatWeWant(Explainer):
+    """The goal, and why the data is synthetic."""
 
     def construct(self) -> None:
-        ring, center, answer = G["hollow_pictures"][1], G["hollow_center"], G["ring_dense"][1]
-        off = float(np.linalg.norm(answer - center))
-        side = 5.6
-        panel = Panel(ring, (-2.3, 0.6), side, shown=1)
-        shown = missed(panel, answer, center)
-        self.add(panel, *shown)
-        self.say("This network has eight million learned numbers. It misses the middle of this ring.")
-        self.play(panel.pose.animate.to(center=(*center, 0), width=140), *self.fade(1, shown), run_time=1.4)
-        self.play(FadeIn(put(text(f"{off:.1f} px off", 60, COORDS), 3.8, 0.4)), run_time=0.4)
-        self.hold(2.6)
+        examples = Examples(self, E["pictures"], E["centers"], E["rounds"], E["exact"], COORDS, MANY)
+        self.say("Let's say we want to teach a computer to find the center of a shape.")
+        examples.goal()
+        self.hold(1.4)
+        self.say("We'll generate synthetic data.")
+        self.hold(2.7)
+        self.say("That way we have as many images as we want, and we always know exactly where the center is.")
+        examples.draw_many()
+        self.hold(1.6)
 
 
-class OnFilledShapes(Explainer):
-    """The world of these videos: generated shapes, with known centers."""
+class APictureGoesIn(Explainer):
+    """What the model gets, and what it gives."""
+
+    def construct(self) -> None:
+        self.in_and_out(E["pictures"][0], colored("exact"), E["exact"][-1, 0], COORDS,
+                        "Then we build a model and train it.", "An image goes in.",
+                        "Two numbers come out: how far across, and how far down.")
+
+
+class TheDotsMove(Explainer):
+    """The model's answers to the same pictures, round after round."""
+
+    def construct(self) -> None:
+        Examples(self, E["pictures"], E["centers"], E["rounds"], E["exact"], COORDS, MANY, drawn=True).train(5)
+        self.say("And it works.")
+        self.hold(2.8)
+
+
+class OnNewPictures(Explainer):
+    """New pictures of all sizes."""
 
     def construct(self) -> None:
         side = 2.6
         places = [((i % 4 - 1.5) * 3.2, 2.1 - (i // 4) * 3.0) for i in range(8)]
         panels = [Panel(p, at, side) for p, at in zip(G["filled_pictures"], places)]
-        truths = [c for p, at in zip(panels, G["filled_centers"]) for c in cross(p, at, 0.13, width=4)]
-        dots = [d for p, at in zip(panels, G["filled_dense"]) for d in marker(p, at, COORDS, 0.08)]
-        self.add(*panels, *truths, *dots)
-        self.say("We generate these shapes ourselves, so we always know the exact right answer.")
+        marks = [d for p, at, c in zip(panels, G["filled_dense"], G["filled_centers"])
+                 for d in (*marker(p, at, COORDS, 0.1), *cross(p, c, 0.09, z=30, width=3))]
+        self.add(*panels, *marks)
+        self.say("On new images, it's off by less than half a pixel on average.")
         self.play(LaggedStart(*(AnimationGroup(*self.fade(1, p)) for p in panels), lag_ratio=0.1, run_time=0.8))
-        self.play(*self.fade(1, truths), run_time=0.4)
+        self.play(*self.fade(1, marks), run_time=0.4)
         self.hold(3)
-        self.say("On filled shapes, this network does well. It has never seen a hollow one.")
-        self.play(*self.fade(1, dots), run_time=0.4)
-        self.hold(3.8)
+
+
+class TheRing(Explainer):
+    """A hollow shape, and the question of the video."""
+
+    def construct(self) -> None:
+        ring, center, answer = G["hollow_pictures"][1], G["hollow_center"], G["ring_dense"][1]
+        off = float(np.linalg.norm(answer - center))
+        panel = Panel(ring, (-2.3, 0.6), 5.6)
+        shown = missed(panel, answer, center)
+        self.add(panel, *shown)
+        self.say("Then we show it a hollow shape.")
+        self.play(*self.fade(1, panel), run_time=0.5)
+        self.hold(2.2)
+        self.say("It misses the center by almost six pixels.")
+        self.play(panel.pose.animate.to(center=(*center, 0), width=140), *self.fade(1, shown), run_time=1.2)
+        self.play(FadeIn(put(text(f"{off:.1f} px off", 60, COORDS), 3.8, 0.4)), run_time=0.4)
+        self.hold(2)
+        self.say("You can see where the middle is.")
+        self.hold(2.6)
+        self.say("Why can't the model?")
+        self.hold(2.4)
+        self.pause()
 
 
 class OneLongLine(Explainer):
@@ -186,8 +232,9 @@ class OneLongLine(Explainer):
         notes = [put(text(s, 26, MUTED), at, y + side / 2 + 0.18)
                  for s, at in (("a grid of 16×16 cells", x), ("the picture", -x))]
         self.add(image, grid, lines)
-        self.say("This is what it has to work with. First, the picture becomes a small grid.")
+        self.say("To find out, we have to look at what it does with the image.")
         self.play(*self.fade(1, image), FadeIn(notes[1]), run_time=0.5)
+        self.hold(1.6)
         self.play(*self.fade(1, grid, lines), FadeIn(notes[0]), run_time=0.6)
         self.hold(3)
         self.say("Then the grid is laid out as one long line.")
@@ -1536,7 +1583,7 @@ class TheRingAgain(Explainer):
         shown = [missed(p, a, center) for p, a in zip(panels, found)]
         self.add(*panels, over, *shown[0], *shown[1])
         names = [put(text(s, 28, c), x, 3.3) for s, c, x in zip(
-            ("dense layers", "average"), (ADDS, COORDS), xs)]
+            ("dense layers", "vote"), (ADDS, COORDS), xs)]
         note = put(text("both trained on filled shapes only: neither ever saw a ring", 24, MUTED), 0, -2.85)
         self.say("And the ring? Neither of the two networks has ever seen one.")
         self.play(*self.fade(1, panels, shown[0]), *map(FadeIn, [*names, note]), run_time=0.5)
@@ -1556,7 +1603,7 @@ class MoreExact(Explainer):
     def construct(self) -> None:
         xs = 0.6, 4.7
         self.say("The whole network has 86 times fewer learned numbers than the other one.")
-        heads = [put(text(s, 34, c), x, 2.55) for s, c, x in zip(("dense layers", "average"), (ADDS, COORDS), xs)]
+        heads = [put(text(s, 34, c), x, 2.55) for s, c, x in zip(("dense layers", "vote"), (ADDS, COORDS), xs)]
         old, new = 8_488_581, int(G["sizes"][2])
         assert round(old / new) == 86 and new == 98_436
         rows = [("learned numbers", f"{old:,}", f"{new:,}", 1.3),
@@ -1586,7 +1633,7 @@ class TheBoard(Explainer):
         self.say("A third kind of network draws a map and points at its brightest spot.", parts={"map": MAP})
         self.play(*self.fade(1, rims), *map(FadeIn, [*notes, *(w for c in columns.values() for w in c)]), run_time=0.6)
         self.hold(3.6)
-        self.say("On clean shapes, the average wins. But that is the easiest test.", parts={"the average": COORDS})
+        self.say("On clean shapes, the vote wins. But that is the easiest test.", parts={"the vote": COORDS})
         self.hold(4)
 
 
@@ -2116,6 +2163,7 @@ class ThreeSolutions(Explainer):
 
 
 # in playing order. HowCouldItKnow to ThreeSolutions are for the next video
-PARTS = (TheRing, OnFilledShapes, OneLongLine, EightMillion, Ruler, ColoredByHand, OneQuestion, WholeNetwork, OneScore,
-         SoftmaxStep, LockedLayer, TheCode, BeforeTraining, WhichBoxes, TheOtherSide, RaisedInTheImage, ManyImages,
-         OneLayerForAll, Stages, NoDenseLayer, TheRingAgain, MoreExact, TheBoard, Diagnosis)
+PARTS = (WhatWeWant, APictureGoesIn, TheDotsMove, OnNewPictures, TheRing, OneLongLine, EightMillion, Ruler,
+         ColoredByHand, OneQuestion, WholeNetwork, OneScore, SoftmaxStep, LockedLayer, TheCode, BeforeTraining,
+         WhichBoxes, TheOtherSide, RaisedInTheImage, ManyImages, OneLayerForAll, Stages, NoDenseLayer, TheRingAgain,
+         MoreExact, TheBoard, Diagnosis)
