@@ -115,6 +115,10 @@ pretty-prints the bucket sweeps as a Markdown table.
     loaded and only the joining layer starts fresh. With --freeze-branches the
     trained parts stay fixed; without it everything is fine-tuned together.
 
+--split-jobs
+    With two --branches (task heatmap): the first only names the shape and the
+    second only finds it, with nothing to mix them.
+
 --skip
     Heatmap and segmentation models: pass fine detail from the encoder straight
     to the decoder. Needs an output stride of at least 2.

@@ -67,11 +67,12 @@ class Branches(nn.Module):
     def __init__(self, stride: int, sizes: BranchSizes) -> None:
         super().__init__()
         self.branches = nn.ModuleList()
-        self.out_channels = 0
+        self.channels: list[int] = []
         for width, depth in sizes:
             encoder, decoder, channels = build_backbone(stride, width, depth)
             self.branches.append(nn.Sequential(OrderedDict(encoder=encoder, decoder=decoder)))
-            self.out_channels += channels
+            self.channels.append(channels)
+        self.out_channels = sum(self.channels)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return torch.cat([branch(x) for branch in self.branches], dim=1)

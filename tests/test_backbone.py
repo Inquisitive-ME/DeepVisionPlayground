@@ -5,7 +5,7 @@ import pytest
 import torch
 import torch.nn as nn
 
-from models.backbone import SkipBackbone, build_backbone
+from models.backbone import Branches, SkipBackbone, build_backbone
 from models.center_heatmap_net import CenterHeatmapNet
 from models.instance_seg_net import InstanceSegNet
 from models.multi_heatmap_net import MultiHeatmapNet
@@ -114,3 +114,19 @@ def test_separable_is_not_silently_dropped():
     for other in ({"skip": True}, {"branches": COMBINED}):
         with pytest.raises(ValueError, match="separable"):
             build_backbone(stride=4, separable=True, **other)
+
+
+def test_split_jobs_names_from_the_first_branch_and_finds_from_the_second():
+    model = CenterHeatmapNet(3, stride=4, branches=COMBINED, split_jobs=True)
+    x = torch.randn(1, 3, 64, 64)
+    before = model(x)
+    assert isinstance(model.encoder, Branches)
+    with torch.no_grad():
+        for p in model.encoder.branches[0].parameters():
+            p.zero_()
+    after = model(x)
+    assert torch.equal(after.heatmap, before.heatmap)
+    assert torch.equal(after.offset, before.offset)
+    assert not torch.allclose(after.class_logits, before.class_logits)
+    with pytest.raises(ValueError, match="two branches"):
+        CenterHeatmapNet(3, stride=4, split_jobs=True)

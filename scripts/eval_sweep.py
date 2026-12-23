@@ -124,6 +124,7 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
     elif cfg["task"] == "heatmap":
         model = CenterHeatmapNet(
             num_classes=num_classes, stride=int(cfg["heatmap_stride"]), **size,
+            split_jobs=bool(cfg.get("split_jobs", False)),
         )
     elif cfg["task"] == "multi_heatmap":
         model = MultiHeatmapNet(

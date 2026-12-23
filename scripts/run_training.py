@@ -96,6 +96,7 @@ class RunConfig:
     freeze_branches: bool = False
     skip: bool = False
     separable: bool = False
+    split_jobs: bool = False
     val_shape_counts: tuple[int, ...] = ()
     val_shape_sizes: tuple[tuple[int, int], ...] = ()
     val_overlaps: tuple[float, ...] = ()
@@ -252,6 +253,10 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
+        "--split-jobs", action="store_true",
+        help="Task heatmap with two --branches: the first only names the shape, the second only finds it.",
+    )
+    p.add_argument(
         "--val-shape-counts", type=str, default="",
         help=(
             "Optional. Comma-separated list of additional shape counts to "
@@ -328,6 +333,7 @@ def parse_args() -> RunConfig:
         freeze_branches=args.freeze_branches,
         skip=args.skip,
         separable=args.separable,
+        split_jobs=args.split_jobs,
         val_shape_counts=val_shape_counts,
         val_shape_sizes=tuple(val_shape_sizes),
         val_overlaps=val_overlaps,
@@ -386,6 +392,8 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
     look like an architecture comparison while training the same network."""
     if cfg.head_norm and cfg.task != "single":
         raise ValueError(f"head_norm only applies to task 'single', not {cfg.task!r}")
+    if cfg.split_jobs and (cfg.task != "heatmap" or len(cfg.branches) != 2):
+        raise ValueError("split_jobs needs task 'heatmap' and exactly two branches")
     if cfg.task in ENCODER_TASKS:
         if (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH) or cfg.branches or cfg.skip or cfg.separable:
             raise ValueError(
@@ -848,7 +856,7 @@ def main() -> None:
             head_norm=cfg.head_norm,
         )
     elif cfg.task == "heatmap":
-        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, *size)
+        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, *size, cfg.split_jobs)
     elif cfg.task == "multi_heatmap":
         model = MultiHeatmapNet(num_classes, cfg.heatmap_stride, *size)
     elif cfg.task == "segmentation":
@@ -891,6 +899,7 @@ def main() -> None:
         model_tag = cfg.encoder
     elif cfg.branches:
         model_tag = "+".join(cfg.branches) + ("_frozen" if cfg.freeze_branches else "")
+        model_tag += "_split" if cfg.split_jobs else ""
     else:
         model_tag = f"w{cfg.width}d{cfg.depth}" + ("_skip" if cfg.skip else "") + ("_sep" if cfg.separable else "")
     run_name = f"{cfg.task}_{model_tag}_{img_size[0]}_bs{cfg.batch_size}"

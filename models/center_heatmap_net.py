@@ -31,7 +31,7 @@ from dataclasses import dataclass
 import torch
 import torch.nn as nn
 
-from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, BranchSizes, build_backbone
+from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, Branches, BranchSizes, build_backbone
 
 
 @dataclass
@@ -51,16 +51,28 @@ class CenterHeatmapNet(nn.Module):
 
     For a 256x256 input the output heatmap is (256/stride) on each side.
     stride=4 (default) → 64x64; stride=2 → 128x128; stride=1 → 256x256.
+
+    With ``split_jobs``, the first of two ``branches`` only names the shape and the second
+    only finds it, instead of both feeding a layer that mixes them.
     """
 
     def __init__(self, num_classes: int, stride: int = 4,
                  width: int = DEFAULT_WIDTH, depth: int = DEFAULT_DEPTH,
-                 branches: BranchSizes = (), skip: bool = False, separable: bool = False) -> None:
+                 branches: BranchSizes = (), skip: bool = False, separable: bool = False,
+                 split_jobs: bool = False) -> None:
         super().__init__()
         self.encoder, self.decoder, channels = build_backbone(stride, width, depth, branches, skip, separable)
-        self.heatmap_head = nn.Conv2d(channels, 1, 1)
-        self.offset_head = nn.Conv2d(channels, 2, 1)
-        self.class_head = nn.Conv2d(channels, num_classes, 1)
+        self.split_jobs = split_jobs
+        what = where = channels
+        if split_jobs:
+            if len(branches) != 2:
+                raise ValueError("split_jobs needs two branches: one to name the shape, one to find it")
+            assert isinstance(self.encoder, Branches)
+            what, where = self.encoder.channels
+            self.decoder = nn.Identity()  # nothing to mix
+        self.heatmap_head = nn.Conv2d(where, 1, 1)
+        self.offset_head = nn.Conv2d(where, 2, 1)
+        self.class_head = nn.Conv2d(what, num_classes, 1)
         # Bias the heatmap toward "no object" at init so the focal loss
         # doesn't explode the first few steps.
         if self.heatmap_head.bias is not None:
@@ -71,12 +83,15 @@ class CenterHeatmapNet(nn.Module):
     def forward(self, x: torch.Tensor) -> HeatmapOutput:
         feat = self.encoder(x)
         feat = self.decoder(feat)
+        what = where = feat
+        if self.split_jobs:
+            what, where = feat.split((self.class_head.in_channels, self.heatmap_head.in_channels), dim=1)
         # Sub-pixel offset is in [0, 1] of one cell — sigmoid keeps it bounded
         # so a wandering raw output can't decode the predicted center to off-canvas.
         return HeatmapOutput(
-            heatmap=self.heatmap_head(feat),
-            offset=torch.sigmoid(self.offset_head(feat)),
-            class_logits=self.class_head(feat),
+            heatmap=self.heatmap_head(where),
+            offset=torch.sigmoid(self.offset_head(where)),
+            class_logits=self.class_head(what),
             stride=self.stride,
         )
 
