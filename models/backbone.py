@@ -18,6 +18,10 @@ them. Branches can be trained together, or separately and then joined (see
 With ``skip``, each decoder step also gets the encoder's features at the same
 resolution, so fine detail does not have to survive the trip through the deepest,
 smallest layers (as in a U-Net, but added rather than stacked).
+
+With ``separable``, every layer but the first is split in two, as in MobileNet: one
+filter per channel looks at the image, then a 1x1 conv mixes the channels. That takes far
+fewer parameters than letting every filter look at every channel.
 """
 from __future__ import annotations
 
@@ -43,6 +47,18 @@ def group_norm(c: int) -> nn.GroupNorm:
     two phases behave identically.
     """
     return nn.GroupNorm(min(8, c), c)
+
+
+def conv_steps(channels: int, out: int, conv: type[nn.Module], kernel: int, separable: bool) -> list[nn.Module]:
+    """One step down (Conv2d) or up (ConvTranspose2d) by a factor of 2."""
+    look_at = channels if separable else out
+    layers = [
+        conv(channels, look_at, kernel, stride=2, padding=1, groups=channels if separable else 1, bias=False),
+        group_norm(look_at), nn.ReLU(inplace=True),
+    ]
+    if separable:
+        layers += [nn.Conv2d(channels, out, 1, bias=False), group_norm(out), nn.ReLU(inplace=True)]
+    return layers
 
 
 class Branches(nn.Module):
@@ -98,12 +114,14 @@ class SkipBackbone(nn.Module):
 
 def build_backbone(
     stride: int, width: int = DEFAULT_WIDTH, depth: int = DEFAULT_DEPTH, branches: BranchSizes = (),
-    skip: bool = False,
+    skip: bool = False, separable: bool = False,
 ) -> tuple[nn.Module, nn.Module, int]:
     """``(encoder, decoder, out_channels)``; the decoder output is at ``stride``.
 
     With ``branches``, the "encoder" is the set of branches and the "decoder" is the
     layer that joins them; ``width`` and ``depth`` are then unused."""
+    if separable and (branches or skip):
+        raise ValueError("separable cannot be combined with branches or skip yet")
     if branches:
         parts = Branches(stride, branches)
         join = nn.Sequential(
@@ -121,19 +139,13 @@ def build_backbone(
     channels = 3
     for i in range(depth):
         out = width * min(2 ** i, 4)
-        encoder += [
-            nn.Conv2d(channels, out, 3, stride=2, padding=1, bias=False),
-            group_norm(out), nn.ReLU(inplace=True),
-        ]
+        encoder += conv_steps(channels, out, nn.Conv2d, 3, separable and i > 0)
         channels = out
     decoder: list[nn.Module] = []
     cur_stride = 2 ** depth
     while cur_stride > stride:
         out = width if decoder else 2 * width
-        decoder += [
-            nn.ConvTranspose2d(channels, out, 4, stride=2, padding=1, bias=False),
-            group_norm(out), nn.ReLU(inplace=True),
-        ]
+        decoder += conv_steps(channels, out, nn.ConvTranspose2d, 4, separable)
         channels = out
         cur_stride //= 2
     return nn.Sequential(*encoder), nn.Sequential(*decoder) if decoder else nn.Identity(), channels

@@ -96,3 +96,21 @@ def test_skip_connections_carry_detail_past_the_deepest_layers(stride, depth):
 def test_skip_needs_somewhere_to_connect():
     with pytest.raises(ValueError, match="stride"):
         build_backbone(stride=1, width=8, depth=4, skip=True)
+
+
+def test_separable_layers_look_at_one_channel_at_a_time():
+    plain = CenterHeatmapNet(3, stride=4, width=16, depth=6)
+    model = CenterHeatmapNet(3, stride=4, width=16, depth=6, separable=True)
+    x = torch.randn(1, 3, 128, 128)
+    assert model(x).heatmap.shape == plain(x).heatmap.shape
+    first, *rest = [m for m in model.modules() if isinstance(m, (nn.Conv2d, nn.ConvTranspose2d))]
+    assert first.groups == 1  # there is nothing to save on the three color channels
+    assert all(m.groups == m.in_channels for m in rest if m.kernel_size != (1, 1))
+    assert sum(p.numel() for p in plain.parameters()) == 184_086
+    assert sum(p.numel() for p in model.parameters()) == 24_166
+
+
+def test_separable_is_not_silently_dropped():
+    for other in ({"skip": True}, {"branches": COMBINED}):
+        with pytest.raises(ValueError, match="separable"):
+            build_backbone(stride=4, separable=True, **other)

@@ -95,6 +95,7 @@ class RunConfig:
     branch_runs: tuple[str, ...] = ()
     freeze_branches: bool = False
     skip: bool = False
+    separable: bool = False
     val_shape_counts: tuple[int, ...] = ()
     val_shape_sizes: tuple[tuple[int, int], ...] = ()
     val_overlaps: tuple[float, ...] = ()
@@ -244,6 +245,13 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
+        "--separable", action="store_true",
+        help=(
+            "Heatmap/segmentation models: split each layer into one filter per channel plus a "
+            "1x1 mixing layer, as in MobileNet. Several times fewer parameters at the same width."
+        ),
+    )
+    p.add_argument(
         "--val-shape-counts", type=str, default="",
         help=(
             "Optional. Comma-separated list of additional shape counts to "
@@ -319,6 +327,7 @@ def parse_args() -> RunConfig:
         branch_runs=tuple(r for r in args.branch_runs.split(",") if r),
         freeze_branches=args.freeze_branches,
         skip=args.skip,
+        separable=args.separable,
         val_shape_counts=val_shape_counts,
         val_shape_sizes=tuple(val_shape_sizes),
         val_overlaps=val_overlaps,
@@ -378,9 +387,9 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
     if cfg.head_norm and cfg.task != "single":
         raise ValueError(f"head_norm only applies to task 'single', not {cfg.task!r}")
     if cfg.task in ENCODER_TASKS:
-        if (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH) or cfg.branches or cfg.skip:
+        if (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH) or cfg.branches or cfg.skip or cfg.separable:
             raise ValueError(
-                f"width/depth/branches/skip have no effect for task {cfg.task!r}, whose model is built "
+                f"width/depth/branches/skip/separable have no effect for task {cfg.task!r}, whose model is built "
                 f"from encoder={cfg.encoder!r}."
             )
         return
@@ -394,6 +403,8 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
         raise ValueError("width/depth have no effect with branches, which set their own sizes")
     if cfg.branches and cfg.skip:
         raise ValueError("branches and skip cannot be combined yet")
+    if cfg.separable and (cfg.branches or cfg.skip):
+        raise ValueError("separable cannot be combined with branches or skip yet")
     if cfg.freeze_branches and not cfg.branch_runs:
         raise ValueError("freeze_branches needs branch_runs: untrained branches would never learn")
     depth = max((d for _, d in branch_sizes(cfg.branches)), default=cfg.depth)
@@ -828,7 +839,7 @@ def main() -> None:
             collate_fn=ShapeDataset.collate_function,
             num_workers=0, pin_memory=pin_memory,
         )
-    branches = branch_sizes(cfg.branches)
+    size = (cfg.width, cfg.depth, branch_sizes(cfg.branches), cfg.skip, cfg.separable)
     if cfg.task == "single":
         model: torch.nn.Module = SimpleCenterNet(
             num_classes=num_classes,
@@ -837,15 +848,15 @@ def main() -> None:
             head_norm=cfg.head_norm,
         )
     elif cfg.task == "heatmap":
-        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth, branches, cfg.skip)
+        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, *size)
     elif cfg.task == "multi_heatmap":
-        model = MultiHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth, branches, cfg.skip)
+        model = MultiHeatmapNet(num_classes, cfg.heatmap_stride, *size)
     elif cfg.task == "segmentation":
-        model = ShapeSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth, branches, cfg.skip)
+        model = ShapeSegNet(num_classes, cfg.seg_stride, *size)
     elif cfg.task == "classification":
         model = ShapeClassifier(num_classes=num_classes, encoder_type=encoder_type)
     elif cfg.task == "instance_seg":
-        model = InstanceSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth, branches, cfg.skip)
+        model = InstanceSegNet(num_classes, cfg.seg_stride, *size)
     else:
         model = CenterPredictor(
             num_classes=num_classes,
@@ -881,7 +892,7 @@ def main() -> None:
     elif cfg.branches:
         model_tag = "+".join(cfg.branches) + ("_frozen" if cfg.freeze_branches else "")
     else:
-        model_tag = f"w{cfg.width}d{cfg.depth}" + ("_skip" if cfg.skip else "")
+        model_tag = f"w{cfg.width}d{cfg.depth}" + ("_skip" if cfg.skip else "") + ("_sep" if cfg.separable else "")
     run_name = f"{cfg.task}_{model_tag}_{img_size[0]}_bs{cfg.batch_size}"
     print(f"params: {n_params:,} ({n_trained:,} trained)")
 

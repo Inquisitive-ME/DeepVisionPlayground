@@ -106,6 +106,8 @@ def test_encoder_accepted_when_the_model_uses_it(task):
     check_model_knobs_are_used(RunConfig(task=task, encoder="resnet18"))
     with pytest.raises(ValueError, match="width/depth/branches/skip"):
         check_model_knobs_are_used(RunConfig(task=task, width=16))
+    with pytest.raises(ValueError, match="separable"):
+        check_model_knobs_are_used(RunConfig(task=task, separable=True))
 
 
 def test_image_size_must_fit_the_depth():

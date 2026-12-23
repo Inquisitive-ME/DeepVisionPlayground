@@ -131,7 +131,7 @@ def score_run(run_dir: Path, num_images: int, test_seed: int) -> dict[str, Any]:
             seed=test_seed + i, device=device, with_instances=True,
         )
         scores[name] = score_images(model, loader, cfg["max_objects"])
-    size = {k: cfg.get(k) for k in ("width", "depth", "branches", "skip", "lr", "epochs", "seed")}
+    size = {k: cfg.get(k) for k in ("width", "depth", "branches", "skip", "separable", "lr", "epochs", "seed")}
     return {
         "run": run_dir.name, "params": sum(p.numel() for p in model.parameters()), **size,
         "test_seed": test_seed, "match_px": MATCH_PX, **scores,

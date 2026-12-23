@@ -119,6 +119,10 @@ pretty-prints the bucket sweeps as a Markdown table.
     Heatmap and segmentation models: pass fine detail from the encoder straight
     to the decoder. Needs an output stride of at least 2.
 
+--separable
+    Heatmap and segmentation models: split each layer in two, as MobileNet does.
+    Several times fewer parameters at the same width.
+
 --num-shapes-min / --num-shapes-max
     Range of shapes per image (multi tasks).
 
