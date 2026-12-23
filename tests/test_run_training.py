@@ -92,6 +92,15 @@ def test_same_seed_gives_the_same_run(tmp_path, monkeypatch):
     assert a != c
 
 
+def test_augment_changes_training_and_is_repeatable(tmp_path, monkeypatch):
+    def weights(name: str, *extra: str) -> torch.Tensor:
+        return torch.load(_train(tmp_path, monkeypatch, name, 3, *extra) / "model.pth")["heatmap_head.weight"]
+
+    plain, a, b = weights("p"), weights("a", "--augment", "zoom,noise"), weights("b", "--augment", "zoom,noise")
+    assert torch.equal(a, b)
+    assert not torch.equal(plain, a)
+
+
 @pytest.mark.parametrize("task", ["heatmap", "multi_heatmap", "segmentation", "instance_seg"])
 def test_encoder_rejected_when_the_model_ignores_it(task):
     with pytest.raises(ValueError, match="encoder"):

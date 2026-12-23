@@ -18,10 +18,12 @@ stay short. `task:` can be any of the seven (`single`, `multi`, `heatmap`,
 ## Examples here
 
 - `train_clean_eval_rotated.yaml` — train without rotation, validate with it.
-- `train_clean_eval_noisy.yaml` — train clean, validate on noisy images (CPU path).
+- `train_clean_eval_noisy.yaml` — train clean, validate on noisy images.
 - `segment_zero_shot.yaml` — semantic segmentation trained on rectangles +
   circles only, then evaluated on a set that also contains triangles (does it
   segment a shape class it never saw? watch `seg/iou/TRIANGLE`).
+- `image_variations.yaml` — a whole study: many kinds of images to train on, and many
+  to test on. It is expanded into one config per run by `scripts/image_variations.py`.
 - `instance_seg.yaml` — instance segmentation (separates individual shapes).
 
 Every `DatasetConfig` knob is settable per distribution:
@@ -32,14 +34,30 @@ Every `DatasetConfig` knob is settable per distribution:
 | `shape_size_range` | `[min, max]` | shape size in px (capped at image/2) |
 | `shape_types` | `[RECTANGLE, CIRCLE, TRIANGLE]` | which shapes to draw |
 | `rotate_shapes` | `true` / `false` | rotate rectangles & triangles |
-| `background` | `solid` / `texture` / `random` | background type (non-solid is CPU-only) |
-| `shape_outline` | `fill` / `thin` / `thick` / `random` | filled vs outlined (non-fill is CPU-only) |
-| `add_noise` | `true` / `false` | additive Gaussian noise (CPU-only) |
-| `blur` | `0.0`+ | Gaussian blur radius in px (0 = off; CPU-only) |
+| `background` | `solid` / `texture` / `random` | background type |
+| `shape_outline` | `fill` / `thin` / `thick` / `random` | filled vs outlined (2 px, 6 px, or any width) |
+| `outline_chance` | `0.0`–`1.0` | chance that a shape is drawn as `shape_outline` says; the rest are filled |
+| `add_noise` | `true` / `false` | additive Gaussian noise |
+| `noise_std` | `0`–`255` | strength of `add_noise`, in color levels (default 10) |
+| `blur` | `0.0`+ | Gaussian blur radius in px (0 = off) |
 | `color_threshold` | `0`–`441` | min RGB distance of a shape's colour from the background |
+| `max_color_distance` | `0`–`441` | max RGB distance, for low-contrast images (0 = no limit) |
+| `shape_color_range` | `[[lo, hi], [lo, hi], [lo, hi]]` | allowed red, green and blue of shapes |
+| `background_color_range` | `[[lo, hi], [lo, hi], [lo, hi]]` | the same for solid backgrounds |
 | `max_overlap` | `0.0`–`1.0` | max allowed inter-shape overlap |
 
-`texture` / non-`fill` outlines / `add_noise` / `blur` require the CPU path
-(`gpu_data: false`); the GPU rasterizer supports solid + filled only.
-`color_threshold` works on both paths. Segmentation masks support outlined
-shapes (CPU); the mask draws the same outline so it matches the image.
+With `shape_outline: random`, a shape is almost never completely filled (about 1 in 20);
+use `outline_chance` to mix in filled ones. Everything works on both the CPU and the GPU
+path. Segmentation masks draw the same outline, so they match the image.
+
+## Augmentation
+
+`augment:` (or `--augment`) lists changes to make to the *training* images after they
+are drawn, each to a random half of them. Validation images are never changed.
+
+| name | what it does |
+|---|---|
+| `invert`, `grayscale`, `channel_shuffle`, `color_jitter`, `color_mix` | change the colors |
+| `low_contrast`, `blur`, `noise` | make the image harder to see, by a random amount |
+| `edges` | keep only the edges, as strokes in two random colors |
+| `zoom`, `rotate` | move the shape; its center moves with it (not for segmentation tasks) |

@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass, fields, replace
 from typing import Any
 
-from data.annotations import BackgroundType, ShapeOutline, ShapeType
+from data.annotations import ANY_COLOR, BackgroundType, ColorRange, ShapeOutline, ShapeType
 
 _ALL_SHAPES: tuple[str, ...] = tuple(s.name for s in ShapeType)
 
@@ -37,6 +37,11 @@ def _coerce(d: dict[str, Any]) -> dict[str, Any]:
     for k in ("num_shapes_range", "shape_size_range"):
         if k in out:
             out[k] = tuple(out[k])
+    for k in ("shape_color_range", "background_color_range"):
+        if k in out:
+            out[k] = tuple((int(lo), int(hi)) for lo, hi in out[k])
+            if len(out[k]) != 3 or not all(0 <= lo <= hi <= 255 for lo, hi in out[k]):
+                raise ValueError(f"{k} needs [low, high] within 0..255 for each of R, G and B, got {out[k]}")
     if "shape_types" in out:
         names = tuple(str(s).upper() for s in out["shape_types"])
         bad = [n for n in names if n not in ShapeType.__members__]
@@ -67,9 +72,14 @@ class DatasetConfig:
     rotate_shapes: bool = False
     background: str = "solid"      # solid | texture | random
     shape_outline: str = "fill"    # fill | thin | thick | random
+    outline_chance: float = 1.0    # chance that a shape is drawn as shape_outline says; otherwise filled
     add_noise: bool = False
-    blur: float = 0.0              # Gaussian blur radius in px (0 = off; CPU only)
+    noise_std: float = 10.0        # strength of add_noise, in 0..255 color levels
+    blur: float = 0.0              # Gaussian blur radius in px (0 = off)
     color_threshold: float = 50.0  # min RGB distance of a shape's color from the background
+    max_color_distance: float = 0.0  # max RGB distance, for low-contrast images (0 = no limit)
+    shape_color_range: ColorRange = ANY_COLOR  # allowed (low, high) for each of R, G and B
+    background_color_range: ColorRange = ANY_COLOR  # the same, for solid backgrounds
     max_overlap: float = 0.6
 
     @classmethod
@@ -138,6 +148,11 @@ def build_cpu_dataset(
         add_noise=cfg.add_noise,
         blur=cfg.blur,
         color_threshold=cfg.color_threshold,
+        outline_chance=cfg.outline_chance,
+        noise_std=cfg.noise_std,
+        shape_color_range=cfg.shape_color_range,
+        background_color_range=cfg.background_color_range,
+        max_color_distance=cfg.max_color_distance,
         transform=transform,
         reseed_each_epoch=reseed_each_epoch,
         with_masks=with_masks,
@@ -158,31 +173,9 @@ def build_gpu_loader(
     with_instances: bool = False,
     fixed_set_size: int = 0,
 ) -> Any:
-    """Build a GPU ``GpuShapeLoader`` from a DatasetConfig.
-
-    The GPU rasterizer only supports solid backgrounds, filled shapes, and no
-    additive noise; configs that ask for more must use the CPU path.
-    """
+    """Build a GPU ``GpuShapeLoader`` from a DatasetConfig."""
     from data.gpu_shapes import GpuShapeLoader
 
-    if cfg.background != "solid":
-        raise NotImplementedError(
-            f"gpu_data only supports solid backgrounds (got {cfg.background!r}); "
-            "use the CPU path (gpu_data: false / drop --gpu-data) for backgrounds."
-        )
-    if cfg.shape_outline != "fill":
-        raise NotImplementedError(
-            f"gpu_data only supports filled shapes (got outline {cfg.shape_outline!r}); "
-            "use the CPU path for outline studies."
-        )
-    if cfg.add_noise:
-        raise NotImplementedError(
-            "gpu_data does not support add_noise; use the CPU path for noise studies."
-        )
-    if cfg.blur > 0:
-        raise NotImplementedError(
-            "gpu_data does not support blur; use the CPU path for blur studies."
-        )
     return GpuShapeLoader(
         batch_size=batch_size,
         num_images=num_images,
@@ -194,6 +187,14 @@ def build_gpu_loader(
         rotate_shapes=cfg.rotate_shapes,
         max_overlap=cfg.max_overlap,
         color_threshold=cfg.color_threshold,
+        background=cfg.background_enum(),
+        shape_outline=cfg.outline_enum(),
+        outline_chance=cfg.outline_chance,
+        noise_std=cfg.noise_std if cfg.add_noise else 0.0,
+        blur=cfg.blur,
+        shape_color_range=cfg.shape_color_range,
+        background_color_range=cfg.background_color_range,
+        max_color_distance=cfg.max_color_distance,
         device=device,
         reseed_each_epoch=reseed_each_epoch,
         with_masks=with_masks,

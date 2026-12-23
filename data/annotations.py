@@ -35,6 +35,18 @@ def validate_shape_size_range(
         )
 
 
+ColorRange = tuple[tuple[int, int], ...]  # (low, high) for each of R, G and B
+ANY_COLOR: ColorRange = ((0, 255),) * 3
+
+
+def colors_near(allowed: ColorRange, color: tuple[int, int, int], max_distance: float) -> ColorRange:
+    """The part of ``allowed`` within ``max_distance`` of ``color`` on every channel (0 = no limit)."""
+    if not max_distance:
+        return allowed
+    reach = int(max_distance)
+    return tuple((max(lo, c - reach), min(hi, c + reach)) for (lo, hi), c in zip(allowed, color))
+
+
 class BoundingBox(NamedTuple):
     x_min: int
     y_min: int
