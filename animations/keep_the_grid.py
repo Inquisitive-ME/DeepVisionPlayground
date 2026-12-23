@@ -695,8 +695,11 @@ class Stages(Explainer):
         def label(i: int) -> list[Any]:
             step = int(stages[i])
             name = "before training" if step == 0 else f"after {step:,} step" + ("s" if step > 1 else "")
-            return [put(text(name, 44, INK), -3.2, -2.2),
-                    put(text(f"{100 * G['stage_on_shape'][i]:.0f}% of the vote is on the shape", 36, ADDS), 3.0, -2.2)]
+            share, miss = 100 * float(G["stage_on_shape"][i]), float(G["stage_miss"][i])
+            share_, miss_ = f"{share:.{int(share > 99.5)}f}%", f"{miss:.{0 if miss > 10 else 1 if miss > 1 else 2}f} px"
+            return [put(text(name, 44, INK), 0, -1.55),
+                    put(text(f"{share_} of the vote on the shape", 36, ADDS), -3.2, -2.4),
+                    put(text(f"typically {miss_} off", 36, COORDS), 3.8, -2.4)]
         words = label(0)
         self.say("Watch the coloring appear, on four images.", parts={"coloring": ADDS})
         self.play(*self.fade(1, overs, dots), *map(FadeIn, words), run_time=0.6)
