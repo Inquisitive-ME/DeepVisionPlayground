@@ -280,3 +280,21 @@ def test_shapes_can_fill_most_of_the_image_when_allowed():
     assert 110 < widest(shape_size_range=[90, 120], largest=1.0) <= 121
     with pytest.warns(UserWarning, match="capped to 64"):
         assert widest(shape_size_range=[20, 120]) <= 65
+
+
+def test_multicolored_shapes_stay_clear_of_the_background_and_have_no_hard_edges():
+    dc = DatasetConfig.default_for_task("heatmap").merged({"multicolor_chance": 1.0, "shape_size_range": [40, 64]})
+    loader = build_gpu_loader(dc, batch_size=60, num_images=120, image_size=(128, 128), seed=3, device="cpu",
+                              with_instances=True)
+    several, steps = 0, []
+    for images, _, instances in loader:
+        for image, instance in zip(images * 255, instances):
+            shape, background = instance == 1, image[:, instance == 0][:, 0]
+            assert (image[:, instance == 0] == background[:, None]).all()
+            colors = image[:, shape]
+            assert (colors - background[:, None]).norm(dim=0).min() > 48  # asked for 50; colors are rounded
+            several += len(colors.T.unique(dim=0)) > 20
+            inside = shape[:, 1:] & shape[:, :-1]
+            steps.append((image[:, :, 1:] - image[:, :, :-1]).norm(dim=0)[inside].max().item())
+    assert several > 115  # a few find no four colors that fit, and stay plain
+    assert max(steps) < 15  # neighbors differ a little, never as shape and background do
