@@ -269,3 +269,14 @@ def test_centers_stay_in_the_allowed_part_of_the_image():
     for s in shapes:  # turning a triangle moves its center a little
         assert s["center"][0] >= (0.55 if s["shape"] == ShapeType.TRIANGLE.value else 0.65)
         assert s["bbox"].x_max <= 256
+
+
+def test_shapes_can_fill_most_of_the_image_when_allowed():
+    def widest(**changes):
+        dc = DatasetConfig.default_for_task("heatmap").merged({"rotate_shapes": False, **changes})
+        loader = build_gpu_loader(dc, batch_size=50, num_images=200, image_size=(128, 128), seed=1, device="cpu")
+        return max(a[0]["bbox"].x_max - a[0]["bbox"].x_min for _, anns in loader for a in anns)
+
+    assert 110 < widest(shape_size_range=[90, 120], largest=1.0) <= 121
+    with pytest.warns(UserWarning, match="capped to 64"):
+        assert widest(shape_size_range=[20, 120]) <= 65

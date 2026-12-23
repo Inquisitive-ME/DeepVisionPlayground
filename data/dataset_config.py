@@ -84,6 +84,7 @@ class DatasetConfig:
     # Where shapes are placed, from 0 (left) to 1 (right); GPU images only. Turning a
     # triangle moves its center a little, so it can end up slightly outside.
     center_x_range: tuple[float, float] = (0.0, 1.0)
+    largest: float = 0.5  # no shape is wider or taller than this share of the image; GPU images only
 
     @classmethod
     def default_for_task(
@@ -137,8 +138,8 @@ def build_cpu_dataset(
     ``reseed_each_epoch=False`` for a train set, so a seed doesn't freeze it."""
     from data.synthetic_shapes_dataset import ShapeDataset
 
-    if cfg.center_x_range != (0.0, 1.0):
-        raise ValueError("center_x_range needs gpu_data")
+    if cfg.center_x_range != (0.0, 1.0) or cfg.largest != 0.5:
+        raise ValueError("center_x_range and largest need gpu_data")
     return ShapeDataset(
         num_images=num_images,
         seed=seed,
@@ -201,6 +202,7 @@ def build_gpu_loader(
         background_color_range=cfg.background_color_range,
         max_color_distance=cfg.max_color_distance,
         center_x_range=cfg.center_x_range,
+        largest=cfg.largest,
         device=device,
         reseed_each_epoch=reseed_each_epoch,
         with_masks=with_masks,

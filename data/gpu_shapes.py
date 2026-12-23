@@ -179,6 +179,7 @@ def plan_batch(
     background_color_range: ColorRange = ANY_COLOR,
     max_color_distance: float = 0.0,
     center_x_range: tuple[float, float] = (0.0, 1.0),
+    largest: float = 0.5,
     with_noise: bool = False,
 ) -> _ShapeBatchPlan:
     """Sample annotations on CPU and pack into fixed-size tensors.
@@ -235,8 +236,8 @@ def plan_batch(
             shape = rng.choice(shape_types)
             color = _sample_color_avoiding(rng, bg, color_threshold, shape_color_range, max_color_distance)
             min_size, max_size = shape_size_range
-            sw = rng.randint(min_size, min(max_size, w // 2))
-            sh = rng.randint(min_size, min(max_size, h // 2))
+            sw = rng.randint(min_size, min(max_size, int(w * largest)))
+            sh = rng.randint(min_size, min(max_size, int(h * largest)))
 
             placed_box: tuple[int, int, int, int] | None = None
             for _try in range(10):
@@ -514,6 +515,7 @@ class GpuShapeLoader(Iterable):
         background_color_range: ColorRange = ANY_COLOR,
         max_color_distance: float = 0.0,
         center_x_range: tuple[float, float] = (0.0, 1.0),
+        largest: float = 0.5,
     ):
         if num_shapes_range[0] < 0 or num_shapes_range[1] < num_shapes_range[0]:
             raise ValueError(f"bad num_shapes_range={num_shapes_range}")
@@ -523,7 +525,7 @@ class GpuShapeLoader(Iterable):
             raise ValueError("reseed_each_epoch=True requires a seed")
         if fixed_set_size and seed is None:
             raise ValueError("fixed_set_size needs a seed, so that the same set can be drawn again")
-        validate_shape_size_range(image_size, shape_size_range)
+        validate_shape_size_range(image_size, shape_size_range, largest)
         self.batch_size = batch_size
         self.num_images = num_images
         self.image_size = image_size
@@ -542,6 +544,7 @@ class GpuShapeLoader(Iterable):
         self.background_color_range = background_color_range
         self.max_color_distance = max_color_distance
         self.center_x_range = center_x_range
+        self.largest = largest
         self.with_masks = with_masks
         self.with_instances = with_instances
         self.device = torch.device(device)
@@ -590,7 +593,7 @@ class GpuShapeLoader(Iterable):
                 image_seeds=list(islice(self._fixed_order, self.batch_size)) if self.fixed_set_size else None,
                 background=self.background, shape_outline=self.shape_outline, outline_chance=self.outline_chance,
                 shape_color_range=self.shape_color_range, background_color_range=self.background_color_range,
-                max_color_distance=self.max_color_distance, center_x_range=self.center_x_range,
+                max_color_distance=self.max_color_distance, center_x_range=self.center_x_range, largest=self.largest,
                 with_noise=self.noise_std > 0,
             )
             images, masks = render_batch(
