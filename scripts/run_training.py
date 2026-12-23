@@ -984,7 +984,7 @@ def main() -> None:
                     out = model(images)
                     mse_term = mse(out[:, :2], centers)
                     ce_term = F.cross_entropy(out[:, 2:], classes)
-                    loss = coord_loss(cfg.coord_loss, out[:, :2], centers, img_size) + ce_term
+                    loss = coord_loss(cfg.coord_loss, out[:, :2], centers, img_size) + cfg.lambda_class * ce_term
                     sums["mse_centers"] += float(mse_term.detach()) * images.size(0)
                     sums["ce_class"] += float(ce_term.detach()) * images.size(0)
                 elif cfg.task == "heatmap":
