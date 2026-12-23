@@ -82,6 +82,9 @@ class TwoWays(Explainer):
 class TheMap(Explainer):
     """The map network: shrink, grow back, and end up with a picture."""
 
+    opening = "A network that answers with a map shrinks the image too,"
+    back_up = "then scales it back up into a picture."
+
     def construct(self) -> None:
         view = View(0, 0, (0, 0, 0), 1)
         view.pose.to(**facing(*LEFT_PANEL))
@@ -90,13 +93,13 @@ class TheMap(Explainer):
             self.add(*layer.parts)
         net[0].front.filled.set_value(1)
         self.play(*self.fade(1, net[0].front), run_time=0.4)
-        self.say("A network that answers with a map shrinks the image too,", parts={"with a map": MAP})
+        self.say(self.opening, parts={"a map": MAP})
         end = net[-1].x.get_value()
         self.play(view.pose.animate.to(plain=(TURN, TILT, 0), center=(end * 0.47, 0.2, 0),
                                        width=end * np.cos(np.radians(TURN)) + 3.6), run_time=1.3)
         self.play(*self.fade(1, net[0]), run_time=0.2)
         self.play(self.flow(net[1:5], 1.9))
-        self.say("then scales it back up into a picture.", MAP)
+        self.say(self.back_up, MAP)
         self.play(self.flow(net[5:], 1.6))
         self.hold(0.8)
         self.play(*self.fade(0, net[:-1], net[-1].label, net[-1].rims, run_time=0.4),

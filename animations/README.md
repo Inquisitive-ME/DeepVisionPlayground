@@ -6,7 +6,8 @@ Every image, feature map and output shown is real, exported from trained models.
 | Animation | For |
 |---|---|
 | `two_numbers.py` | [Report 1](../docs/reports/01_coordinates_vs_heatmap.md), first video |
-| `coordinates_vs_map.py` | [Report 1](../docs/reports/01_coordinates_vs_heatmap.md), second video, in progress |
+| `coordinates_vs_map.py` | [Report 1](../docs/reports/01_coordinates_vs_heatmap.md), an earlier version; the next one uses its map scenes |
+| `keep_the_grid.py` | [Report 1](../docs/reports/01_coordinates_vs_heatmap.md), second video, in progress |
 | `how_far_a_model_sees.py` | [Report 2](../docs/reports/02_how_far_a_model_sees.md) |
 | `joined_branches.py` | [Report 7](../docs/reports/07_joining_small_models.md) |
 | `fixed_vs_unlimited.py` | [Report 9](../docs/reports/09_fixed_vs_unlimited_data.md) |
@@ -46,6 +47,7 @@ animations/.venv/bin/python -m animations.render fixed_vs_unlimited \
 
 The text is set in Fira Sans; without it Manim falls back to another font.
 
-To use other trained models, run `python -m animations.export_coordinates_vs_map` (report 1),
+To use other trained models, run `python -m animations.export_coordinates_vs_map` and then
+`python -m animations.export_keep_the_grid` (report 1),
 `python -m animations.export_activations` (report 2), `python -m animations.export_joined_branches`
 (report 7) or `python -m animations.export_fixed_vs_unlimited` (report 9) first, in the main environment.
