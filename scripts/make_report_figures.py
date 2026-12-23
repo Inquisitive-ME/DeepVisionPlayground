@@ -73,7 +73,7 @@ def coordinates_vs_heatmap(out: Path) -> None:
         ("Map, best\n0.2M parameters", pick(task="heatmap", epochs=1500)),
     ]
     fig, ax = plt.subplots(figsize=(8, 4.6))
-    lines_by_size(ax, groups, "median_px", ("#b9b9b9", "#d95fb5", COLORS[1]))  # as in the animation
+    lines_by_size(ax, groups, "median_px", ("#b9b9b9", "#d95fb5", COLORS[2]))  # as in the animation
     ax.set_yscale("log")
     ax.set_ylim(0.15, 30)
     ax.set_yticks([0.2, 0.5, 1, 2, 5, 10, 20], ["0.2", "0.5", "1", "2", "5", "10", "20"])

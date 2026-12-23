@@ -23,9 +23,9 @@ There are two natural ways to ask a network where something is:
 Both are small convolutional networks written for this project, and both also name the
 shape (rectangle, circle or triangle).
 
-**Watch how each one answers** (a minute and a half, using the models' real feature maps and outputs):
+**Watch how each one answers** (under two minutes, using the models' real feature maps and outputs):
 
-![Animation: the coordinate network unrolls its last grid of features into a list of 32,768 numbers, mixes it down to 256, and builds x and y as sums that land 7 px off. The map network scales its features back up into a picture whose brightest cell lands 1 px off. Clouds of all their misses follow, by shape size: the map is far closer on small shapes, and the two tie on the largest](images/01_coordinates_vs_heatmap_explained.gif)
+![Animation: the coordinate network unrolls its last grid of features into a list of 32,768 numbers, mixes it down to 256, and builds x and y as sums that land 8 px off. The map network scales its features back up into a picture whose brightest cell lands 1 px off. Clouds of their misses follow, by shape size: with simple settings the map's lead shrinks to 6.7 against 8.4 px on the largest shapes. With both at their best, it is 0.2 to 0.3 px against 2.3 to 4.0. On a large shape the simple map draws a block, and a deeper one a point](images/01_coordinates_vs_heatmap_explained.gif)
 
 ## What was run
 
