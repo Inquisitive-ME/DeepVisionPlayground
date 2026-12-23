@@ -93,6 +93,7 @@ class RunConfig:
     depth: int = DEFAULT_DEPTH
     head_norm: bool = False
     coord_head: str = "dense"
+    second_look: bool = False
     coord_loss: str = "mse"
     start_from: str = ""  # a trained run to continue from, with fresh optimizer and settings
     # Combine small models into one: sizes as "WIDTHxDEPTH", or trained runs to start
@@ -230,6 +231,10 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
+        "--second-look", action="store_true",
+        help="With task single and --coord-head average: also look at a shrunk copy, and learn which look to trust.",
+    )
+    p.add_argument(
         "--coord-loss", default="mse",
         help=(
             "Tasks single and multi: the error function for coordinates, or several joined with +, e.g. "
@@ -361,6 +366,7 @@ def parse_args() -> RunConfig:
         width=args.width,
         head_norm=args.head_norm,
         coord_head=args.coord_head,
+        second_look=args.second_look,
         coord_loss=args.coord_loss,
         start_from=args.start_from,
         depth=args.depth,
@@ -430,6 +436,8 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
         raise ValueError(f"head_norm only applies to task 'single', not {cfg.task!r}")
     if (cfg.coord_head, cfg.coord_loss) != ("dense", "mse") and cfg.task not in ("single", "multi"):
         raise ValueError(f"coord_head and coord_loss only apply to tasks 'single' and 'multi', not {cfg.task!r}")
+    if cfg.second_look and (cfg.task, cfg.coord_head) != ("single", "average"):
+        raise ValueError("second_look needs task 'single' and coord_head 'average'")
     if cfg.coord_head == "average_attention" and cfg.task != "multi":
         raise ValueError("coord_head 'average_attention' is for task 'multi'")
     check_coord_loss(cfg.coord_loss)
@@ -907,6 +915,7 @@ def main() -> None:
             model_type=model_type,
             head_norm=cfg.head_norm,
             coord_head=cfg.coord_head,
+            second_look=cfg.second_look,
         )
     elif cfg.task == "heatmap":
         model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, *size, cfg.split_jobs)

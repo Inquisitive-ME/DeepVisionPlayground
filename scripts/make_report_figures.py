@@ -70,27 +70,26 @@ def plain_axes(ax: Any) -> None:
     ax.spines["bottom"].set_color(GRID)
 
 
-def coordinates_vs_heatmap(out: Path) -> None:
-    runs = load("01_coordinates_vs_heatmap.json")
-
-    def pick(**config: Any) -> list[Run]:
-        return [r for r in runs if all(r["config"].get(k) == v for k, v in config.items())]
-
-    groups = [
-        ("Coordinates,\nfirst version", pick(task="single", encoder="simple")),
-        ("Coordinates, best\n8.5M parameters", pick(task="single", head_norm=True, epochs=1500)),
-        ("Map, best\n0.2M parameters", pick(task="heatmap", epochs=1500)),
-    ]
-    fig, ax = plt.subplots(figsize=(8, 4.6))
-    lines_by_size(ax, groups, "median_px", ("#b9b9b9", "#d95fb5", COLORS[2]))  # as in the animation
+def three_ways(out: Path) -> None:
+    runs = load("01_three_ways.json")
+    ways = (("Dense layers, first way of training", "coord_headnorm_decay", "#b9b9b9"),
+            ("Dense layers, position counts more", "coord_l1", "#c99a00"),
+            ("Map", "decay_w16d6", COLORS[1]), ("Average", "coord_avg_l1", "#d95fb5"))  # as in the animations
+    fig, ax = plt.subplots(figsize=(8.6, 4.8))
+    lines_by_size(ax, [(name, [r for r in runs if r["run"].startswith(start)]) for name, start, _ in ways],
+                  "median_px", tuple(color for *_, color in ways), name_ends=False)
     ax.set_yscale("log")
-    ax.set_ylim(0.15, 30)
-    ax.set_yticks([0.2, 0.5, 1, 2, 5, 10, 20], ["0.2", "0.5", "1", "2", "5", "10", "20"])
+    ax.set_ylim(0.03, 8)
+    ax.set_yticks([0.05, 0.1, 0.2, 0.5, 1, 2, 5], ["0.05", "0.1", "0.2", "0.5", "1", "2", "5"])
     ax.minorticks_off()
     ax.set_ylabel("Median center error (px, log scale)", color=MUTED)
-    ax.set_title("A map locates shapes more precisely, even against a coordinate network at its best",
+    for (name, start, _), size, below in zip(ways, ("8.5M parameters", "8.5M parameters", "184K", "98K"), (0, 1, 0, 0)):
+        last = mean(r["by_size"]["96-128"]["median_px"] for r in runs if r["run"].startswith(start))
+        ax.annotate(f"{name}\n{size}", (3, last), xytext=(14, -6 if below else 2), textcoords="offset points",
+                    va="center", color=INK, fontsize=9.5)
+    ax.set_title("Keeping the grid and averaging is the most precise, with the fewest parameters",
                  loc="left", color=INK, fontsize=12, pad=12)
-    fig.savefig(out / "01_coordinates_vs_heatmap.png", dpi=130, facecolor="white", bbox_inches="tight")
+    fig.savefig(out / "01_three_ways.png", dpi=130, facecolor="white", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -591,7 +590,7 @@ def augment_or_vary(out: Path) -> None:
     plt.close(fig)
 
 
-FIGURES = (coordinates_vs_heatmap, depth, where_before_what, small_shapes_look_alike, steady_vs_shrinking,
+FIGURES = (three_ways, depth, where_before_what, small_shapes_look_alike, steady_vs_shrinking,
            joined_vs_single, branch_roles, fixed_vs_unlimited, learning_then_memorizing, stretching_a_small_set)
 
 

@@ -7,7 +7,7 @@ import torch.nn as nn
 
 from models.encoders import EncodeType, encoder
 from models.multiple_center_predictor import AveragePositions, CenterPredictor
-from models.simple_center_net import AveragePosition, SimpleCenterNet
+from models.simple_center_net import AveragePosition, SimpleCenterNet, seen_from_further_away
 from models.types import ModelType
 
 
@@ -234,3 +234,35 @@ def test_several_average_outputs_are_decoded_most_confident_first(coord_head):
     best = pred[0, pred[0, :, 2].argmax()]
     assert torch.allclose(out.centers_px[0, 0], best[:2] * 128)
     assert out.class_ids[0, 0] == best[3:].argmax()
+
+
+def test_seen_from_further_away_is_half_as_large_on_the_background():
+    image = torch.zeros(1, 3, 64, 64)
+    image[:, 0] = 0.5  # background
+    image[:, 1, 0:40, 8:48] = 1.0  # a shape that touches the border
+    small = seen_from_further_away(image)
+    assert small.shape == image.shape
+    assert (small[:, 0] == 0.5).all()
+    assert small[0, 1].sum() == image[0, 1].sum() / 4
+    ys, xs = small[0, 1].nonzero(as_tuple=True)
+    assert [v.item() for v in (ys.min(), ys.max(), xs.min(), xs.max())] == [16, 35, 20, 39]
+
+
+def test_both_looks_agree_on_where_a_place_is():
+    """A head that finds the brightest cell must answer the same up close and from further away."""
+    model = SimpleCenterNet(3, EncodeType.simple_gn, ModelType.center_localization_and_class_id,
+                            coord_head="average", second_look=True)
+
+    class Brightness(torch.nn.Module):
+        def forward(self, x):
+            return torch.nn.functional.adaptive_avg_pool2d(x.mean(dim=1, keepdim=True), 16).flatten(1)
+
+    head = AveragePosition(channels=1, grid=16, num_classes=3)
+    torch.nn.init.constant_(head.score.weight, 1000.0)
+    model.features, model.head, model.trust = Brightness(), head, torch.nn.Linear(1, 1)
+    image = torch.zeros(1, 3, 256, 256)
+    image[..., 64:96, 160:192] = 1.0  # 2 x 2 cells up close, 1 cell from further away
+    trust, near, far = model.both_looks(image)
+    assert trust.sum().item() == pytest.approx(1)
+    assert torch.allclose(near[0, :2] * 256, torch.tensor([176.0, 80.0]), atol=0.1)
+    assert torch.allclose(far[0, :2] * 256, torch.tensor([176.5, 80.5]), atol=0.1)
