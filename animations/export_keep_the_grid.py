@@ -1,9 +1,12 @@
-"""Save what the average-position network of report 1 does, and a map network next to it, for keep_the_grid.py.
+"""Save what the average-position network of report 1 does, for keep_the_grid.py.
 
     python -m animations.export_keep_the_grid --average runs/<--coord-head average run> \\
-        --several runs/<multi_heatmap run>
+        --without runs/<the same, trained without normalization> --map runs/<heatmap run> \\
+        --steps runs/<the average run>/steps
 
-Run ``export_coordinates_vs_map`` first: the image that both videos follow is in its file.
+``--steps`` is a folder with the network's weights along the way, named after the number of training steps:
+00000.pth, 00001.pth and so on. Run ``export_coordinates_vs_map`` first: the circle that both videos follow is
+in its file.
 """
 from __future__ import annotations
 
@@ -13,9 +16,8 @@ from typing import Any
 
 import numpy as np
 import torch
-from PIL import Image, ImageDraw
 
-from animations.export_activations import to_uint8
+from animations.export_activations import feature_maps, to_uint8
 from animations.export_coordinates_vs_map import OUT as FOLLOWED
 from animations.export_coordinates_vs_map import typical
 from data.annotations import ShapeType
@@ -23,133 +25,169 @@ from data.dataset_config import DatasetConfig, build_gpu_loader
 from scripts.eval_sweep import _load_run
 
 OUT = Path("docs/reports/data/01_average.npz")
-SEED = 99  # these images are only shown, never scored
-MARKERS = np.array([(255, 216, 77), (255, 255, 255), (244, 114, 48)])  # what is drawn over them
+SEED = 99  # these images are shown, or counted for the video; the report's scores come from others
+MARKERS = np.array([(255, 216, 77), (255, 255, 255), (217, 95, 181)])  # what is drawn over them
 SIDES = np.arange(96, 241, 4)  # of a square that grows past half of the picture
+STAGES = (0, 1, 2, 3, 5, 8, 12, 20, 40, 100, 300, 1000, 15000)  # training steps
+KINDS = (ShapeType.RECTANGLE, ShapeType.CIRCLE, ShapeType.TRIANGLE)
 
 
-class Average:
-    """The network, with its scores and weights in reach."""
-
-    def __init__(self, run: Path) -> None:
-        self.model: Any = _load_run(run)[0].cpu().eval()
-
-    @torch.no_grad()
-    def look(self, pictures: np.ndarray) -> dict[str, np.ndarray]:
-        x = torch.from_numpy(pictures).permute(0, 3, 1, 2).float() / 255
-        head, found = self.model.head, []
-        for batch in x.split(100):
-            scores = head.score(self.model.features(batch).unflatten(1, (-1, head.grid, head.grid)))[:, 0]
-            weights = scores.flatten(1).softmax(dim=1).view_as(scores)
-            found.append((scores, weights, self.model(batch)[:, :2] * 256))
-        return dict(zip(("scores", "weights", "answer"), (torch.cat(v).numpy() for v in zip(*found))))
+def as_input(pictures: np.ndarray) -> torch.Tensor:
+    return torch.from_numpy(pictures).permute(0, 3, 1, 2).float() / 255
 
 
-def draw(count: int, **options: Any) -> tuple[np.ndarray, list[Any]]:
+@torch.no_grad()
+def look(model: Any, pictures: np.ndarray) -> dict[str, np.ndarray]:
+    """The network's scores, their shares, and its answer in px."""
+    found = []
+    for x in as_input(pictures).split(100):
+        scores = model.head.score(model.features(x).unflatten(1, (-1, 16, 16)))[:, 0]
+        found.append((scores, scores.flatten(1).softmax(dim=1).view_as(scores), model(x)[:, :2] * 256))
+    return dict(zip(("scores", "weights", "answer"), (torch.cat(v).numpy() for v in zip(*found))))
+
+
+def draw(count: int, seed: int = SEED, **options: Any) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Generated images with one shape: the pictures, the centers in px, and the kinds of shape."""
     config = DatasetConfig.default_for_task("single").merged(options)
-    batches = list(build_gpu_loader(config, batch_size=100, num_images=count, image_size=(256, 256), seed=SEED,
+    batches = list(build_gpu_loader(config, batch_size=100, num_images=count, image_size=(256, 256), seed=seed,
                                     device=torch.device("cpu")))
-    return to_uint8(torch.cat([x for x, _ in batches])), [a for _, anns in batches for a in anns]
+    anns = [a[0] for _, batch in batches for a in batch]
+    return (to_uint8(torch.cat([x for x, _ in batches])), np.array([a["center"] for a in anns]) * 256,
+            np.array([a["shape"] for a in anns]))
 
 
-def painted(shape: np.ndarray, color: np.ndarray, background: np.ndarray) -> np.ndarray:
-    return np.where(shape[..., None], color, background).astype(np.uint8)
+def covered(pictures: np.ndarray, centers: np.ndarray) -> np.ndarray:
+    """How much of each of the 16x16 squares the shape covers, in plain images."""
+    at = centers.astype(int)
+    colors = pictures[np.arange(len(at)), at[:, 1], at[:, 0]]
+    return (pictures == colors[:, None, None]).all(axis=-1).reshape(-1, 16, 16, 16, 16).mean(axis=(2, 4))
 
 
-def cup() -> np.ndarray:
-    """A cup with a handle, which no network here was trained on."""
-    image = Image.new("L", (256, 256))
-    pen = ImageDraw.Draw(image)
-    pen.ellipse([120, 95, 205, 175], fill=1)
-    pen.ellipse([138, 113, 187, 157], fill=0)
-    pen.rectangle([60, 75, 150, 195], fill=1)
-    return np.asarray(image) > 0
+def push(model: Any, pictures: np.ndarray, centers: np.ndarray) -> np.ndarray:
+    """How the error (plain distance, in cells of 4 px) pushes the score of every cell; up is positive."""
+    x, pushes = as_input(pictures), []
+    for i in range(0, len(x), 100):
+        scores = model.head.score(model.features(x[i:i + 100]).unflatten(1, (-1, 16, 16)))[:, 0]
+        scores.retain_grad()
+        shares = scores.flatten(1).softmax(dim=1).view_as(scores)
+        places = model.head.place * 256
+        answer = torch.stack([(shares.sum(dim=k) * places).sum(dim=1) for k in (1, 2)], dim=1)
+        ((answer - torch.from_numpy(centers[i:i + 100]).float()) / 4).abs().mean(dim=1).sum().backward()
+        pushes.append(-scores.grad)
+    return torch.cat(pushes).numpy()
+
+
+def learning(data: dict[str, Any], model: Any, steps: Path, shown: np.ndarray) -> None:
+    """The network along the way: on the images shown, and over 300 others."""
+    pictures, centers, _ = draw(300)
+    on = covered(pictures, centers) > 0
+    stages = [s for s in STAGES if (steps / f"{s:05d}.pth").exists()]
+    seen, others = [], []
+    for step in stages:
+        model.load_state_dict(torch.load(steps / f"{step:05d}.pth", map_location="cpu"))
+        if step == 0:
+            pushed, middles, _ = draw(400, seed=5)
+            cover, pushes = covered(pushed, middles), push(model, pushed, middles)
+            data |= {"push_circle": push(model, shown[:1], data["circle_centers"])[0], "push_pictures": pushed[:10],
+                     "push_centers": middles[:10], "push_first": pushes[:10],
+                     "pushed_up": np.array([(pushes[cover > 0.5] > 0).mean(), (pushes[cover == 0] > 0).mean()])}
+        seen.append(look(model, shown))
+        found = look(model, pictures)
+        others.append(((found["weights"] * on).sum(axis=(1, 2)).mean(),
+                       np.median(np.linalg.norm(found["answer"] - centers, axis=1))))
+    data |= {"stages": np.array(stages), "stage_weights": np.stack([s["weights"] for s in seen]).astype(np.float16),
+             "stage_answer": np.stack([s["answer"] for s in seen]), "stage_on_shape": np.array(others)[:, 0],
+             "stage_miss": np.array(others)[:, 1]}
+    print("pushed up: on the shape, background", data["pushed_up"])
+    for row in zip(stages, data["stage_on_shape"].round(3), data["stage_miss"].round(2)):
+        print("step, share on the shape, typical miss:", *row)
+
+
+def strange(data: dict[str, Any], average: Any, map_: Any) -> None:
+    """A texture that neither network was trained on: the votes that fall far from the shape, and the map's peak."""
+    pictures, centers, _ = draw(400, seed=31337, shape_size_range=(40, 96), background="texture")
+    found = look(average, pictures)
+    with torch.no_grad():
+        outs = [map_(x) for x in as_input(pictures).split(100)]
+    peaks = torch.cat([map_.decode(out)[0] for out in outs]).numpy().reshape(-1, 2)
+    maps = torch.cat([torch.sigmoid(out.heatmap) for out in outs])[:, 0].numpy()
+    place = average.head.place.numpy() * 256
+    # beyond the corner of the largest shape
+    far = np.maximum(abs(place[None, None, :] - centers[:, 0, None, None]),
+                     abs(place[None, :, None] - centers[:, 1, None, None])) > 72
+    near = np.where(far, 0, found["weights"])
+    near /= near.sum(axis=(1, 2), keepdims=True)
+    kept = np.stack([(near.sum(axis=1) * place).sum(axis=1), (near.sum(axis=2) * place).sum(axis=1)], axis=1)
+    off = np.stack([found["answer"], kept, peaks]) - centers
+    misses = np.linalg.norm(off, axis=-1)
+    astray = (found["weights"] * far).sum(axis=(1, 2))
+    print("texture: average, average without far votes, map", np.median(misses, axis=1), "far votes", astray.mean())
+    i = typical(off, pictures, centers, MARKERS)[0]
+    print("shown", i, misses[:, i], "far votes", astray[i])
+    data |= {"strange_picture": pictures[i], "strange_center": centers[i], "strange_weights": found["weights"][i],
+             "strange_far": far[i], "strange_answer": found["answer"][i], "strange_kept": kept[i],
+             "strange_map": maps[i].astype(np.float16), "strange_peak": peaks[i]}
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--average", type=Path, required=True)
-    p.add_argument("--several", type=Path, required=True, help="A map network trained on several shapes per image")
+    for name in ("average", "without", "map", "steps"):
+        p.add_argument(f"--{name}", type=Path, required=True)
     args = p.parse_args()
-    net, followed = Average(args.average), np.load(FOLLOWED)
-    image, center = followed["image"], followed["center"]
-    color, background = image[int(center[1]), int(center[0])], image[0, 0]
-    parts = net.model.features, net.model.head.score, net.model
+    nets: list[Any] = [_load_run(run)[0].cpu().eval() for run in (args.average, args.without, args.map)]
+    average, without, map_ = nets
+    followed = np.load(FOLLOWED)
+    circle, center = followed["image"], followed["center"]
+    color, background = circle[int(center[1]), int(center[0])], circle[0, 0]
+    head = average.head
     data: dict[str, Any] = {
-        "places": (net.model.head.place * 256).numpy(),  # what each column, and each row, counts for, in px
+        "places": (head.place * 256).numpy(),  # what each column, and each row, counts for, in px
         # parameters of the shrinking steps, of the filter that scores the cells, and of the whole network
-        "sizes": np.array([sum(q.numel() for q in part.parameters()) for part in parts]),
+        "sizes": np.array([sum(q.numel() for q in part.parameters())
+                           for part in (average.features, head.score, average)]),
+        # copies, because learning() loads other weights into this network
+        "filter": head.score.weight.detach().flatten().numpy().copy(),
+        "filter_plus": head.score.bias.detach().numpy().copy(),
+        "circle_centers": center[None], "by_hand": covered(circle[None], center[None])[0],
     }
+    x = as_input(circle[None])
+    with torch.no_grad():
+        data["features"] = average.features(x)[0].view(-1, 16, 16).numpy().astype(np.float32)
+        data |= {f"average_{k}": v for k, v in feature_maps(average.features[0], x[0], []).items()}
+    data |= {f"circle_{k}": v[0] for k, v in look(average, circle[None]).items()}
+    print("circle", data["circle_answer"], center)
 
-    def keep(name: str, pictures: np.ndarray, **more: Any) -> dict[str, np.ndarray]:
-        found = net.look(pictures)
-        data.update({f"{name}_{k}": np.asarray(v) for k, v in {"pictures": pictures, **found, **more}.items()})
-        return found
-
-    found = keep("circle", image[None], centers=center[None])
-    print("circle", found["answer"], center)
-
-    # one large shape of each kind: the most typical miss among those that are easy to see
-    pictures, anns = draw(600, shape_size_range=(96, 128))
-    centers = np.array([a[0]["center"] for a in anns]) * 256
-    order = typical((net.look(pictures)["answer"] - centers)[None], pictures, centers, MARKERS)
-    which = [next(i for i in order if anns[i][0]["shape"] == kind.value)
-             for kind in (ShapeType.RECTANGLE, ShapeType.CIRCLE, ShapeType.TRIANGLE)]
-    found = keep("large", pictures[which], centers=centers[which])
-    print("large", which, np.linalg.norm(found["answer"] - centers[which], axis=1).round(3))
+    # one large shape of each kind: typical for both networks, among those that are easy to see
+    pictures, centers, kinds = draw(600, shape_size_range=(96, 128))
+    found = {"with": look(average, pictures), "without": look(without, pictures)}
+    off = np.stack([f["answer"] for f in found.values()]) - centers
+    misses = np.linalg.norm(off, axis=-1)
+    order = typical(off, pictures, centers, MARKERS)
+    which = [next(i for i in order if kinds[i] == kind.value) for kind in KINDS]
+    data |= {"large_pictures": pictures[which], "large_centers": centers[which],
+             "large_miss": np.median(misses, axis=1)}
+    for name, f in found.items():
+        data |= {f"large_{name}_{k}": v[which] for k, v in f.items()}
+    print("large", which, misses[:, which].round(3), "typical", data["large_miss"])
 
     # the large circle again, with its two colors swapped
-    big, (x, y) = pictures[which[1]], centers[which[1]].astype(int)
-    shape = (big == big[y, x]).all(axis=-1)
+    big, (cx, cy) = pictures[which[1]], centers[which[1]].astype(int)
+    shape = (big == big[cy, cx]).all(axis=-1)
     outside = big[~shape][0]
-    found = keep("swap", np.stack([painted(shape, big[y, x], outside), painted(shape, outside, big[y, x])]))
-    print("swap", found["answer"].round(2), "true", centers[which[1]])
+    swapped = np.stack([big, np.where(shape[..., None], outside, big[cy, cx]).astype(np.uint8)])
+    data |= {"swap_pictures": swapped, "swap_with": look(average, swapped)["scores"],
+             "swap_without": look(without, swapped)["scores"]}
 
-    # a square in the middle that grows past half of the picture, in the colors of the followed image
-    squares = np.zeros((len(SIDES), 256, 256), bool)
+    # a square in the middle that grows past half of the picture, in the colors of the circle
+    squares = np.empty((len(SIDES), 256, 256, 3), np.uint8)
+    squares[:] = background
     for square, side in zip(squares, SIDES):
         start = (256 - side) // 2
-        square[start:start + side, start:start + side] = True
-    found = net.look(np.stack([painted(square, color, background) for square in squares]))
-    data |= {"half_sides": SIDES, "half_weights": found["weights"].astype(np.float16), "half_answer": found["answer"]}
-    on = [w[q.reshape(16, 16, 16, 16).mean(axis=(1, 3)) > 0.5].sum() for w, q in zip(found["weights"], squares)]
-    print("half", [(int(s), round(100 * s * s / 65536), round(float(v), 2)) for s, v in zip(SIDES, on)][::3])
+        square[start:start + side, start:start + side] = color
+    data |= {"half_sides": SIDES, "half_weights": look(average, squares)["weights"].astype(np.float16)}
 
-    handle = cup()
-    rows, cols = np.nonzero(handle)
-    found = keep("cup", painted(handle, color, background)[None], mass=[cols.mean() + 0.5, rows.mean() + 0.5],
-                 body=[(60 + 151) / 2, (75 + 196) / 2])  # its center of mass, and the middle of the cup without handle
-    print("cup", found["answer"], data["cup_mass"], data["cup_body"])
-
-    # two shapes: the average's answer as far between them as it usually is, and the map network's miss typical too,
-    # among the images where the answer is clearly on neither shape
-    pictures, anns = draw(1000, shape_size_range=(40, 90), num_shapes_range=(2, 2), max_overlap=0.0,
-                          rotate_shapes=False)
-    pairs = np.array([[q["center"] for q in a] for a in anns]) * 256
-    several: Any = _load_run(args.several)[0].cpu().eval()
-    with torch.no_grad():
-        outs = [several(x) for x in (torch.from_numpy(pictures).permute(0, 3, 1, 2).float() / 255).split(100)]
-        peaks = torch.cat([several.decode(out, 2).centers_px for out in outs]).numpy()
-        maps = torch.cat([torch.sigmoid(out.heatmap) for out in outs])[:, 0].numpy()
-    answers = net.look(pictures)["answer"]
-    empty = np.array([np.linalg.norm(np.argwhere((p != p[0, 0]).any(axis=-1))[:, ::-1] + 0.5 - a, axis=1).min()
-                      for p, a in zip(pictures, answers)])  # px from the answer to the nearest shape
-    far = np.linalg.norm(answers[:, None] - pairs, axis=2)
-    between = far.min(axis=1) / np.linalg.norm(pairs[:, 0] - pairs[:, 1], axis=1)
-    miss = np.linalg.norm(peaks[:, :, None] - pairs[:, None], axis=3).min(axis=2).mean(axis=1)
-    colors = np.array([[q["color"] for q in a] for a in anns], float)
-    ground = pictures[:, 0, 0].astype(float)
-    clear = np.minimum(np.linalg.norm(colors - ground[:, None], axis=2).min(axis=1),
-                       np.linalg.norm(colors[:, :, None] - MARKERS, axis=3).min(axis=(1, 2)))
-    unusual = abs(np.log(between / np.median(between))) + abs(np.log(miss / np.median(miss)))
-    good = (clear > 130) & (empty > 15)
-    best = int(np.where(good, unusual, np.inf).argmin())
-    found = keep("two", pictures[best:best + 1], centers=pairs[best], map=maps[best].astype(np.float16),
-                 peaks=peaks[best])
-    print("two", best, "answer", found["answer"], "centers", pairs[best], "peaks", peaks[best])
-    print("between", between[best], "median", np.median(between), "chosen from", good.sum(),
-          "px to a shape", empty[best], "on neither", (empty > 0.8).mean())
-
+    strange(data, average, map_)
+    learning(data, average, args.steps, np.stack([circle, *pictures[which]]))  # last: this changes the network
     np.savez_compressed(OUT, **data)
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e3:.0f} KB)")
 
