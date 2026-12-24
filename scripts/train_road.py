@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--skip", action="store_true", help="Pass fine detail from the encoder to the decoder")
     p.add_argument("--shrink", type=int, default=2, help="How many times smaller the network sees the images")
     p.add_argument("--lane-weight", type=float, default=1.0, help="How much more an error on a lane pixel counts")
-    p.add_argument("--test", action="store_true", 
+    p.add_argument("--test", action="store_true",
                    help="Score the test images at the end. Only once nothing is left to choose")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--limit", type=int, default=0, help="Use only the first N images of each split, for a quick try")
