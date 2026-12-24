@@ -1403,4 +1403,16 @@ they give 100% everywhere.
 **Prediction.** With 30%: at least 99.5% on average, and blue rectangles at least 97%. As they come: at most 85%, because moving a shape does not take
 away the hint of its color.
 
-**Result:** open.
+**Result (December 24, 2026): wrong for the main case.** Three trainings each:
+
+| 3,000 diverse images, turned, zoomed and moved | All | Blue rectangles | Red circles |
+|---|---:|---:|---:|
+| alone (from 48) | 100, 100, 100% | 100, 99, 100% | 100, 100, 100% |
+| among 97,000 similar ones, in 30% of every batch | 98, 99, 99% | 74, 90, 91% | 90, 95, 98% |
+| among 97,000 similar ones, as they come (3%) | 46, 45, 44% | 0, 0, 0% | 0, 0, 0% |
+
+- **Together they get close, but not all the way.** I had said at least 99.5% on average and 97% for blue rectangles. It is 98.7% and 85%.
+- **So the similar images do some harm of their own.** Once the diverse ones are varied enough, everything the similar ones add is a
+  wrong hint about the color.
+- **Moving alone does not help at all** if the diverse ones are shown rarely: 45%, even less than the 59% without moving. The hint is in the
+  color, and moving a shape does not change its color.
