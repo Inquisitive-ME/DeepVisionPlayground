@@ -119,3 +119,28 @@ that is the images and not the car: knowing the car brings back less than half o
 than half of the gap.
 
 **Result:** open.
+
+## 6. How far does our small network get on real roads?
+
+**Written:** December 23, 2026, a few minutes after the training started, before any score of it was seen. Known at that
+time: a trial with 400 images and 500 steps gave 0.75 IoU for road, 0.90 for undrivable, 0.93 for the own car, and nothing
+at all for lane markings and movable objects.
+
+**Question.** Does the network from our shape reports learn lane markings with plain cross-entropy, or does it keep
+ignoring them?
+
+**Test.** 192,325 parameters, no skip connections, no pretraining. Images at half size, scores enlarged and compared with
+the full-size mask. 6,612 training images, 30 passes, one training. Scored on the 754 tuning images, from cars that are
+not in training. The test images are not touched.
+
+**Prediction.** The lines do get learned: lane IoU 0.25 to 0.45, road 0.90 or more. What the network draws is mostly real
+(at least 70% of it within 2 px of a true lane pixel), and it misses more than it invents: it finds fewer lane pixels than
+that share.
+
+**Refuted if** lane IoU stays under 0.15, so that the class is still ignored after 30 passes, or if the network invents
+more than it misses.
+
+**What this cannot say.** The zero in the trial looks like the stuck network in report 12, but that had another cause: two
+outputs sharing one error. Whether being rare or being thin is to blame here is what prediction 1 tests.
+
+**Result:** open.
