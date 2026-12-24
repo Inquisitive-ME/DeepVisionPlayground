@@ -1646,7 +1646,7 @@ Pretrained and from scratch, on 100, 1,000 and 10,000 images, as long as in 54. 
 | EfficientNet-B0, from scratch | **ours, on the grid** | 2.57 px, 47.0% | 1.24 px, 85.6% | 0.37 px, 99.1% |
 
 - *The usual head, pretrained, 3 to 8 px with 1,000 images, 1.5 to 4 px with 10,000:* only MobileNet with 1,000 images, just about. It is better than I expected: 3.0 and 1.8 px with 1,000, 1.1 and 0.7 px with 10,000.
-- *Our head, pretrained, below 1.5 px with 1,000 and below 0.7 px with 10,000:* yes, 1.0 and 0.5 px, then 0.27 and 0.15 px. *At least 3 times closer:* yes for three of four, 3.8 to 5.0 times, and MobileNet with 1,000 images is right at the limit (2.998).
+- *Our head, pretrained, below 1.5 px with 1,000 and below 0.7 px with 10,000:* yes, 1.0 and 0.5 px, then 0.27 and 0.15 px. *At least 3 times closer:* yes for three of four, 3.8 to 5.0 times, and MobileNet with 1,000 images is right at the limit (2.997).
 - *The names within 2 points of 54, pretrained and from 1,000 images on:* yes.
 - *From scratch with 1,000 images, the usual head more than 8 px off:* no, 3.5 and 4.9 px.
 
