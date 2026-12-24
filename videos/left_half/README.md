@@ -23,12 +23,15 @@ on a laptop. The centers already show the difference. The names need the full le
 
 ## What you should see
 
-| Network | Off on average, left half | Off on average, right half | Shapes right |
+| Network | Off on average, left half | Off on average, right half | Shapes correct |
 |---|---:|---:|---:|
 | `dense.yaml` | 0.2 px | **29 px** | 82% |
 | `grid.yaml` | 0.1 px | **0.1 px** | 100% |
 
 One training each, with exactly these files. Yours will differ a little.
+
+The shapes, too, only go wrong on the right. Over three trainings and 4,000 new images per half, `dense.yaml` names 99.8% of the shapes correctly on the left and
+**67% on the right**, `grid.yaml` over 99.9% on both sides.
 
 ![Both networks on the same images, sorted from left to right](predictions.png)
 

@@ -24,7 +24,7 @@ on a laptop. The centers already show the difference. The names need the full le
 
 ## What you should see
 
-| Network | What changed | Off on average | Shapes right |
+| Network | What changed | Off on average | Shapes correct |
 |---|---|---:|---:|
 | `stuck.yaml` | | **3.1 px** | 100% |
 | `fixed.yaml` | the center counts 512 times as much | **0.9 px** | 99.8% |
