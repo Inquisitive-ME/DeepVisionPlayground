@@ -71,8 +71,11 @@ def plain_axes(ax: Any) -> None:
 
 
 FAINT = ("120-441", "60-120", "30-60", "15-30", "8-15")  # color distance to the background, strong to faint
-FINDERS = (("First rule: blur and split", "smooth_and_split", RAMP[0]),
-           ("Better rule: sum over areas", "sum_over_areas", RAMP[2]), ("Network: a map", "hard_map", COLORS[1]))
+FINDERS = (("First rule: blur and split", "smooth_and_split", RAMP[0], "-"),
+           ("Better rule: sum over areas", "sum_over_areas", RAMP[2], "-"),
+           ("Network, first try (three trainings)", "hard_map_s", "#f59a6a", "-"),
+           ("Network, four times more training (one)", "hard_map_long", "#a83503", "-"),
+           ("Bigger network, three times more training (one)", "hard_map_big", "#a83503", (0, (3, 1.5))))
 
 
 def faint_shapes(out: Path) -> None:
@@ -83,13 +86,13 @@ def faint_shapes(out: Path) -> None:
     for row, metric, scale, chosen_for in zip(axes, ("mean_px", "accuracy"), (1, 100), ("position", "names")):
         for ax, size in zip(row, sizes):
             ax.axvspan(1.5, len(FAINT) - 0.5, color="#f5f5f5", zorder=0)
-            for label, start, color in FINDERS:
+            for label, start, color, dashes in FINDERS:
                 points = [[scale * r["by_size"][size][metric] for r in runs if r["run"].startswith(start)
                            and "{color_threshold}-{max_color_distance}".format(**r["test_images"]) == level
                            and r.get("chosen_for", chosen_for) == chosen_for] for level in FAINT]
-                ax.plot(range(len(FAINT)), [mean(vs) for vs in points], color=color, lw=2, label=label)
+                ax.plot(range(len(FAINT)), [mean(vs) for vs in points], color=color, lw=2, ls=dashes, label=label)
                 for x, vs in enumerate(points):
-                    ax.plot([x] * len(vs), vs, "o", ms=7, color=color, mec="white", mew=1.2)
+                    ax.plot([x] * len(vs), vs, "o", ms=6, color=color, mec="white", mew=1)
             plain_axes(ax)
             ax.set_xlim(-0.3, len(FAINT) - 0.5)
         row[0].set_ylabel("Average miss (px, log scale)" if scale == 1 else "Named correctly", color=MUTED)
@@ -105,13 +108,13 @@ def faint_shapes(out: Path) -> None:
         ax.set_xticks(range(len(FAINT)), ["120+", *FAINT[1:]], fontsize=9)
     axes[1, 0].annotate("guessing: 33%", (-0.2, 100 / 3), xytext=(0, -14), textcoords="offset points",
                         color=MUTED, fontsize=9)
-    axes[0, 0].annotate("the network trained\non these", (1.6, 0.118), color=MUTED, fontsize=9)
+    axes[0, 0].annotate("the networks trained\non these", (1.6, 0.118), color=MUTED, fontsize=9)
     fig.supxlabel("Color difference between shape and background: strong on the left, faint on the right",
                   color=MUTED, fontsize=10, y=0.02)
     fig.legend(*axes[0, 0].get_legend_handles_labels(), frameon=False, labelcolor=INK, fontsize=10,
                loc="upper center", bbox_to_anchor=(0.5, 0.0), ncols=3)
-    fig.suptitle("In heavy noise, the first rule loses faint shapes. "
-                 "A better rule finds and names them better than the network",
+    fig.suptitle("In heavy noise, the better rule is best at locating shapes. "
+                 "With more training, the network is a little better at names",
                  x=0.125, y=0.96, ha="left", color=INK, fontsize=12)
     fig.savefig(out / "00_faint_shapes.png", dpi=130, facecolor="white", bbox_inches="tight")
     plt.close(fig)

@@ -5,8 +5,8 @@
     python -m scripts.rules_or_network several peel_colors runs/<run> --noise 25 --out several.json
 
 - ``faint``: one shape, five levels of contrast. Each rule gets its best blur for every level, once for
-  the position and once for the name, chosen on other images than it is tested on. The networks are
-  scored on the same shapes by ``eval_by_size``.
+  the position and once for the name, chosen on other images than it is tested on, and is also scored
+  with one blur for everything. ``eval_by_size`` scores the networks: on a CPU it draws the same images.
 - ``empty``: every finder gets a cutoff that lets 1 in 100 empty images fool it. How many shapes does it still find?
 - ``several``: up to three shapes, apart or covering each other, scored as in ``eval_multi``.
 """
@@ -95,6 +95,7 @@ def faint(pool: Executor, num_images: int) -> list[dict[str, Any]]:
             own = [s for s in everything if s[0] == rule]
             best[level, rule, "position"] = min(own, key=lambda s: sum(cell[s]["mean_px"] for cell in tried[level]))
             best[level, rule, "names"] = max(own, key=lambda s: sum(cell[s]["accuracy"] for cell in tried[level]))
+            best[level, rule, "nothing"] = (rule, DEFAULT[rule])  # one setting for everything, as a network has
     chosen = {level: sorted({s for (at, *_), s in best.items() if at == level}) for level in LEVELS}
     scores = all_cells(chosen, num_images, TEST_SEED)
     return [{

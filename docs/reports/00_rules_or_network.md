@@ -1,11 +1,12 @@
 # 0. When do you need a neural network at all?
 
-**Short answer: not to find these shapes.** On plain images a few lines of OpenCV beat every network we have scored.
-In heavy noise a network won at first. Then we looked at why the rules lost, and repaired them. Now about 20 lines
-find faint shapes better than the network, and name the faintest ones better too. The network is still better at
-placing shapes that are partly hidden. And nobody had to work out its rules.
+**Short answer: not to locate these shapes.** On plain images a few lines of OpenCV beat every network we have scored.
+In heavy noise a network won at first. Then we repaired the rules, and gave the network more training. Now about 20
+lines locate shapes better than our networks in nearly every case, faint ones included. A network is a little better
+at names after long training, and better at placing shapes that are partly hidden. And nobody had to work out its
+rules.
 
-![Average miss and share named correctly in heavy noise, for four shape sizes and five color differences. The first rule matches the network or beats it on strong colors, and is far worse on small faint shapes. The better rule has the lowest miss nearly everywhere, and names the faintest shapes best](images/00_faint_shapes.png)
+![Average miss and share named correctly in heavy noise, for four shape sizes and five color differences. The first rule is good on strong colors, and far worse than the rest on small faint shapes. The better rule has the lowest miss nearly everywhere. The two networks with more training are a little better at names, but not for large shapes in the faintest colors](images/00_faint_shapes.png)
 
 ## The question
 
@@ -43,20 +44,32 @@ the distance between the shape's color and the background's:
 correctly. Our most precise network, from [report 1](01_coordinates_vs_heatmap.md), misses by 0.06 to 0.17 px (three
 trainings). But the rule is brittle: with light noise it is 57 to 87 px off.
 
-**Faint shapes in noise: the first rule loses, the better one wins.** For shapes of 20 to 40 px with a color
-difference of 15 to 30, the average miss is 45 px for the first rule, 4.8 px for the network and 3.0 px for the better
-rule. Over all 20 combinations of size and color, the better rule is ahead of all three trainings in 18, and level in
-two.
+**Faint shapes in noise: the better rule locates them best.** The first rule lost badly here, so we repaired it. Then
+the network got a second try too: once with four times more training, and once twice as wide (733,734 parameters) with
+three times more. For shapes of 20 to 40 px with a color difference of 15 to 30:
 
-Names needed their own repair. Our limits for "half", "79%" and "all" assumed clean outlines, and noise makes them
-ragged. With dents filled in and new limits, the better rule beats the network at every size when the difference is
-below 30. From 30 to 60 it is ahead only on the smallest shapes. On strong colors the new limits do harm: at 120 or
-more, 84% of the smallest are named correctly, where the first rule gets 98%.
+| | Average miss | Named correctly |
+|---|---:|---:|
+| First rule | 45 px | 41% |
+| Better rule | 3.0 px | 65% |
+| Network, first try (three trainings) | 4.9 px | 58% |
+| Network, four times more training (one training) | 3.6 px | 68% |
+| Bigger network, three times more training (one training) | 3.3 px | 69% |
+
+Over all 20 combinations of size and color, the better rule misses by less than both of the new networks in 18. In the
+faintest colors they are ahead on the smallest shapes, with 30 to 31 px against 35, and about level on the next size.
+
+**Names: more training puts the network a little ahead.** Our limits for "half", "79%" and "all" assumed clean
+outlines, and noise makes them ragged. We filled in dents and set new limits, which beat the first network at every
+size when the difference is below 30. But both new networks are ahead by more than a point in 9 of the 20
+combinations: by up to 4 points when the difference is below 60, and by 11 to 15 on the smallest shapes in stronger
+colors, where the new limits fit badly. The rule is ahead in two, the largest sizes in the faintest colors: 86% and
+95%, against 81 to 83% and 90%. The rest is within a point.
 
 **Is there anything there at all?** Every finder gets a cutoff that lets 1 in 100 empty noisy images fool it. This is
 how many shapes of 20 to 40 px it still finds, to within 16 px:
 
-| Color difference | First rule, best of three blurs | Better rule | Network, three trainings |
+| Color difference | First rule, best of three blurs | Better rule | Network, first try (three trainings) |
 |---|---:|---:|---:|
 | 30-60 | 87% | 100% | 100% |
 | 15-30 | 46% | 94% | 93 to 94% |
@@ -65,7 +78,7 @@ how many shapes of 20 to 40 px it still finds, to within 16 px:
 **Several shapes: about level.** Here shapes are 20 to 90 px, at least 50 levels from the background, and peeling is
 told how strong the noise is. Images with every shape found and named, and nothing extra:
 
-| | Peeling, first version | Peeling, repaired | Network |
+| | Peeling, first version | Peeling, repaired | Network, first try |
 |---|---:|---:|---:|
 | Clean, 0 to 3 shapes | 98% | 98% | 97% (one training) |
 | Clean, 2 or 3 that may overlap | 92% | 93% | 90% (one training) |
@@ -84,7 +97,8 @@ tried to write a rule that completes a hidden shape.
 | Your images | Start with |
 |---|---|
 | You can say what sets the object apart, and it stays true | Rules |
-| Faint objects in noise of a known kind | Rules that add up evidence over an area |
+| Faint objects in noise: where are they? | Rules that add up evidence over an area |
+| Faint objects in noise: what are they? | Either. With long training, a network was a little better |
 | Objects that hide parts of each other | A network, if position matters most |
 | Photos: a cat, a face | A network. Nobody can write that rule down |
 
@@ -93,26 +107,28 @@ show the case networks are really for.
 
 ## What this shows
 
-- **When a rule loses, check the rule first.** The network was ahead three times: on small faint shapes, on their
-  names, and on several shapes in noise. Each time most of its lead came from a poor choice of ours.
-- **What a network saves you is working out the rule.** Every repair took somebody who looked at the failures and knew
-  what to change. The network got about as far from examples alone, with the same recipe each time.
+- **When one side loses, look at how it was built first.** On small faint shapes, repairs took the rule from 45 px to
+  3.0, and more training took the network from 58% of the names to 68%. After either first try, we would have given
+  the wrong answer.
+- **What a network saves you is working out the rule.** Every repair of a rule took somebody who looked at the
+  failures and knew what to change. The network needed more examples and more time.
 
 ## How sure we are
 
-- **The rules had more care than the network.** We repaired them after seeing them lose, and knew which noise was
-  coming. We had also seen some of the test scores before the last repairs. Nobody tuned the network for these tests.
-  A larger one, or longer training, might take the lead back.
+- **Both sides had a second try on faint shapes, after we had seen the first scores.** We repaired the rules, knowing
+  which noise was coming, and then trained the two new networks, one training each. The networks for empty images and
+  several shapes had no second try. More training might help there too.
 - **The rules got their best blur for each color difference,** one for position and one for names, chosen on other
-  images than those in the results. In practice you may not know how faint your shapes are.
-- **The network trained on color differences of 8 to 60.** Stronger ones, left of the gray area in the graph, were new
-  to it.
-- **Three trainings** stand behind every network number in noise, and they agree closely. On clean images with several
-  shapes it is one training, with an older recipe (1,000 epochs, steady learning rate).
-- **Differences of 1 to 3 points in the tables are too small to count.** They rest on 1,000 to 1,500 images each.
-  Partly hidden shapes are 60 to 210 per test.
+  images. A network has one set of weights for everything. With one blur for everything, the better rule still misses
+  by less than both new networks in 17 of 20 combinations. On names it is then behind by more than a point in 10, and
+  ahead in 1.
+- **The networks trained on color differences of 8 to 60.** Stronger ones, left of the gray area in the graph, were
+  new to it.
+- **Three trainings** stand behind every other network number in noise, and they agree closely. On clean images with
+  several shapes it is one, with an older recipe (1,000 epochs, steady learning rate).
+- **In the last two results tables, differences of 1 to 3 points are too small to count.** They rest on 1,000 to 1,500
+  images per number, the graph on 2,000. Partly hidden shapes are 60 to 210 per test.
 - **Better rules may well exist.** We stopped when these were good enough to answer the question.
-- In the graph, rules and network saw the same shapes with different random noise, 2,000 images per point.
 
 ## Reproduce it
 
@@ -125,9 +141,12 @@ cat > faint.yaml <<END
  train: {add_noise: true, noise_std: 50, color_threshold: 8, max_color_distance: 60}}
 END
 python -m scripts.run_training --config faint.yaml    # and with seed 2 and 3
+# The second tries: epochs: 6000, and width: 32 with epochs: 4500. On a CPU, the scoring below draws the same images
+# for rules and networks.
 
 python -m scripts.rules_or_network faint --out faint_rules.json
-python -m scripts.eval_by_size runs/<each run> --num-images 2000 --test-seed 20270122 --out faint_15.json \
+CUDA_VISIBLE_DEVICES="" python -m scripts.eval_by_size runs/<each run> --num-images 2000 \
+    --test-seed 20270122 --out faint_15.json \
     --test-images '{"color_threshold": 15, "max_color_distance": 30, "add_noise": true, "noise_std": 50}'  # and so on
 python -m scripts.rules_or_network empty smooth_and_split:{2,3,6} sum_over_areas runs/<each run> \
     --num-images 1000 --out docs/reports/data/00_empty.json
