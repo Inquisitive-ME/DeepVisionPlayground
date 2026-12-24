@@ -1226,7 +1226,17 @@ they are only out of learning rate.
 **What it means.** If it stays above 2.5 px, "longer training doesn't help" is right. Between 1 and 2.5 px, the sentence only holds for the 500 more epochs
 we tested. Below 1 px, it is wrong.
 
-**Result:** open.
+**Result (December 24, 2026): it was not stuck, it was slow. My prediction was too pessimistic.** About 1 px after 6,000 epochs instead of 3.2, in all three trainings,
+all names right. I had said 1.5 to 3.0 px. So "longer training doesn't help" is wrong. It helps very slowly:
+
+| After | 500 | 1,000 | 1,500 | 2,000 | 3,000 | 4,000 | 5,000 | 6,000 epochs |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Off on average (first two trainings) | 7.0 | 5.8 | 4.8 | 4.1 | 2.9 | 2.0 | 1.2 | 1.0 px |
+
+**Why the 500 more epochs of report 12 showed nothing:** they started again at the full learning rate. That threw the networks back to 9 to 13 px, and as the
+rate shrank, they came back to where they had been. It looked like no change, but it was no test of longer training.
+
+With the other error, the same network is at 0.2 px after 1,500 epochs.
 
 ## 46. The stuck network with four times the parameters, trained four times as long
 
