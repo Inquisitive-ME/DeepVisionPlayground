@@ -574,12 +574,14 @@ class Examples:
             at = float(np.interp(self.now.get_value(), range(len(self.rounds)), self.rounds))
             return put(text(f"epoch {at:,.0f} of {self.rounds[-1]:,}", 36, INK), 0, -2.15)
 
+        done = 0.0
+
         def on(seconds: float, *changes: Any) -> None:
             nonlocal done
             done += seconds
             to = (len(self.rounds) - 1) * min(done / run_time, 1)
             self.scene.play(self.now.animate(rate_func=linear).set_value(to), *changes, run_time=seconds)
-        label, done = always_redraw(clock), 0.0
+        label = always_redraw(clock)
         self.scene.add(*(d for dot in self.dots for d in dot))
         self.scene.play(*Explainer.fade(1, self.dots), FadeOut(self.count), run_time=0.5)
         self.scene.add(label)
