@@ -1327,7 +1327,26 @@ because of new sizes, angles and places. Three trainings each.
 
 **Refuted if** the 3,000 good ones in 30% of every batch stay below 80% next to 297,000 biased ones. Then the biased images do harm of their own.
 
-**Result:** open.
+**Result (December 24, 2026): held, except for what the average hides.** The same 3,000 diverse images, three trainings each. Right on random colors, and
+right for two rare combinations. In the similar images, blue is always a triangle and red always a rectangle.
+
+| Next to them | Their share of every batch | All | The three trainings | Blue rectangles | Red circles |
+|---|---:|---:|---|---:|---:|
+| nothing | 100% | 84% | 82, 84, 84 | 81% | 90% |
+| 7,000 similar | 30% | 92% | 94, 87, 95 | 56% | 82% |
+| 27,000 similar | 10% | 88% | 93, 87, 86 | 38% | 56% |
+| 97,000 similar | 3% | 59% | 61, 57, 59 | 10% | 0% |
+| 297,000 similar | 1% | 46% | 47, 47, 43 | 0% | 0% |
+| **97,000 similar** | **30%** | **96%** | 97, 94, 98 | 75% | 84% |
+| **297,000 similar** | **30%** | **95%** | 96, 93, 96 | 63% | 82% |
+| 7,000 similar | 1% | 45% | 48, 44, 42 | 0% | 0% |
+| **nothing, but turned, zoomed and moved** | 100% | **100%** | 100, 100, 100 | 100% | 100% |
+
+- **Only the share of the batch counts, not the size of the pile.** 7,000 similar images do as much damage as 297,000 if the diverse ones are shown just as
+  rarely, and 297,000 do no more than 97,000 if they are not.
+- **The average hides who pays.** Adding 7,000 similar images lifts the average from 84 to 92%, and lets blue rectangles fall from 81 to 56%. I had not
+  predicted that, and had only looked at the average at first.
+- **What the similar images were good for** is new sizes, angles and places: turning, zooming and moving the 3,000 does the same job completely.
 
 ## 49. Show the same good images more often, or add new ones?
 
