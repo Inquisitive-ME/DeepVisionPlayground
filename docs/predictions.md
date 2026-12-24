@@ -758,3 +758,46 @@ ten times.
 **Refuted if** the best weighting of *vote, size* reaches the worst one of *vote, sides* on the largest shapes.
 
 **Result:** open.
+
+## 33. Does it look for local signs?
+
+**Written:** December 24, 2026, 00:45 CST, before any of these shapes was drawn or shown to a network.
+
+**Question.** Report 3 ends with a guess: the networks look for local signs, like sharp right angles, and not for the whole form.
+If so, a circle with a finely stepped edge is a rectangle, and a square with an edge of small round bumps is a circle.
+
+**Test.** The edge of a circle or a square gets rougher step by step, from 0 to 12% of the side of a square with the same area
+(40, 60 and 80 px, so up to 4.8, 7.2 and 9.6 px). The area stays the same. 300 shapes per step, turned at random, same places and
+colors in every step.
+- *Circle, stepped:* built from square blocks, so the edge is a staircase. All right angles point the same two ways.
+- *Circle, cogs:* square teeth all around, as wide as they are high. Right angles that point everywhere.
+- *Circle, pointed teeth (control):* as many teeth as the cogs, with the same average deviation from the circle, but with
+  tips of 60 degrees. No right angles.
+- *Circle, round bumps (control):* half circles, as many and as high as the cogs. No right angles.
+- *Square, round bumps:* the same half circles all around, also one at each corner. No right angle is left.
+- *Square, round bumps, corners intact (control):* the same, but the fifth of every edge next to a corner stays straight.
+The twelve networks of 21, three trainings each, and the three of report 9 that also saw turned ellipses.
+
+**Prediction.** At 80 px and steps of 10% (8 px), averaged over dense, average and map:
+- The guess is half right. *First half, holds:* at least 50% of the stepped circles are called a rectangle.
+- *It is the right angles, not the roughness:* pointed teeth give at least 30 points fewer rectangles than steps, and at least
+  50% triangles. But roughness alone costs the circle something too: with round bumps, fewer than 50% are still circles.
+- *Second half, fails:* fewer than 20% of the bumpy squares are called a circle, at every step and size. They stay rectangles
+  or become triangles. With intact corners at least 10 points more are rectangles.
+- Steps of 2% (under 2 px) change the name of fewer than 5% at every size.
+- The three networks that saw turned ellipses fall for the stepped circle as well: at least 50% rectangles.
+
+**The guess is refuted if** more than half of the stepped circles stay circles at every step in two of the three networks, or if
+a round shape without right angles is called a rectangle as often as the stepped one (within 10 points). Then it is not
+right angles they go by. The second half is refuted if the bumpy square is a circle in fewer than half of the cases at every step.
+
+**Result (December 24, 2026): the guess is refuted, by its own control.** At 80 px and steps of 8 px, averaged over dense, average
+and map, 65% of the stepped circles are called a rectangle. But so are 61% of the circles with pointed teeth, which have no right
+angle. So it is not right angles they go by.
+- *Held:* at least 50% for the stepped circle, fewer than 20% circles among the bumpy squares (none in 129,600 answers), and
+  almost no effect of steps under 2 px.
+- *Failed:* pointed teeth were to give 30 points fewer rectangles (4 points) and 50% triangles (36%), round bumps fewer than 50%
+  circles (75%), intact corners 10 points more rectangles (3 points). The networks that saw turned ellipses fall for the steps in
+  27% of the cases, not in at least 50%.
+- *New:* what counts is the size of the teeth in px, not relative to the shape: 4 to 5 px for the dense and the average network,
+  about 7 for the map. The designs differ a lot: at 8 px, 98% (average), 90% (dense) and 8% (map).
