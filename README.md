@@ -137,6 +137,7 @@ have already trained, `scripts.eval_sweep` measures it across a range of any one
 
 ## Read more
 
+- **[Try it yourself](videos/README.md): the experiments from the videos, step by step**
 - **[Reports](docs/reports/README.md): what was learned, one question at a time**
 - [How to run things](docs/how_to_run.md): commands, flags, reading the output, adding a model
 - [Reference](docs/reference.md): every task, encoder and metric

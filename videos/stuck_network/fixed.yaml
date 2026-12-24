@@ -1,0 +1,11 @@
+# The same network. Only the last line is new.
+task: single
+encoder: simple_gn        # a few small convolutions
+head_norm: true
+epochs: 1500              # about 4 minutes on an RTX 3090; without a graphics card, start with 100
+lr: 0.001
+lr_decay: cosine
+num_val_images: 1000
+gpu_data: true
+seed: 1
+coord_loss: l1            # plain distance instead of squared, in steps of 4 px

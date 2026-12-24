@@ -868,7 +868,7 @@ def main() -> None:
         raise ValueError("train_set_size needs gpu_data and a non-zero seed")
     if cfg.gpu_data:
         if device.type != "cuda":
-            raise RuntimeError("gpu_data requires CUDA")
+            print("No NVIDIA card found: drawing the images and training on the processor, which takes much longer.")
         train_loader: Any = build_gpu_loader(
             train_dc, batch_size=cfg.batch_size, num_images=cfg.num_train_images,
             image_size=img_size, seed=train_seed, device=device,

@@ -1,0 +1,16 @@
+# Trained on shapes in the left half, tested on the whole image.
+task: single
+encoder: simple_gn        # a few small convolutions
+head_norm: true
+coord_loss: l1
+epochs: 1500              # about 4 minutes on an RTX 3090; without a graphics card, start with 100
+lr: 0.001
+lr_decay: cosine
+num_val_images: 1000
+gpu_data: true
+seed: 1
+
+train:
+  center_x_range: [0, 0.5]
+val:
+  center_x_range: [0, 1]
