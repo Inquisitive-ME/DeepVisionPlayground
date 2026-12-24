@@ -1541,3 +1541,25 @@ comparison, as they are made to. They give no center. So the prediction that the
 names alone.
 
 **Result:** open.
+
+## 55. Can MobileNet and EfficientNet find the center, too?
+
+**Written:** December 24, 2026, before these trainings started. In 54, the two only name the shape. People often use them as a backbone with a head of their own,
+so here they answer both questions, with the two losses of our own networks (plain error along x and y in steps of 4 px, plus cross-entropy).
+Seen before: one technical test each with MobileNet and 6,400 images shown. There the usual head was 17 px off in each direction, ours 4.
+
+**Test.** Two heads on each of the two:
+- *pooled:* the model's own head after global average pooling, with x and y as two more outputs, as it is usually done
+- *grid:* our averaging head on the last feature map, 8 x 8 cells for a 256 px image
+
+Pretrained and from scratch, on 100, 1,000 and 10,000 images, as long as in 54. One training each. Scored on 5,000 new images in each of four size groups.
+
+**Prediction.**
+- The usual head, pretrained: 3 to 8 px off (median, mean of the size groups) with 1,000 images, 1.5 to 4 px with 10,000.
+- Our head, pretrained: below 1.5 px with 1,000 images and below 0.7 px with 10,000. At least 3 times closer than the usual head at both.
+- The names stay within 2 points of 54 for both heads, pretrained and with at least 1,000 images.
+- From scratch with 1,000 images, the usual head is more than 8 px off.
+
+**Refuted if** the usual head comes within a factor of 1.5 of ours, pretrained with 10,000 images. Then the pooling costs nothing worth mentioning.
+
+**Result:** open.
