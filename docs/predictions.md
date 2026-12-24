@@ -201,7 +201,11 @@ road gets worse by at least a point.
 
 **Refuted if** the wider network gains more on lanes than the one with skips.
 
-**Result:** open.
+**Result, first part (December 23, 2026): skips.** Lane IoU goes from 0.061 to **0.537**, with 193,061 instead of 192,325
+parameters and a coarser output. I had expected at least 5 points more, and it is 48. The network finds 75% of the lane
+pixels within 2 px (before: 10%), and 90% of what it draws is real (73%). Road goes from 0.855 to 0.882, movable from
+0.535 to 0.595. It has 0.37 on lanes after 3 epochs, where the network without skips had drawn nothing for 15. Full size
+and the wider network are still open.
 
 ## 10. Real roads: what does it bring to count lane pixels ten times?
 
@@ -214,7 +218,10 @@ at least 10 points less of what it draws is real. Lane IoU changes by less than 
 
 **Refuted if** lane IoU rises by more than 3 points.
 
-**Result:** open.
+**Result (December 23, 2026): refuted.** Lane IoU rises from 0.061 to 0.308, not by less than 3 points. The other two parts
+held, and by far more than I had said: it finds 84% of the lane pixels within 2 px instead of 10%, and only 54% of what it
+draws is real, instead of 73%. So it does draw thicker, but for a class that was almost ignored, that is still a large
+gain. Skips gained more, without inventing more.
 
 ## 11. What did human correction of a network's drafts bring?
 
@@ -247,5 +254,38 @@ Does the same network learn them if it gets more time?
 
 **Refuted if** it stays below 0.12, or if it goes above 0.35. In the first case time is not the problem, in the second it was
 the whole problem.
+
+**Result:** open.
+
+## 13. What did human correction of a network's drafts bring? (replaces 11)
+
+**Written:** December 23, 2026, before these trainings started.
+
+**Why a new entry.** Prediction 11 was made for a network that finds almost no lanes. This is the same question for the
+network with skips from experiment 9, which reaches 0.537 on lanes.
+
+**Test.** Three trainings on the network's first drafts and three on today's masks, of the same 6,612 images. Scored on
+today's masks of the tuning images.
+
+**Prediction.** Trained on the drafts, it scores 5 to 12 points lower on lanes and less than 2 points lower on road.
+
+**Refuted if** the lane scores of the two groups overlap, or if the difference is above 20 points.
+
+**Result:** open.
+
+## 14. Real roads: what still helps once the network has skips?
+
+**Written:** December 23, 2026, before these trainings started.
+
+**Test.** The network with skips and one change each, one training each: lane pixels counted ten times, twice the width
+(766,000 parameters), and 100 epochs instead of 30.
+
+**Prediction.**
+- Weight: finds at least 8 points more within 2 px, but lane IoU *falls* by at least 3 points, because now it mostly draws
+  thicker.
+- Width: 3 to 7 points more lane IoU.
+- Epochs: 2 to 5 points more.
+
+**Refuted if** the weight raises lane IoU, or if none of the other two gains at least 2 points.
 
 **Result:** open.
