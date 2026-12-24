@@ -23,10 +23,17 @@ class AveragePosition(nn.Module):
     weights that sum to 1. The answer is the average cell position under those weights, so
     every cell keeps its place in the image and nothing has to be learned about where
     each one is. The name is read from the features averaged with the same weights.
+
+    With ``look_around``, the cells first look at each other in one self-attention layer, so
+    that a cell's score can depend on what is elsewhere in the image.
     """
 
-    def __init__(self, channels: int, grid: int, num_classes: int) -> None:
+    def __init__(self, channels: int, grid: int, num_classes: int, look_around: bool = False) -> None:
         super().__init__()
+        self.look_around = nn.MultiheadAttention(channels, 4, batch_first=True) if look_around else None
+        if look_around:
+            self.place_code = nn.Parameter(0.02 * torch.randn(grid * grid, channels))
+            self.norm = nn.LayerNorm(channels)
         self.score = nn.Conv2d(channels, 1, 1)
         self.name = nn.Linear(channels, num_classes)
         self.grid = grid
@@ -38,6 +45,11 @@ class AveragePosition(nn.Module):
     def look(self, flat: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """(the answer, the average features of what it was found on)."""
         features = flat.unflatten(1, (-1, self.grid, self.grid))
+        if self.look_around is not None:
+            cells = features.flatten(2).transpose(1, 2)
+            placed = cells + self.place_code
+            cells = self.norm(cells + self.look_around(placed, placed, cells, need_weights=False)[0])
+            features = cells.transpose(1, 2).unflatten(2, (self.grid, self.grid))
         weights = self.score(features).flatten(1).softmax(dim=1).view(-1, 1, self.grid, self.grid)
         x = (weights.sum(dim=2) * self.place).sum(dim=2)
         y = (weights.sum(dim=3) * self.place).sum(dim=2)
@@ -84,11 +96,14 @@ class SimpleCenterNet(nn.Module):
             raise ValueError(f"unknown model type: {model_type}")
 
         self.head: nn.Module
-        if coord_head == "average":
-            if encoder_type not in (EncodeType.simple, EncodeType.simple_gn, EncodeType.simple_pn):
-                raise ValueError("coord_head 'average' needs encoder simple, simple_gn or simple_pn, "
+        average = coord_head != "dense"
+        if average:
+            if encoder_type not in (EncodeType.simple, EncodeType.simple_gn, EncodeType.simple_pn,
+                                    EncodeType.simple_vit):
+                raise ValueError("coord_head 'average' needs encoder simple, simple_gn, simple_pn or simple_vit, "
                                  "which keep a 16x16 grid")
-            self.head = AveragePosition(features_out_size // 16 ** 2, 16, output_size - 2)
+            self.head = AveragePosition(
+                features_out_size // 16 ** 2, 16, output_size - 2, look_around=coord_head == "average_attention")
         else:
             self.head = nn.Sequential(
                 nn.Flatten(),
@@ -100,7 +115,7 @@ class SimpleCenterNet(nn.Module):
         self.num_classes = num_classes
         self.trust = None
         if second_look:
-            self.trust = nn.Linear(features_out_size // 16 ** 2 if coord_head == "average" else 256, 1)
+            self.trust = nn.Linear(features_out_size // 16 ** 2 if average else 256, 1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         if self.trust is None:

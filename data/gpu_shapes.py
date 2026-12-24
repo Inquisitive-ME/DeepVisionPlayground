@@ -242,6 +242,7 @@ def plan_batch(
     center_shift: float = 0.0,
     wrong_names: float = 0.0,
     turned_ellipses: float = 0.0,
+    odd_one_out: bool = False,
     with_noise: bool = False,
 ) -> _ShapeBatchPlan:
     """Sample annotations on CPU and pack into fixed-size tensors.
@@ -299,8 +300,9 @@ def plan_batch(
         # with fewer than n shapes.
         existing_boxes: list[tuple[int, int, int, int]] = []
         slot = 0
-        for _ in range(n):
-            shape = rng.choice(shape_types)
+        odd_and_usual = rng.sample(shape_types, 2) if odd_one_out else []
+        for k in range(n):
+            shape = odd_and_usual[min(k, 1)] if odd_one_out else rng.choice(shape_types)
             told = bool(color_tells_shape) and rng.random() < color_tells_shape
             colors_of = SHAPE_COLORS[(shape.value + color_shift) % 3] if told else shape_color_range
             color = _sample_color_avoiding(rng, bg, color_threshold, colors_of, max_color_distance)
@@ -660,6 +662,7 @@ class GpuShapeLoader(Iterable):
         center_shift: float = 0.0,
         wrong_names: float = 0.0,
         turned_ellipses: float = 0.0,
+        odd_one_out: bool = False,
     ):
         if num_shapes_range[0] < 0 or num_shapes_range[1] < num_shapes_range[0]:
             raise ValueError(f"bad num_shapes_range={num_shapes_range}")
@@ -699,6 +702,7 @@ class GpuShapeLoader(Iterable):
         self.center_shift = center_shift
         self.wrong_names = wrong_names
         self.turned_ellipses = turned_ellipses
+        self.odd_one_out = odd_one_out
         self.with_masks = with_masks
         self.with_instances = with_instances
         self.device = torch.device(device)
@@ -752,7 +756,7 @@ class GpuShapeLoader(Iterable):
                 line_chance=self.line_chance, line_width=self.line_width,
                 color_tells_shape=self.color_tells_shape, color_shift=self.color_shift,
                 center_jitter=self.center_jitter, center_shift=self.center_shift, wrong_names=self.wrong_names,
-                turned_ellipses=self.turned_ellipses,
+                turned_ellipses=self.turned_ellipses, odd_one_out=self.odd_one_out,
                 with_noise=self.noise_std > 0,
             )
             images, masks = render_batch(

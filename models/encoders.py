@@ -1,5 +1,6 @@
 from enum import Enum, auto
 
+import torch
 import torch.nn as nn
 import torchvision.models as models
 
@@ -11,6 +12,7 @@ class EncodeType(Enum):
     simple_bn = auto()
     simple_gn = auto()
     simple_pn = auto()
+    simple_vit = auto()
     simple_gap = auto()
     simple_bn_gap = auto()
     simple_gn_gap = auto()
@@ -18,6 +20,22 @@ class EncodeType(Enum):
     resnet18_spatial = auto()
     resnet34 = auto()
     resnet34_spatial = auto()
+
+
+class PatchTransformer(nn.Module):
+    """A small vision transformer: every 16 px patch becomes one cell at once, then three layers in which all cells
+    look at each other. Same grid (16x16) and channels (128) as the convolutions, so the same layers can follow."""
+
+    def __init__(self, channels: int = 128, layers: int = 3) -> None:
+        super().__init__()
+        self.patches = nn.Conv2d(3, channels, kernel_size=16, stride=16)
+        self.place_code = nn.Parameter(0.02 * torch.randn(16 * 16, channels))
+        layer = nn.TransformerEncoderLayer(channels, 4, 2 * channels, dropout=0.0, batch_first=True, norm_first=True)
+        self.layers = nn.TransformerEncoder(layer, layers, nn.LayerNorm(channels), enable_nested_tensor=False)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        cells = self.patches(x).flatten(2).transpose(1, 2) + self.place_code
+        return self.layers(cells).transpose(1, 2).flatten(1)
 
 
 def _simple_block(in_ch: int, out_ch: int, norm: str) -> list[nn.Module]:
@@ -81,6 +99,9 @@ def encoder(encoder_type: EncodeType) -> tuple[nn.Module, int]:
         model = nn.Sequential(
             _simple_stack(norm="position"), nn.AdaptiveAvgPool2d((16, 16)), nn.Flatten(),
         )
+        features_out_size = 128 * 16 * 16
+    elif encoder_type is EncodeType.simple_vit:
+        model = PatchTransformer()
         features_out_size = 128 * 16 * 16
     elif encoder_type is EncodeType.simple_gap:
         # GAP'd to 128 features. Removes the 8M-parameter FC head you'd

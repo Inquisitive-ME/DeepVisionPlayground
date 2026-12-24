@@ -140,7 +140,7 @@ def parse_args() -> RunConfig:
     p.add_argument(
         "--encoder",
         choices=(
-            "simple", "simple_bn", "simple_gn", "simple_pn",
+            "simple", "simple_bn", "simple_gn", "simple_pn", "simple_vit",
             "simple_gap", "simple_bn_gap", "simple_gn_gap",
             "resnet18", "resnet18_spatial",
             "resnet34", "resnet34_spatial",
@@ -231,7 +231,7 @@ def parse_args() -> RunConfig:
         help=(
             "Tasks single and multi: 'dense' mixes the whole last grid into x and y with dense layers; "
             "'average' takes the average position of its cells, weighted by a learned score (per "
-            "output, for multi); 'average_attention' (multi) lets the cells look at each other first."
+            "output, for multi); 'average_attention' lets the cells look at each other first."
         ),
     )
     p.add_argument(
@@ -465,8 +465,6 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
         raise ValueError(f"coord_head and coord_loss only apply to tasks 'single' and 'multi', not {cfg.task!r}")
     if cfg.second_look and cfg.task not in ("single", "heatmap"):
         raise ValueError("second_look needs task 'single' or 'heatmap'")
-    if cfg.coord_head == "average_attention" and cfg.task != "multi":
-        raise ValueError("coord_head 'average_attention' is for task 'multi'")
     check_coord_loss(cfg.coord_loss)
     if cfg.learned_weights and (cfg.task != "single" or cfg.lambda_class != 1):
         raise ValueError("learned_weights needs task 'single', and replaces lambda_class")

@@ -649,3 +649,50 @@ network, and with the trained convolutions kept as they are, so that only the la
 worth nothing for the third.
 
 **Result:** open.
+
+## 29. The odd one out: what does it take to compare shapes?
+
+**Written:** December 23, 2026, before these trainings started.
+
+**Question.** So far every question could be answered at one spot of the image. Attention lets every spot look at every other one.
+Does a network need that once the answer depends on the other shapes, and do our networks have other ways to get there?
+
+**Test.** Three to seven shapes per image, 20 to 50 px, upright, not overlapping, with random colors. All have the same name except
+one. The network has to point at that one and name it. 1,500 epochs of 1,000 new images, three trainings each. It has found the odd
+one if the center nearest to its answer is the right one. Tested with 3, 5, 7 and 10 shapes; it never saw 10 in training.
+
+**Prediction,** found with five shapes, where chance is 20%:
+
+| Network | What a cell knows about the rest of the image | Found |
+|---|---|---:|
+| Vote, position-by-position normalization | nothing beyond its window of 31 px | 20 to 35% |
+| Vote, as in report 1 | averages, through its normalization | at least 60% |
+| Vote, position by position, plus one attention layer | everything | at least 95% |
+| Map with 6 layers | a window about as large as the image, and averages | at least 90% |
+| Map with 6 layers, position by position | the window only | 75 to 95% |
+| Dense layers | everything, after the last grid | 50 to 90% |
+| Small transformer | everything, in every layer | at least 90% |
+
+With ten shapes, the attention layer still finds at least 85%.
+
+**Refuted if** the first network finds more than 45%, because then the task needs no comparing, or if the one with the attention
+layer finds fewer than 80%.
+
+**Result:** open.
+
+## 30. A small transformer on the usual task
+
+**Written:** December 23, 2026, before these trainings started. Known: the vote is 0.1 px off on average with endless images and
+0.12 px with 10,000 (one training), with 98,436 parameters.
+
+**Test.** Three transformer layers in place of the convolutions, on patches of 16 px, with the same last layer: 529,412 parameters.
+One shape per image, endless images and a fixed set of 10,000. Learning rates of 1e-3 and 3e-4, one training each. The
+better one on the endless images gets repeated.
+
+**Prediction.** With endless images it is between 0.3 and 1.5 px off on average and names at least 99%. With 10,000 it is more than
+3 px off and names fewer than 90%, because it first has to learn from examples what a convolution has built in: that a shape
+is the same shape everywhere.
+
+**Refuted if** with 10,000 images it is less than twice as far off as the vote.
+
+**Result:** open.

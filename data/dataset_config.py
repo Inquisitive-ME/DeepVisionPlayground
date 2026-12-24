@@ -87,6 +87,9 @@ class DatasetConfig:
     # GPU images only. Chance that an ellipse is turned at random. rotate_shapes turns only rectangles and
     # triangles, so without this a network learns that a slanted shape is not a circle.
     turned_ellipses: float = 0.0
+    # GPU images only. All shapes of an image have the same name except the first, which a network for one shape then
+    # has to find. No single shape gives the answer away. Set num_shapes_range to at least 3 and max_overlap to 0.
+    odd_one_out: bool = False
     # GPU images only, like the lines. Chance that a shape's color gives its name away: reddish rectangles,
     # greenish circles, bluish triangles. A color_shift of 1 gives each shape the next one's color.
     color_tells_shape: float = 0.0
@@ -155,9 +158,9 @@ def build_cpu_dataset(
 
     if (cfg.center_x_range != (0.0, 1.0) or cfg.largest != 0.5 or cfg.multicolor_chance or cfg.unmarked_cups[1]
             or cfg.line_chance or cfg.color_tells_shape or cfg.center_jitter or cfg.center_shift or cfg.wrong_names
-            or cfg.turned_ellipses):
+            or cfg.turned_ellipses or cfg.odd_one_out):
         raise ValueError("center_x_range, largest, multicolor_chance, unmarked_cups, lines, telling colors, wrong "
-                         "labels and turned_ellipses need gpu_data")
+                         "labels, turned_ellipses and odd_one_out need gpu_data")
     return ShapeDataset(
         num_images=num_images,
         seed=seed,
@@ -231,6 +234,7 @@ def build_gpu_loader(
         center_shift=cfg.center_shift,
         wrong_names=cfg.wrong_names,
         turned_ellipses=cfg.turned_ellipses,
+        odd_one_out=cfg.odd_one_out,
         device=device,
         reseed_each_epoch=reseed_each_epoch,
         with_masks=with_masks,
