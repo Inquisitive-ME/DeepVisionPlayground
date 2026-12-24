@@ -1,9 +1,11 @@
+import math
+
 import pytest
 import torch
 
 from data.annotations import ShapeType
 from scripts.classical_finder import name_of
-from scripts.what_names_a_shape import TESTS, draw, flip
+from scripts.what_names_a_shape import TESTS, TURNS, draw, flip
 
 
 def _areas_and_names(test, step, side=60):
@@ -42,6 +44,18 @@ def test_every_step_shows_the_same_places_and_colors():
     assert both.flatten(1).any(dim=1).all()
     assert torch.equal(a.movedim(1, -1)[both], b.movedim(1, -1)[both])
     assert torch.equal(a[:, :, 0, 0], b[:, :, 0, 0])
+
+
+def test_an_ellipse_is_turned_and_keeps_its_area_and_the_rule_calls_it_a_circle():
+    for step in TURNS:
+        areas, names = _areas_and_names("turned_ellipse_3", step)
+        assert areas.tolist() == pytest.approx([1] * 5, abs=0.02)
+        assert names == [ShapeType.CIRCLE] * 5
+        _, masks = draw("turned_ellipse_3", step / 100, 60, 5, seed=1)
+        for mask in masks:
+            y, x = (c.float() - c.float().mean() for c in mask.nonzero(as_tuple=True))
+            turned = math.degrees(0.5 * math.atan2(2 * (x * y).mean(), (x * x - y * y).mean()))
+            assert min(abs(turned) % 90, 90 - abs(turned) % 90) == pytest.approx(step, abs=1.5)
 
 
 def test_flip_is_read_off_a_straight_line_between_the_steps():

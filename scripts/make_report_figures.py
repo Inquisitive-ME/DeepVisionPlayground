@@ -307,7 +307,7 @@ def what_names_a_shape(out: Path) -> None:
 
 def how_sure(out: Path) -> None:
     """Confidence against how often the name is right, and what a threshold on it lets through."""
-    runs = load("03_confidence.json")
+    runs = load("14_confidence.json")
     fig = plt.figure(figsize=(14, 7.8))
     grid = fig.add_gridspec(2, 4, top=0.84, height_ratios=(1, 0.95), hspace=0.62, wspace=0.1)
     levels = list(runs[0]["normal"])
@@ -356,7 +356,7 @@ def how_sure(out: Path) -> None:
                  loc="left", color=INK, fontsize=11, pad=12)
     fig.suptitle("Sure is not the same as right: in noise it never saw, the dense network is 99% sure and right "
                  "37% of the time", x=0.125, y=0.975, ha="left", color=INK, fontsize=12)
-    fig.savefig(out / "03_how_sure.png", dpi=120, facecolor="white", bbox_inches="tight")
+    fig.savefig(out / "14_how_sure.png", dpi=120, facecolor="white", bbox_inches="tight")
     plt.close(fig)
 
 
