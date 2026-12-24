@@ -1610,3 +1610,21 @@ diverse images, 3,000 diverse among 97,000 similar ones, 10,000 diverse among 90
 **Refuted if** one of the designs gets more than 80% with 3% diverse images and no random hue. Then the design does protect.
 
 **Result:** open.
+
+## 58. Label smoothing: does the first trick from the papers help here?
+
+**Written:** December 24, 2026, before these trainings started. Label smoothing (Szegedy et al., 2015) tells the network that the right name is not 100% right, but
+95 or 90%, and spreads the rest over the others. It is one line of code. In the table of YOLOv4 it made the result worse in one row and better in another.
+
+**Test.** The averaging and the dense network with 0, 5 and 10% smoothing, on 3,000 and 10,000 diverse images, and on 10,000 of which 20% have a wrong name. 15,000 steps,
+three trainings each. Shapes right on 3,000 new images, the center, and how sure the network is when it is wrong.
+
+**Prediction.**
+- On right labels, smoothing changes the shapes right by less than 1 point with 10,000 images, and by less than 3 points with 3,000.
+- With 20% wrong names, it helps: 10% smoothing brings at least 3 points for the averaging network.
+- It makes the network less sure of itself: at least 5 points less on average with 10% smoothing.
+- The center does not change by more than 0.05 px.
+
+**Refuted if** smoothing brings more than 3 points on right labels, or if it brings nothing (less than 1 point) with wrong ones.
+
+**Result:** open.
