@@ -558,3 +558,25 @@ them?
 **Refuted if** 98% for 7,500 epochs ends more than 15 points below 90% for 1,500. Then the share matters by itself.
 
 **Result:** open.
+
+## 25. Can you stop before the wrong labels are learned?
+
+**Written:** December 23, 2026, after the first training of each arm of experiment 20, before repeats two and three were scored.
+Known by then (one training each): with 10,000 images and randomly wrong centers, the network is 1.7 px off after 53 epochs
+and 7.7 px off after 1,500. With 20% wrong names it peaks at 85% right after 346 epochs and ends at 70%. With right labels
+it only gets better.
+
+**Question.** Networks seem to learn what the labels have in common first, and their mistakes afterwards. Is that reliable
+enough to use, and can you see the right moment without right labels?
+
+**Test.** Repeats two and three of experiment 20, and for all three trainings the score on 1,000 other images whose labels are
+wrong in the same way, after every epoch.
+
+**Prediction.** In all three trainings the center is best before epoch 150, and at least three times closer to the truth than at
+the end. The wrong labels of the other images show the moment as well: stopping where the miss *against those wrong labels* is
+smallest costs less than 0.5 px compared with the best epoch.
+
+**Refuted if** the best epoch lies after 500 in any training, or if the wrong labels point to an epoch that is more than 1 px
+worse.
+
+**Result:** open.
