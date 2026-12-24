@@ -1305,3 +1305,25 @@ Known: with 1,000 good images among 99,000 biased ones, 46% are right (one train
 **Refuted if** oversampling 1,000 images gets as good as adding 10,000 new ones, within 3 points.
 
 **Result:** open.
+
+## 50. Is a higher weight the same as showing an image more often?
+
+**Written:** December 24, 2026, before these trainings started. Richard's question: "Is weighting the diverse samples more than the rest the same as
+oversampling?" From here on, the good images of 38 to 49 are called diverse and the biased ones similar.
+
+**Why it should be the same.** On average, both change the training by the same amount: a weight of 100 pushes as hard as 100 copies.
+
+**Why it might not.** With 1,000 diverse images among 99,000 similar ones, a batch of 100 holds one diverse image on average. Oversampled 100 times, half of
+every batch is diverse, 50 different images. With a weight of 100, it is still one image, and it decides half of the step alone.
+
+**Test.** The same set and the same steps: the 1,000 diverse images 3, 10, 30, 100 or 1,000 times as often (from 49), or with a weight of 3, 10, 30, 100 or
+1,000. The weighted errors are divided by the average weight, so both have the same average step. Three trainings each.
+
+**Prediction.**
+- Up to 10 times: the same, within 5 points.
+- 100 times: the weight is worse by at least 5 points, and the centers are worse, too.
+- 1,000 times: the weight is far worse, by at least 15 points.
+
+**Refuted if** both are within 2 points of each other at 100 times.
+
+**Result:** open.
