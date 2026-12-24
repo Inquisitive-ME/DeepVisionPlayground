@@ -754,5 +754,213 @@
     "accuracy": 0.9999
    }
   }
+ },
+ {
+  "test_seed": 20270102,
+  "run": "coordloss_balance_64_s2",
+  "config": {
+   "task": "single",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 32,
+   "depth": 4,
+   "head_norm": true,
+   "coord_head": "dense",
+   "second_look": false,
+   "coord_loss": "mse_cells",
+   "branches": [],
+   "freeze_branches": false,
+   "skip": false,
+   "separable": false,
+   "norm": "group",
+   "split_jobs": false,
+   "freeze_features": false,
+   "box": "",
+   "train_set_size": 0,
+   "lr": 0.001,
+   "lr_decay": "cosine",
+   "lambda_class": 64.0,
+   "epochs": 1500,
+   "seed": 2
+  },
+  "params": 8488581,
+  "by_size": {
+   "20-40": {
+    "median_px": 1.633,
+    "mean_px": 1.898,
+    "accuracy": 0.9971
+   },
+   "40-64": {
+    "median_px": 1.035,
+    "mean_px": 1.154,
+    "accuracy": 1.0
+   },
+   "64-96": {
+    "median_px": 0.854,
+    "mean_px": 0.956,
+    "accuracy": 1.0
+   },
+   "96-128": {
+    "median_px": 0.914,
+    "mean_px": 1.034,
+    "accuracy": 1.0
+   }
+  }
+ },
+ {
+  "test_seed": 20270102,
+  "run": "coordloss_balance_64_s3",
+  "config": {
+   "task": "single",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 32,
+   "depth": 4,
+   "head_norm": true,
+   "coord_head": "dense",
+   "second_look": false,
+   "coord_loss": "mse_cells",
+   "branches": [],
+   "freeze_branches": false,
+   "skip": false,
+   "separable": false,
+   "norm": "group",
+   "split_jobs": false,
+   "freeze_features": false,
+   "box": "",
+   "train_set_size": 0,
+   "lr": 0.001,
+   "lr_decay": "cosine",
+   "lambda_class": 64.0,
+   "epochs": 1500,
+   "seed": 3
+  },
+  "params": 8488581,
+  "by_size": {
+   "20-40": {
+    "median_px": 1.651,
+    "mean_px": 1.928,
+    "accuracy": 0.9932
+   },
+   "40-64": {
+    "median_px": 1.184,
+    "mean_px": 1.329,
+    "accuracy": 1.0
+   },
+   "64-96": {
+    "median_px": 0.934,
+    "mean_px": 1.08,
+    "accuracy": 1.0
+   },
+   "96-128": {
+    "median_px": 0.942,
+    "mean_px": 1.085,
+    "accuracy": 1.0
+   }
+  }
+ },
+ {
+  "test_seed": 20270102,
+  "run": "coordloss_balance_8_s2",
+  "config": {
+   "task": "single",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 32,
+   "depth": 4,
+   "head_norm": true,
+   "coord_head": "dense",
+   "second_look": false,
+   "coord_loss": "mse_cells",
+   "branches": [],
+   "freeze_branches": false,
+   "skip": false,
+   "separable": false,
+   "norm": "group",
+   "split_jobs": false,
+   "freeze_features": false,
+   "box": "",
+   "train_set_size": 0,
+   "lr": 0.001,
+   "lr_decay": "cosine",
+   "lambda_class": 8.0,
+   "epochs": 1500,
+   "seed": 2
+  },
+  "params": 8488581,
+  "by_size": {
+   "20-40": {
+    "median_px": 1.616,
+    "mean_px": 1.938,
+    "accuracy": 0.9114
+   },
+   "40-64": {
+    "median_px": 1.147,
+    "mean_px": 1.303,
+    "accuracy": 0.9932
+   },
+   "64-96": {
+    "median_px": 0.973,
+    "mean_px": 1.102,
+    "accuracy": 0.9977
+   },
+   "96-128": {
+    "median_px": 1.039,
+    "mean_px": 1.183,
+    "accuracy": 0.9955
+   }
+  }
+ },
+ {
+  "test_seed": 20270102,
+  "run": "coordloss_balance_8_s3",
+  "config": {
+   "task": "single",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 32,
+   "depth": 4,
+   "head_norm": true,
+   "coord_head": "dense",
+   "second_look": false,
+   "coord_loss": "mse_cells",
+   "branches": [],
+   "freeze_branches": false,
+   "skip": false,
+   "separable": false,
+   "norm": "group",
+   "split_jobs": false,
+   "freeze_features": false,
+   "box": "",
+   "train_set_size": 0,
+   "lr": 0.001,
+   "lr_decay": "cosine",
+   "lambda_class": 8.0,
+   "epochs": 1500,
+   "seed": 3
+  },
+  "params": 8488581,
+  "by_size": {
+   "20-40": {
+    "median_px": 1.098,
+    "mean_px": 1.284,
+    "accuracy": 0.9844
+   },
+   "40-64": {
+    "median_px": 0.697,
+    "mean_px": 0.787,
+    "accuracy": 1.0
+   },
+   "64-96": {
+    "median_px": 0.581,
+    "mean_px": 0.658,
+    "accuracy": 1.0
+   },
+   "96-128": {
+    "median_px": 0.612,
+    "mean_px": 0.699,
+    "accuracy": 0.9998
+   }
+  }
  }
 ]
