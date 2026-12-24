@@ -655,7 +655,8 @@ worse.
 
 The end is 4.4 to 5 times as far off as the best epoch. Stopping where the miss against the wrong labels of 1,000 other images is
 smallest costs 0.06 to 0.15 px. That miss itself looks harmless, 10.1 px at its best and 12.4 to 12.8 at the end, because the labels
-themselves are 10 px off. The score against the wrong labels comes from a second training with the same settings and the same seed.
+themselves are 10 px off. That curve is flat around its lowest point, so the exact epoch depends on the smoothing (with a centered
+average over 9 epochs: 64, 62 and 42), but the miss there stays at 1.6 to 1.9 px either way. The score against the wrong labels comes from a second training with the same settings and the same seed.
 This is for mistakes that are random. If they all go the same way, the wrong labels would point to the wrong place.
 
 ## 26. How many examples does it take to close a hole in the data?
