@@ -505,3 +505,23 @@ networks. Then the share does tell known from unknown.
 - *Unknown things:* outlines pass (59 to 99%), but only 19 to 41% of the hexagons do, not more than half.
 - *Peak of the map:* 94% of the hexagons pass and 6% of random pixels, as predicted, but 16% of empty images instead of
   under 10%.
+
+## 24. A shortcut in the training data: does the share of honest examples count, or their number?
+
+**Written:** December 23, 2026, after the first training of each arm of experiment 18, before these trainings started. Known by
+then (one training each, names right with random colors): 92.5% if the color gives the name away in 90% of the images,
+40% at 99%, 32% at 99.9% and 31% at 100%, where 33% is guessing. So prediction 18 will fail at 99%: 15,000 images without
+the hint were not enough. Both the 90% and the 99% network were still getting better when training ended.
+
+**Question.** What gets a network off the shortcut: a large enough share of images where it does not work, or simply enough of
+them?
+
+**Test.** Three trainings that all see 150,000 images without the hint: 90% for 1,500 epochs (from experiment 18), 95% for
+3,000 epochs and 98% for 7,500 epochs. And 95% for 1,500 epochs, which sees half as many. One training each.
+
+**Prediction.** The number counts. The three with 150,000 end within 6 points of each other with random colors, and 95% for
+1,500 epochs ends at least 8 points below them.
+
+**Refuted if** 98% for 7,500 epochs ends more than 15 points below 90% for 1,500. Then the share matters by itself.
+
+**Result:** open.
