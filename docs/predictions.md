@@ -420,3 +420,88 @@ same wrong label.
 **Refuted if** random center errors cost more than 1 px with endless images, or less than 0.3 px with 10,000.
 
 **Result:** open.
+
+## 21. What does the network name a shape by?
+
+**Written:** December 23, 2026, 21:31 CST, before anything beyond the pilot was computed.
+
+**Already known from the pilot** (seed 1 only, 40 shapes per step, vote and map network). Between a circle and a square, the
+answer flips to "rectangle" only when the corners are nearly complete: where the shape fills 93 to 97% of its box, which is
+a corner radius of about 40 to 60% of half the side. Shown 300 outlines, thick or thin, the dense and the vote network
+called every one a triangle, the map most of them. A graph for report 10 already says that hollow shapes are called
+triangles. Erased corners, erased edges, growing holes and triangle to rectangle have not been tried.
+
+**Question.** A rule with one number names every clean shape: how much of its tightest box does it fill? A triangle fills half,
+a circle 79%, a rectangle all of it. Did the networks learn just that?
+
+**Test.** The dense, vote and map network of report 1 and the vote network trained on everything, three trainings each. Shapes
+with the area of a square of 20, 40 or 80 px, 300 per step, with the same places, angles and colors in every step.
+- *Rounded:* square to circle, corner radius 0 to 100% of half the side.
+- *Hole:* a square, a circle and a triangle, with a hole of the same form, 0 to 90% as wide as the shape.
+- *Erased:* a square that loses a patch at each corner, or a patch in the middle of each edge. Both cost the same area and the
+  same length of outline, 0 to 50% of it, so the rule cannot tell them apart.
+- *Triangle to rectangle:* a triangle whose top gets wider, 0 to 100% of its base.
+The control is the rule itself, with its limits halfway: below 64% triangle, below 89% circle, else rectangle.
+
+**Prediction.** For dense, vote and map, averaged over three trainings, at 40 and 80 px:
+- *Rounded:* they flip at a corner radius between 40 and 60%, before the rule, which flips at 71%. At 80 px the change from
+  90% to 10% "rectangle" takes less than 30 points of radius. At 20 px it takes at least 1.5 times as long as at 80.
+- *Hole:* the rule calls a square with a growing hole first a circle (hole of 33 to 60%), then a triangle. The networks skip
+  the circle: at no hole size do they call more than 40% of the squares a circle. The network trained on everything names at
+  least 95% correctly at every hole size.
+- *Erased:* with 30% of the outline gone, fewer than 50% are still called a rectangle if it went at the corners, and more
+  than 80% if it went at the edges.
+- *Triangle to rectangle:* the rule says "circle" for tops of 29 to 79%. The networks say it for fewer than 10% of the shapes
+  at every step, and flip from triangle to rectangle at a top of 20 to 50%.
+
+**Refuted if** erased corners and erased edges differ by less than 20 points in two of the three networks, or if the networks
+give the rule's name for more than 90% of the shapes in the steps between the clean ones. Then filling the box explains
+them well enough. I am least sure about the holes.
+
+**Result (December 23, 2026): mostly held.** The networks do not go by how much of its box a shape fills: between the clean
+shapes they agree with that rule in only 65% of the cases.
+- *Rounded:* held at 40 px (they flip at a radius of 47% on average), just missed at 80 px (39%).
+- *Hole:* held, the part I was least sure of. A square with a hole is never called a circle but goes straight to "triangle". And
+  a circle with a hole of 20% of its width is called a *rectangle* by the dense network (90%) and the vote (100%) at 80 px.
+- *Erased:* failed. At 40 px the corners matter much more than the edges (15% against 65% still called rectangle), but at 80 px
+  hardly (80% against 92%). A plus sign is still a "rectangle" for the vote and the map there.
+- *Triangle to rectangle:* held.
+It is not refuted by the letter, but at 80 px alone it would be. The criterion should have named the size.
+
+## 22. Is the network's confidence worth anything?
+
+**Written:** December 23, 2026, 21:31 CST, before any confidence was computed.
+
+**Already known.** Only names, no confidences: on noise it never saw, the dense network names 32 to 52% correctly (25 levels),
+the vote network 82 to 100%, the map 86 to 100%. All outlines are called triangles, see 21.
+
+**Question.** A network gives each name a share, and the shares add up to 100%. When it says 90%, is it right 90% of the
+time? And does the share drop when it sees something it does not know?
+
+**Test.** The same twelve networks. Normal shapes in four size groups, clean and with noise of 10, 25 and 50 levels, 1,000 images
+each. Then things that are none of the three: hexagons, cups, outlines, images of random pixels, and empty images. For each
+network I set the threshold that 95% of its clean normal shapes pass, and count what else passes. For the map network the
+same with the height of its peak.
+
+**Prediction.**
+- *Clean shapes:* mean confidence above 99%, and that is about right.
+- *Noise it never saw:* too sure. With 25 levels, the dense network is on average at least 80% sure and right less than 50% of
+  the time. Of its answers with at least 90% confidence, fewer than 60% are right. The vote and the map network are also too
+  sure at 50 levels, by at least 10 points.
+- *Trained on everything:* its confidence is off by less than 3 points at every noise level.
+- *Unknown things:* the threshold lets more than half of the hexagons and more than half of the outlines through, for dense,
+  vote and map. Training on everything does not help with hexagons.
+- *Peak of the map:* it says whether something is there, not whether it is known. At the threshold that 95% of normal shapes
+  pass, fewer than 10% of empty images and of random pixels pass, but more than 80% of the hexagons.
+
+**Refuted if** the threshold on the confidence stops more than 90% of the hexagons and of the outlines in any of the four
+networks. Then the share does tell known from unknown.
+
+**Result (December 23, 2026): mixed, not refuted.**
+- *Clean shapes:* held, except that the dense network is 98.6% sure and not above 99%.
+- *Noise it never saw:* held for the dense network and the vote. At 25 levels the dense network is 99% sure and 37% right, and it
+  gets surer as the noise grows. The map is too sure by 7.6 points at 50 levels, where I had said at least 10.
+- *Trained on everything:* held, within 3 points everywhere.
+- *Unknown things:* outlines pass (59 to 99%), but only 19 to 41% of the hexagons do, not more than half.
+- *Peak of the map:* 94% of the hexagons pass and 6% of random pixels, as predicted, but 16% of empty images instead of
+  under 10%.
