@@ -43,16 +43,16 @@ largest shapes from 7.6 to 1.2 px, for 10,000 extra parameters.
 **Two small networks trained side by side divided the job between them.** We joined a shallow
 and a deep one, expecting them to split small shapes from large. Instead one learned to find
 the shape and the other to name it, in nine out of nine trainings, without being told to.
-Together they match a single network 2.5 times their size.
+Together they come within 0.03 px of a single network 2.5 times their size.
 
 ![The deep branch alone finds shapes to within 1 px, but names read from it are little better than guesses. The shallow branch alone is 4 to 63 px off, but knows nearly every name](docs/reports/images/07_branch_roles.png)
 
-**Good training was worth more than a bigger model.** A 46,350-parameter network trained well
-solves the task in three runs out of three. One four times that size, trained the simple way, never did.
+**Good training was worth more than a bigger model.** Trained three times longer, with a learning rate that
+shrinks, a 46,350-parameter network solves the task in three runs out of three. One four times that size, trained the simple way, never did.
 
 **A model can score perfectly and have learned almost nothing.** Trained on the same 1,000 images over
 and over, a 72,342-parameter network recalled nearly every one of them exactly, and could only guess
-the names of new shapes. It took about 3,000 different images to learn *where* a shape is and
+the names of new shapes. This network needed about 3,000 different images to learn *where* a shape is and
 10,000 to learn *what* it is. From 100,000 on, a fixed set was as good as an endless supply.
 
 **Changing images at random was worth a hundred times more of them.** Zoomed, turned, moved and recolored
