@@ -860,3 +860,22 @@ angle. So it is not right angles they go by.
   27% of the cases, not in at least 50%.
 - *New:* what counts is the size of the teeth in px, not relative to the shape: 4 to 5 px for the dense and the average network,
   about 7 for the map. The designs differ a lot: at 8 px, 98% (average), 90% (dense) and 8% (map).
+
+## 34. Does the center network know the size, or would any network do?
+
+**Written:** December 24, 2026, before these trainings started. Known, from one training each (experiment 31): with the center network frozen and
+only the new layer learning for 300 epochs, the overlap with the true box is 0.70 for the dense network and 0.78 for the vote. We
+took that as a sign that they know something about the size without having been asked. But features nobody trained may
+carry the size, too. The objection comes from the YouTube session.
+
+**Test.** The same with a network that was never trained: random weights, frozen, and the same 514 or 258 new numbers learning the size for
+30, 100 and 300 epochs. Three random networks each. Such a network cannot find the center, so all boxes are compared around
+the right center, the ones of the trained networks too. For comparison: one fixed size for all images, the best one.
+
+**Prediction.** After 300 epochs, the untrained vote gets between 0.50 and 0.68, and the trained one at least 0.10 more. For the dense network the
+gap is at least 0.05. The fixed size gets less than 0.50.
+
+**Refuted if** an untrained network comes within 0.05 of the trained one of the same design after 300 epochs. Then knowing the center
+has taught it nothing about the size.
+
+**Result:** open.

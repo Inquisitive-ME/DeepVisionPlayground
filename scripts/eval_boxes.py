@@ -38,12 +38,15 @@ def score_run(run_dir: Path, num_images: int, test_seed: int = TEST_SEED) -> dic
         loader = build_gpu_loader(
             images_of, batch_size=100, num_images=num_images, image_size=defaults.image_size, seed=test_seed,
             device=device, reseed_each_epoch=True)
-        ious, center_misses, size_misses, names = [], [], [], []
+        ious, centered, center_misses, size_misses, names = [], [], [], [], []
         for images, labels in loader:
             answer, box = model.with_box(images)
             got = box_sides(answer, box)
             true = torch.tensor([a[0]["box"] for a in labels], device=device)
             ious.append(overlap(got, true))
+            half = (got[:, 2:] - got[:, :2]).clamp_min(0) / 2  # its size, around the right center
+            middle = (true[:, :2] + true[:, 2:]) / 2
+            centered.append(overlap(torch.cat([middle - half, middle + half], dim=1), true))
             center_misses.append((got[:, :2] + got[:, 2:] - true[:, :2] - true[:, 2:]).norm(dim=1) / 2 * side)
             size_misses.append(((got[:, 2:] - got[:, :2]) - (true[:, 2:] - true[:, :2])).abs().mean(dim=1) * side)
             names.append(answer[:, 2:].argmax(dim=1) == torch.tensor([a[0]["shape"] for a in labels], device=device))
@@ -51,6 +54,7 @@ def score_run(run_dir: Path, num_images: int, test_seed: int = TEST_SEED) -> dic
         by_size[f"{lo}-{hi}"] = {
             "iou": round(iou.mean().item(), 4), "over_50": round((iou >= 0.5).float().mean().item(), 4),
             "over_90": round((iou >= 0.9).float().mean().item(), 4),
+            "iou_right_center": round(torch.cat(centered).mean().item(), 4),
             "center_px": round(torch.cat(center_misses).mean().item(), 3),
             "size_px": round(torch.cat(size_misses).mean().item(), 3),
             "accuracy": round(torch.cat(names).float().mean().item(), 4),
