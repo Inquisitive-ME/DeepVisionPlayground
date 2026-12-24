@@ -273,7 +273,14 @@ Does the same network learn them if it gets more time?
 **Refuted if** it stays below 0.12, or if it goes above 0.35. In the first case time is not the problem, in the second it was
 the whole problem.
 
-**Result:** open.
+**Result (December 23, 2026): held.** Lane IoU is 0.284 after 100 epochs, against 0.061 after 30. It finds 43% of the lane
+pixels within 2 px, and 83% of what it draws is real. Road stays the same (0.863 against 0.855).
+
+More time would not have closed the gap to the network with skips. Lanes appear at epoch 15, nine tenths of the final score is
+there at epoch 46, and the last ten epochs add 0.001, though by then the learning rate has shrunk to almost nothing. The
+network with skips has 0.37 after 3 epochs and 0.537 after 30. So part of the jump reported in experiment 9 was time: of the
+0.48 between the two networks after 30 epochs, 0.25 is left when the one without skips gets more than three times as long.
+One training each.
 
 ## 13. What did human correction of a network's drafts bring? (replaces 11)
 
