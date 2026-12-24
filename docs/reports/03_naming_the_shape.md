@@ -1,6 +1,6 @@
 # 3. How does a model name a shape, and why are small circles and rectangles so hard?
 
-**Short answer: naming is learned long after finding, and small circles and rectangles come last,
+**Short answer: naming is usually learned long after finding, and small circles and rectangles come last,
 because at 20 px only a few corner pixels tell them apart.** Nine out of ten mistakes on small shapes are
 a circle and a rectangle swapped. No change to the network that we tried fixed that. More training did:
 from about 98% to 99.9% correct on the smallest shapes.
@@ -22,12 +22,18 @@ random angle, 20 to 128 px in size, in any color on any plain background.
 ![Error and names during training for three runs. The error falls below 2 px within about 70 to 115 epochs, while names stay near guessing for the first 100 and pass 99% only after about 200](images/03_where_before_what.png)
 
 The model finds shapes to within 2 px after 70 to 115 epochs. For much of that time it is still guessing
-names, and it needs about 200 epochs to get 99% of them right. Every kind of model we have trained shows
-this order, and so do models with too few training images: [report 9](09_fixed_vs_unlimited_data.md) found
-that finding shapes takes about 3,000 images, and naming them about 10,000.
+names, and it needs about 200 epochs to get 99% of them right. Most models we have trained show this
+order, and so do models with too few training images: the network of [report 9](09_fixed_vs_unlimited_data.md)
+needed about 3,000 images to find shapes, and about 10,000 to name them.
 
-This makes sense. Anything that stands out from the background helps to find a shape. Naming it takes
-its outline.
+**It is not a law, though.** The dense network of [report 1](01_coordinates_vs_heatmap.md), trained our first way,
+names 99.9% of the smallest shapes correctly, but its typical miss stays above 2 px at every size, in three trainings
+out of three. There, position counted for almost nothing in training. So the order also depends on what a network is graded on.
+
+Where position does count, the order makes sense. Anything that stands out from the background helps to find
+a shape. To name it, the network also has to tell which shape it is. What it goes by is still open. It is not simply
+the outline: shown only outlines, which it never saw in training, the averaging network of report 1 is typically within
+about 1 px of the center, but only guesses the names (33% to 35% right).
 
 **Learning the second job can disturb the first.** In the larger single network, the position error went
 *up* by 25% to 85% while it was learning names, before it recovered.
@@ -70,6 +76,8 @@ a learning rate that shrinks to zero.
 
 - **More training was the only thing that worked,** and it made side connections unnecessary.
 - **Making the name count more did not improve the names,** and it more than doubled the position error.
+  ([Report 5](05_training_settings.md) saw better names in 10 of 12 comparisons, but with one training each and a
+  steady learning rate.)
 - **A finer map learned names far more slowly.** After 500 epochs it had barely begun. We have not
   trained it for longer, so we cannot say where it would end up.
 
@@ -88,7 +96,7 @@ a learning rate that shrinks to zero.
   spread.
 - **That the design changes do not help:** fairly sure for these sizes. After 500 epochs the runs differ by
   up to 3 points between seeds, so a gain of half a point would go unseen.
-- **Why finding comes first:** the order is certain, the reason is our interpretation.
+- **Why finding comes first:** the order is certain for the networks in this report, the reason is our interpretation.
 - After 1,500 epochs only 16 mistakes in 30,000 were left, too few to say much about.
 
 ## Reproduce it
