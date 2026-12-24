@@ -139,7 +139,7 @@ def read_list(path: Path) -> list[RoadImage]:
 
 
 class RoadLoader:
-    """Batches of (images, list lines, class maps), from memory on ``device``.
+    """Batches of (images, list lines, class maps) on ``device``. Everything is kept in normal memory.
 
     Images are made ``shrink`` times smaller. Training class maps are, too, by the class that fills most of
     each pixel; for testing they stay at full size (``full_masks``), or a small image would hide what it lost.
@@ -165,8 +165,9 @@ class RoadLoader:
 
         with ThreadPoolExecutor(8) as pool:
             loaded = list(pool.map(load, images))
-        self.images = torch.stack([image for image, _ in loaded]).to(device)
-        self.masks = torch.stack([mask for _, mask in loaded]).to(device)
+        self.images = torch.stack([image for image, _ in loaded])
+        self.masks = torch.stack([mask for _, mask in loaded])
+        self.device = torch.device(device)
 
     def __len__(self) -> int:
         return -(-len(self.lines) // self.batch_size)
@@ -175,8 +176,9 @@ class RoadLoader:
         n = len(self.lines)
         order = torch.arange(n) if self.order is None else torch.randperm(n, generator=self.order)
         for chosen in order.split(self.batch_size):
-            on = chosen.to(self.images.device)
-            yield self.images[on].float() / 255, [self.lines[i] for i in chosen.tolist()], self.masks[on].long()
+            # Send bytes and convert there: as numbers they are 4 and 8 times as large.
+            images, masks = self.images[chosen].to(self.device), self.masks[chosen].to(self.device)
+            yield images.float() / 255, [self.lines[i] for i in chosen.tolist()], masks.long()
 
 
 def shrunk_mask(mask: np.ndarray, size: tuple[int, int]) -> np.ndarray:

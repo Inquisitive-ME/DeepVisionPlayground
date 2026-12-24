@@ -44,10 +44,9 @@ class RoadNet(torch.nn.Module):
         return scores.argmax(dim=1)
 
 
-def scores_on(loader: RoadLoader, model: RoadNet, device: torch.device) -> dict[str, Any]:
+def scores_on(loader: RoadLoader, model: RoadNet) -> dict[str, Any]:
     model.eval()
-    batches = ((images.to(device), lines, masks.to(device)) for images, lines, masks in loader)
-    result = score_masks(model, batches, tuple(CLASSES), thin=list(CLASSES).index("lane"))
+    result = score_masks(model, loader, tuple(CLASSES), thin=list(CLASSES).index("lane"))
     model.train()
     return result
 
@@ -77,7 +76,9 @@ def main(argv: list[str] | None = None) -> None:
     lines = read_list(args.list)
     split = {name: [line for line in lines if line.split == name][:args.limit or None]
              for name in ("train", "tune", "test", "test_cars")}
-    common: dict[str, Any] = {"root": args.root.expanduser(), "shrink": args.shrink, "full_masks": True}
+    common: dict[str, Any] = {
+        "root": args.root.expanduser(), "shrink": args.shrink, "full_masks": True, "device": device,
+    }
     train = RoadLoader(split["train"], batch_size=args.batch_size, seed=args.seed, **common)
     tune = RoadLoader(split["tune"], batch_size=args.batch_size, **common)
 
@@ -96,7 +97,6 @@ def main(argv: list[str] | None = None) -> None:
     for epoch in range(1, args.epochs + 1):
         started, total = time.time(), 0.0
         for images, _, masks in train:
-            images, masks = images.to(device), masks.to(device)
             if torch.rand(()) < 0.5:
                 images, masks = images.flip(-1), masks.flip(-1)
             loss = F.cross_entropy(model(images), masks, weight=weight, ignore_index=NO_CLASS)
@@ -107,7 +107,7 @@ def main(argv: list[str] | None = None) -> None:
             total += float(loss.detach())
         print(f"epoch {epoch}/{args.epochs} loss={total / len(train):.4f} dt={time.time() - started:.1f}s", flush=True)
         if epoch % 5 == 0 or epoch == args.epochs:
-            scores = scores_on(tune, model, device)
+            scores = scores_on(tune, model)
             by_class = "  ".join(f"{name} {iou:.3f}" for name, iou in scores["iou"].items())
             print(f"  tuning images: mIoU {scores['miou']:.4f}  {by_class}", flush=True)
             torch.save(model.state_dict(), args.run_dir / "model.pth")
@@ -115,7 +115,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.test:
         results = {"epoch": args.epochs, "tune": scores}
         for name in ("test", "test_cars"):
-            results[name] = scores_on(RoadLoader(split[name], batch_size=args.batch_size, **common), model, device)
+            results[name] = scores_on(RoadLoader(split[name], batch_size=args.batch_size, **common), model)
         (args.run_dir / "results.json").write_text(json.dumps(results, indent=1) + "\n")
 
 
