@@ -941,3 +941,39 @@ has taught it nothing about the size.
 So learning the center did teach the networks something about the size, 0.15 and 0.19 more than random weights. But part of what we had
 credited them with comes for free: random features beat a fixed size by 0.07 and 0.12. After only 30 epochs the vote's lead is just
 0.08.
+
+## 35. What does the small transformer need before it can name the shapes?
+
+**Written:** December 24, 2026, before these trainings started. Known from 30: with 1,500 epochs the small transformer names about
+half of the shapes, 49% with endless images and 52% with a fixed set of 10,000. So more different images alone changed nothing, at
+that length of training. The odd one out (29) it did not learn at all.
+
+**Question.** Transformers are said to need more data. Is it the number of images, the length of the training, or the first step? That
+step turns a patch of 16 px, 768 numbers, into one cell of 128 with a single linear layer. A paper by Xiao and others,
+"Early convolutions help transformers see better" (2021), found that replacing it makes large transformers easier to train.
+
+**Test.** The same three transformer layers, the same last layer and a learning rate of 3e-4. One shape per image, one training each,
+then repeats of what matters.
+
+| Network | First step | Epochs of 1,000 images | Images | Parameters |
+|---|---|---:|---|---:|
+| `transformer_long` | patches of 16 px | 6,000 | endless | 529,412 |
+| `transformer_long_10k` | patches of 16 px | 6,000 | 10,000 | 529,412 |
+| `transformer_patch8` | patches of 8 px | 1,500 | endless | 553,988 |
+| `transformer_conv` | the four convolutions of the vote | 1,500 | endless | 528,900 |
+| `transformer_conv_10k` | the four convolutions of the vote | 1,500 | 10,000 | 528,900 |
+| `odd_transformer_conv` | the four convolutions, on the odd one out | 1,500 | endless | 528,900 |
+
+**Prediction,** shapes named correctly, average over the four sizes:
+
+- With convolutions, at least 99% with endless images and at least 97% with 10,000. The odd one out is found in at least 95%.
+- With patches of 8 px, 75 to 98%.
+- Four times as long with endless images, 60 to 90%. Four times as long with 10,000 images, at most 60%, because it learns them by
+  heart.
+
+So I expect the first step to be the main problem, and the number of images to matter only once the training is long.
+
+**Refuted if** the network with convolutions names fewer than 90%, or if the plain one names at least 98% after 6,000 epochs. In the
+second case it only needed more training.
+
+**Result:** open.

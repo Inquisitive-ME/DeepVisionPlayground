@@ -131,9 +131,9 @@ class SimpleCenterNet(nn.Module):
         average = coord_head != "dense"
         if average:
             if encoder_type not in (EncodeType.simple, EncodeType.simple_gn, EncodeType.simple_pn,
-                                    EncodeType.simple_vit):
-                raise ValueError("coord_head 'average' needs encoder simple, simple_gn, simple_pn or simple_vit, "
-                                 "which keep a 16x16 grid")
+                                    EncodeType.simple_vit, EncodeType.simple_vit_conv, EncodeType.simple_vit_patch8):
+                raise ValueError("coord_head 'average' needs encoder simple, simple_gn, simple_pn or one of "
+                                 "simple_vit*, which keep a 16x16 grid")
             self.head = AveragePosition(
                 features_out_size // 16 ** 2, 16, output_size - 2, look_around=coord_head == "average_attention")
         else:

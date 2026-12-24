@@ -41,7 +41,8 @@ def test_found_means_nearest_to_the_odd_one():
 
 @pytest.mark.parametrize("encoder, coord_head, looks_further", [
     (EncodeType.simple_pn, "average", False), (EncodeType.simple_pn, "average_attention", True),
-    (EncodeType.simple_vit, "average", True),
+    (EncodeType.simple_vit, "average", True), (EncodeType.simple_vit_conv, "average", True),
+    (EncodeType.simple_vit_patch8, "average", True),
 ])
 def test_what_a_cell_knows_about_the_rest_of_the_image(encoder, coord_head, looks_further):
     """Does a change in the bottom right corner change the scores of the cells at the top left?"""

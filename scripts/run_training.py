@@ -143,6 +143,7 @@ def parse_args() -> RunConfig:
         "--encoder",
         choices=(
             "simple", "simple_bn", "simple_gn", "simple_pn", "simple_vit",
+            "simple_vit_conv", "simple_vit_patch8",
             "simple_gap", "simple_bn_gap", "simple_gn_gap",
             "resnet18", "resnet18_spatial",
             "resnet34", "resnet34_spatial",
