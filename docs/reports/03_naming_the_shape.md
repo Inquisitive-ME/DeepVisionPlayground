@@ -110,9 +110,20 @@ ellipses. Three times as long as wide and upright, all of them are circles to al
 92% to 100% are rectangles. Networks of [report 9](09_fixed_vs_unlimited_data.md) whose training images were also turned
 at random call all of them circles. So a network uses any hint in the images, also one we did not know about.
 
-Our reading is that the networks look for local signs, like sharp right angles or slanted edges, and not for the whole
-form. That is a guess, not a result. To test it, draw a circle with a finely stepped edge, and a square with an edge of
-small round bumps. If local signs decide, the first is a rectangle and the second a circle.
+**Do they look for right angles? We guessed so, and that was wrong.** We made the edge of a circle rougher step by step, at
+the same area. With a staircase edge, in steps of 8 px on a circle as large as an 80 px square, the dense, average and map
+networks call 65% a rectangle on average. But pointed teeth do the same without a single right angle: 61%, with teeth
+that stray as far from the circle as square ones of 8 px. Round bumps of 8 px do much less, 75% are still circles.
+
+**What counts is the size of the teeth in pixels.** Square teeth of 4 to 5 px are enough for the dense and the average
+network to stop saying circle half of the time, and about 7 px for the map. That holds for circles as large as a 60 px
+square and as an 80 px square. That speaks for a local sign: small, and of a fixed size, however large the shape is.
+
+**It does not work the other way.** A square with round bumps all around has no corner left, but it does not become a
+circle. Our twelve networks gave 129,600 answers to bumpy squares, and none was "circle". A smooth edge is not
+enough either: the turned ellipse has one, and is called a rectangle. Our reading, not tested, is that "circle" takes an
+edge that looks like those of the circles in training all the way around. A few places that look different are enough for
+another name.
 
 ## What this shows
 
@@ -134,6 +145,11 @@ small round bumps. If local signs decide, the first is a rectangle and the secon
   the way from triangle to rectangle, less on holes and lost corners, as the bands in the graph show. On the turned
   ellipses, the networks of report 9 leave little doubt: with turned images in training 100% are circles, without them
   fewer than 1%, in three trainings each. Those images were also zoomed and recolored.
+- **The trainings do not always agree.** One of the three dense networks minds which way a long ellipse leans. Turned by 30
+  to 60 degrees, it calls those that fall from left to right a circle (899 of 900), and those that rise a rectangle (895
+  of 900). To the other two, nearly all of both are rectangles.
+- **Rough edges:** three trainings of each network, 300 shapes per step, and big differences between the designs. With steps
+  of 8 px, 98% of the circles are rectangles to the average network, 90% to the dense one, and 8% to the map.
 - After 1,500 epochs only 16 mistakes in 30,000 were left, too few to say much about.
 
 ## Reproduce it
@@ -154,5 +170,11 @@ python -m scripts.what_names_a_shape runs/<each run> --out docs/reports/data/03_
 python -m scripts.what_names_a_shape runs/<each run> --sides 40 60 \
     --tests turned_ellipse_1 turned_ellipse_1.5 turned_ellipse_2 turned_ellipse_3 \
     --out docs/reports/data/03_turned_ellipses.json
+# The same networks, without the plain joined ones, on rough edges, and the dense ones on ellipses that lean one way:
+python -m scripts.what_names_a_shape runs/<each run> --sides 40 60 80 \
+    --tests circle_steps circle_cogs circle_teeth circle_bumps square_bumps square_bumps_corners \
+    --out docs/reports/data/03_rough_edges.json
+python -m scripts.what_names_a_shape runs/<each dense run> --sides 60 --tests leaning_ellipse_3 \
+    --out docs/reports/data/03_leaning_ellipses.json
 python -m scripts.make_report_figures
 ```
