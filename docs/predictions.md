@@ -775,7 +775,8 @@ was set wrong.** Found with five shapes, and with ten:
 | Dense layers | 50 to 90% | **99.8%** | 98.7% |
 | Small transformer | at least 90% | **21%** (chance) | 12% (chance) |
 
-- **55% needs no comparing.** The first network ranks the names. A circle outvotes the two others, whichever is the odd one. When the
+- **55% needs no comparing.** The first network ranks the names. A rectangle outvotes the two others, and a circle outvotes a triangle,
+  whichever is the odd one. When the
   odd one ranks above the others, it finds 90 to 100%. When it ranks below them, 9 to 16%. Half of the pairs are the right way
   round, so a fixed order alone gives about half, with any number of shapes. I had taken 1 in 5 as chance, and set the limit of 45%
   too low for that reason. Only clearly more than 55% shows that a network compares.
