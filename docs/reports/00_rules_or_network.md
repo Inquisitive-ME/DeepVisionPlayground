@@ -56,6 +56,9 @@ three times more. For shapes of 20 to 40 px with a color difference of 15 to 30:
 | Network, four times more training (one training) | 3.6 px | 68% |
 | Bigger network, three times more training (one training) | 3.3 px | 69% |
 
+The two rows for the rules join two settings, one chosen for the position and one for the names. With one setting for
+everything, the better rule is 2.9 px off and names 61%, the first one 54 px and 35%.
+
 Over all 20 combinations of size and color, the better rule misses by less than both of the new networks in 18. In the
 faintest colors they are ahead on the smallest shapes, with 30 to 31 px against 35, and about level on the next size.
 
