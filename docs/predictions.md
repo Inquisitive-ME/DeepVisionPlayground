@@ -31,7 +31,22 @@ points when it gets rare. Then rarity itself is a problem on clean images.
 **Next.** The same with noise and faint lines. There I expect rarity to cost score, because "background" becomes the safe
 answer when the image leaves doubt.
 
-**Result:** open.
+**Result (December 23, 2026, one training each): refuted.** Rarity costs score on clean images as well.
+
+| | Share of pixels | Line IoU | Found within 1 px |
+|---|---:|---:|---:|
+| 26 px, every image | 9.7% | 0.963 | 99.4% |
+| 10 px, every image | 3.7% | 0.954 | 99.5% |
+| 10 px, 30% of the images | 1.1% | 0.923 | 98.7% |
+| 3 px, every image | 1.1% | 0.821 | 96.4% |
+| 10 px, 10% of the images | 0.4% | 0.871 | 97.2% |
+| 1 px, every image | 0.4% | 0.473 | 77.5% |
+| 10 px, 5% of the images | 0.2% | 0.806 | 93.3% |
+
+Two of three parts held: in both pairs the 10 px line scores higher, by 10 and by 40 points, and 96% of the 3 px line is
+found within 1 px. But the 10 px line loses 15 points when only 5% of the images have one, where I had allowed 3 and set the
+limit at 10. So at the same share of pixels being thin costs more, and being rare is not free. Whether time makes up for it
+is prediction 15. Two more trainings of each follow.
 
 ## 2. Labels taken from the corner of a pixel
 
@@ -48,7 +63,10 @@ with the new one less than 1 px off, and the line's IoU is at least 5 points low
 
 **Refuted if** the difference in IoU is under 2 points.
 
-**Result:** open.
+**Result (December 23, 2026): it held.** Lines are drawn 1.47 px too far to the right with the old loss, and 0.50 px too far
+to the left with the new one, because a block of four pixels has no middle one. At full resolution the shift is 0.00 px.
+Line IoU is 0.722 with the old loss and 0.799 with the new one. The old network also draws a line in 54% of the images
+without one, the new one in 16%; one training each, so that part may be chance.
 
 ## 3. Does the hand-written rule still win against a better network?
 
@@ -287,5 +305,18 @@ today's masks of the tuning images.
 - Epochs: 2 to 5 points more.
 
 **Refuted if** the weight raises lane IoU, or if none of the other two gains at least 2 points.
+
+**Result:** open.
+
+## 15. Is a rare line only a matter of time?
+
+**Written:** December 23, 2026, after the first results of experiment 1, before these trainings started.
+
+**Test.** The 10 px line in 5% and in every image again, with 2,000 epochs instead of 500. One training each.
+
+**Prediction.** Most of the loss was time: the rare line rises from 0.81 to at least 0.90, and ends within 6 points of the one
+in every image.
+
+**Refuted if** it stays below 0.87.
 
 **Result:** open.
