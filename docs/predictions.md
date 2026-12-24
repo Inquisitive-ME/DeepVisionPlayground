@@ -1239,3 +1239,18 @@ px off after 1,500 epochs.
 has after 1,500 epochs.
 
 **Result:** open.
+
+## 47. The stuck network: what does the learning rate change?
+
+**Written:** December 24, 2026, before these trainings started, after the first two of 45 (about 1 px after 6,000 epochs). Richard's question.
+
+**Test.** The stuck network with its old error and 1,500 epochs, three trainings each: learning rates of 3e-4, 3e-3 and 1e-2 that shrink as before, and 1e-3
+without shrinking. Known: 1e-3 with shrinking, 3.2 px.
+
+**Prediction.**
+- None of them fixes it: all stay above 2 px on average, against 0.2 px with the other error.
+- 3e-4 is worse (4 to 8 px), because it moves too slowly. 1e-2 is worse, too, or does not learn the names.
+- Without shrinking, it ends at 4 to 6 px. The shrinking rate does not only stop the learning, it also calms the shaking, which is worth
+  about 1.5 px.
+
+**Result:** open.
