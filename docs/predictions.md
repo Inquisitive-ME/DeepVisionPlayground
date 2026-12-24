@@ -1653,3 +1653,25 @@ pretrained and from scratch (55):
 **Refuted if** the shuffled weights bring more than half of the gain. Then it is not about what was learned from photos.
 
 **Result:** open.
+
+## 60. The same six small YOLOv1s on real photos
+
+**Written:** December 24, 2026, before any training on photos. Richard's question: "do we get the same results on more challenging datasets that yolo papers used?" Known: YOLOv2's own
+table on PASCAL VOC (Redmon and Farhadi, 2016, Table 2), where a fully convolutional network with anchor boxes instead of the dense layers changed nothing (69.5 to 69.2 mAP). On our shapes
+(56), the paper version has an AP50 of 94.5 in its first full training. The one with the convolution at the end is not known yet after a full training, only after 300 steps, where it was far ahead.
+
+**Test.** The six versions of 56 on PASCAL VOC 2007 and 2012, 16,551 photos squeezed to 256 x 256, with a ResNet-18 as the first layers, once from ImageNet and once from scratch. 15,000 steps
+with 100 photos, so each is seen 90 times (the paper: 135). Scaled, moved, mirrored and recolored as in the paper. One training each at first. Score as in the paper: mAP at an IoU of 0.5 on the
+4,952 test photos of 2007. Counted before: 2.4 objects per photo, and 10.3% of the test objects share their cell of the 8 x 8 grid with another one (on our shapes 0.2%).
+
+**Prediction.**
+- From ImageNet, the paper version gets 45 to 58 mAP. The original has 63.4 with larger photos and a much larger network.
+- From ImageNet, the convolution at the end changes that by less than 4 points, as in YOLOv2's table.
+- From scratch, it brings at least 5 points, because there is less to learn by heart.
+- ImageNet brings at least 20 points for every version.
+- Of the objects that share their cell, at most 70% as many are found as of the others.
+- One box per cell instead of two costs less than 3 points, no weights at least 3.
+
+**Refuted if** the convolution at the end brings more than 8 points from ImageNet, or if ImageNet brings less than 10.
+
+**Result:** open.
