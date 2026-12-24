@@ -762,7 +762,27 @@ With ten shapes, the attention layer still finds at least 85%.
 **Refuted if** the first network finds more than 45%, because then the task needs no comparing, or if the one with the attention
 layer finds fewer than 80%.
 
-**Result:** open.
+**Result so far (December 24, 2026): one training each, two more are queued. The limit I set for "refuted" is passed, because it
+was set wrong.** Found with five shapes, and with ten:
+
+| Network | Predicted, five shapes | Five shapes | Ten shapes |
+|---|---:|---:|---:|
+| Vote, position by position | 20 to 35% | **55%** | 54% |
+| Vote, as in report 1 | at least 60% | 99.9% | 99.1% |
+| Vote, position by position, plus one attention layer | at least 95% | 100% | 99.5% |
+| Map with 6 layers | at least 90% | 100% | 99.8% |
+| Map with 6 layers, position by position | 75 to 95% | **21%** (chance) | 10% (chance) |
+| Dense layers | 50 to 90% | **99.8%** | 98.7% |
+| Small transformer | at least 90% | **21%** (chance) | 12% (chance) |
+
+- **55% needs no comparing.** The first network ranks the names. A circle outvotes the two others, whichever is the odd one. When the
+  odd one ranks above the others, it finds 90 to 100%. When it ranks below them, 9 to 16%. Half of the pairs are the right way
+  round, so a fixed order alone gives about half, with any number of shapes. I had taken 1 in 5 as chance, and set the limit of 45%
+  too low for that reason. Only clearly more than 55% shows that a network compares.
+- **The averages in the normalization are enough.** The same network with them finds nearly all, without any attention.
+- **The map without them did not learn it.** Its window covers about 191 of 256 px, so it could see enough to compare. Its loss
+  hardly moved in 1,500 epochs. The same holds for the transformer. This says that they did not learn it with these settings, not
+  that they cannot.
 
 ## 30. A small transformer on the usual task
 
@@ -779,7 +799,24 @@ is the same shape everywhere.
 
 **Refuted if** with 10,000 images it is less than twice as far off as the vote.
 
-**Result:** open.
+**Result so far (December 24, 2026): not refuted, but three of the four numbers were wrong.** One training each. Two more of the
+slower one with endless images are queued.
+
+| Images | Learning rate | Off on average | Named correctly |
+|---|---:|---:|---:|
+| endless | 1e-3 | 0.21 px | 45% |
+| endless | 3e-4 | 0.21 px | 49% |
+| 10,000 | 1e-3 | 0.41 px | 48% |
+| 10,000 | 3e-4 | 0.36 px | 52% |
+
+The vote is 0.09 px off with endless images and 0.13 px with 10,000 (three trainings each), and names at least 99%.
+
+- **The centers are better than I said:** 0.21 instead of 0.3 to 1.5 px, and 0.4 instead of more than 3 px with 10,000 images. That is
+  2.7 times as far off as the vote for the better one. The limit was twice.
+- **The names are much worse:** about half, where guessing gives a third. I had said at least 99% with endless images. With 10,000 the
+  loss on the training images falls far below that of guessing, so it learns those names by heart, but not the rule.
+- **Why is open.** It was still improving slowly at the end, so more training may help. One guess is the first step, which turns a
+  patch of 16 px into one cell with a single linear layer. Neither is tested.
 
 ## 31. A box is two more numbers. Does a network that finds centers learn them faster?
 
