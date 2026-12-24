@@ -1339,3 +1339,16 @@ every batch is diverse, 50 different images. With a weight of 100, it is still o
 **Refuted if** both are within 2 points of each other at 100 times.
 
 **Result:** open.
+
+## 51. Both repairs together: shown more often, and turned, zoomed and moved
+
+**Written:** December 24, 2026, before these trainings started. Known from 48 (two or three trainings each): the 3,000 diverse images among 97,000 similar ones, in 30% of every
+batch, give 96% on average, but blue rectangles stay at 75%, below the 81% without any similar images. Alone, but turned, zoomed and moved,
+they give 100% everywhere.
+
+**Test.** The same 3,000 among 97,000 with every image turned, zoomed and moved at random, once in 30% of every batch, once as they come (3%).
+
+**Prediction.** With 30%: at least 99.5% on average, and blue rectangles at least 97%. As they come: at most 85%, because moving a shape does not take
+away the hint of its color.
+
+**Result:** open.
