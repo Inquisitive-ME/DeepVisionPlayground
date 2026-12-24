@@ -846,9 +846,34 @@ def what_unsticks(out: Path) -> None:
     ax.grid(axis="y", visible=False)
     ax.grid(axis="x", color=GRID, lw=1)
     ax.tick_params(axis="y", colors=INK)
-    ax.set_title("Only changing how the two errors compare gets the network unstuck", loc="left", color=INK,
+    ax.set_title("In 500 more epochs, only changing how the two errors compare helps", loc="left", color=INK,
                  fontsize=12, pad=12)
     fig.savefig(out / "12_what_unsticks.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def not_stuck(out: Path) -> None:
+    """The average miss over the training: 1,500 epochs, 6,000 epochs, and 500 more with the center counting more."""
+    curves = json.loads((REPORTS / "data" / "12_longer_training.json").read_text())["curves"]
+    fixed = [over_sizes(r, "mean_px") for r in load("12_unstuck.json") if r["run"].startswith("unstuck_mse_cells")]
+    fig, ax = plt.subplots(figsize=(9.6, 4.4))
+    for start, color, label, place in (
+        ("coord_headnorm_decay", MUTED, "1,500 epochs", (1400, 2.2)), ("stuck_long", COLORS[0], "6,000 epochs", (3300, 3.3)),
+    ):
+        group = [c for run, c in curves.items() if run.startswith(start)]
+        for c in group:
+            ax.plot(*zip(*c), color=color, lw=1, alpha=0.3)
+        ax.plot([x for x, _ in group[0]], [mean(c[k][1] for c in group) for k in range(len(group[0]))], color=color, lw=2.5)
+        ax.annotate(label, place, color=INK, fontsize=10.5)
+    ax.plot([2000] * len(fixed), fixed, "o", ms=9, color=COLORS[1], mec="white", mew=1.5, zorder=3)
+    ax.annotate("1,500 epochs, then 500 with the\ncenter counting 4,096 times", (2100, 0.12), color=INK, fontsize=10.5)
+    ax.set_xlim(0, 6050)
+    ax.set_ylim(0, 10)
+    ax.set_xticks(range(0, 6001, 1000), [f"{x:,}" for x in range(0, 6001, 1000)])
+    ax.set_xlabel("Epochs", color=MUTED)
+    ax.set_title("Average center miss (px): not stuck, only extremely slow", loc="left", color=INK, fontsize=12, pad=12)
+    plain_axes(ax)
+    fig.savefig(out / "12_not_stuck.png", dpi=130, facecolor="white", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -889,7 +914,7 @@ def weighting(out: Path) -> None:
 FIGURES = (faint_shapes, faint_examples, three_ways, depth, where_before_what, small_shapes_look_alike,
            what_names_a_shape, how_sure, steady_vs_shrinking, joined_vs_single, branch_roles, fixed_vs_unlimited,
            learning_then_memorizing, stretching_a_small_set, how_much_data, what_unsticks,
-           weighting)
+           not_stuck, weighting)
 
 
 def main() -> None:

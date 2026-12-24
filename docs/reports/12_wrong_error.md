@@ -1,9 +1,13 @@
 # 12. Are you training on the wrong error?
 
 **Short answer: if one network has two jobs, check how their errors compare before anything else.** Our network named
-practically every shape correctly, but its centers stayed 3 px off. More images, more training and four times the parameters
-did not help. Making the center count more in training did: from 3.2 to 0.6 px in 500 epochs. The way to find out is to turn
-one error off. If the other job suddenly gets better, the two were competing.
+practically every shape correctly, but its centers were still 3 px off after a normal training. It looked stuck, but it was only
+extremely slow: four times the training got it to 1.2 px. A bigger network and other learning rates did not help. Making the center
+count more did: from 3.2 to 0.6 px in 500 epochs. The way to find out is to turn one error off. If the other job suddenly gets
+better, the two were competing.
+
+*Corrected on December 24, 2026. The first version said that more training does not help. We had only tested 500 more epochs, and that test
+could not show it. See [Was it really stuck?](#was-it-really-stuck)*
 
 ![Average center miss of three trainings each. After the first 1,500 epochs 2.8 to 3.5 px. With four times the parameters 2.4 to 2.9. After 500 more epochs with nothing changed 2.8 to 3.5, and with both errors counting 4,096 times 3.1 to 3.5. With only the center counting 4,096 times 0.5 to 0.6 px, and 0.3 px if the name does not count at all, but then the names are guesses](images/12_what_unsticks.png)
 
@@ -16,9 +20,11 @@ happens if one of the two is much larger than the other, and how would you notic
 
 The dense network of [report 1](01_coordinates_vs_heatmap.md), 8,488,581 parameters, trained the first way: squared error on
 positions from 0 to 1, plus the usual error for names (cross-entropy). 1,500 epochs of 1,000 new images, one shape per
-image. It got stuck in all three trainings.
+image. It looked stuck in all three trainings.
 
 - **Unsticking:** we continued each of the three for 500 epochs with one thing changed.
+- **Longer, bigger, faster:** the same network with 6,000 epochs from the start, one with four times the parameters, and other
+  learning rates.
 - **Weighting:** we trained from the start with the center counting 1 to 32,768 times as much.
 - **Other error functions:** squared error is one choice among many. We tried six others.
 
@@ -26,13 +32,34 @@ All misses below are averages over 10,000 new images in each of four size groups
 
 ## Results
 
-### Why it is stuck
+### Why it looks stuck
 
 At this scale the two errors hardly compare. Being 99% sure of a name, instead of 100%, costs 0.010. A center that is 3 px off
 costs 0.00007. It would have to be 36 px off to cost as much as that last percent. Over the first 300 epochs, 98% of the summed
 error came from the names. So the network did what it was asked to do.
 
-### What gets it unstuck
+### Was it really stuck?
+
+No. The center's error is almost nothing, but it is not nothing, so the network keeps learning it, extremely slowly:
+
+![Average center miss over the training. With 1,500 epochs it falls to about 3 px. With 6,000 epochs it is still falling: about 5 px after 1,500, 3 after 3,000 and 1 at the end. After 1,500 epochs and 500 more with the center counting 4,096 times, it is at about 0.6 px](images/12_not_stuck.png)
+
+| The first error, unchanged | Average miss | Named correctly |
+|---|---:|---:|
+| 1,500 epochs | 2.8 to 3.5 px | 99.96% |
+| **6,000 epochs** | **1.0 to 1.3 px** | **100%** |
+| Four times the parameters, 1,500 epochs | 2.4 to 2.9 px | 100% |
+| Four times the parameters, 6,000 epochs | 1.0 to 1.2 px | 100% |
+| Learning rate 3e-4 instead of 1e-3 | 4.0 to 4.3 px | 99.9% |
+| Learning rate 3e-3 | 2.9 to 3.3 px | 99.96% |
+| Learning rate 1e-2 | 2.9 to 3.4 px | 99.98% |
+| Learning rate 1e-3, not shrinking | 4.5 to 6.2 px | 99.4% |
+
+**Why we missed this at first.** We had tested "longer" by training the finished networks for 500 more epochs. That starts again at the
+full learning rate. It threw them back to 9 to 13 px, and as the rate shrank, they came back to where they had been. It looked as
+if nothing had changed. To test whether longer training helps, train longer from the start.
+
+### What makes it fast
 
 | 500 more epochs with... | Average miss | Named correctly |
 |---|---:|---:|
@@ -44,15 +71,15 @@ error came from the names. So the network did what it was asked to do.
 - **It is the ratio that counts.** Making both errors larger by the same factor changes nothing.
 - **Turning one error off is the test.** It ruins the names, so it is no solution. But it shows within a short training that
   the network could find centers all along.
-- **A bigger network was no way out.** With four times the parameters, trained for 1,500 epochs of its own, the miss was still
-  2.4 to 2.9 px.
+- **It beats four times the training.** 2,000 epochs in all, and less than half the miss that 6,000 epochs reach without it.
 
 ### How much should the center count?
 
-![Two graphs over the weight of the center, from 1 to 32,768. The average miss falls from 3.21 to 0.31 px. The smallest shapes are named correctly in 99.9, 99.8, 99.9 and 99.1 percent of the cases up to a weight of 512, then in 83 and 35 percent](images/12_weighting.png)
+![Two graphs over the weight of the center, from 1 to 32,768. The average miss falls from 3.21 to 0.31 px. The smallest shapes are named correctly in 99.9, 99.8, 99.7 and 96 percent of the cases up to a weight of 512, then in 83 and 35 percent](images/12_weighting.png)
 
 Trained like this from the start, the center keeps getting better as it counts more, and from a point on the names pay for it.
-Here 64 and 512 times gave a good balance: 1.1 and 0.8 px, with 99.98% and 99.8% of all names right.
+Counting 64 times gives 1.2 px with 99.9% of all names right, 512 times gives 1.0 px with 97.5 to 99.8% (three trainings each). So
+counting the center more from the start does as much as four times the training.
 
 The same 4,096 times that worked for a network that had already learned the names cost it names when used from the start: 83% of the
 smallest shapes. [Report 3](03_naming_the_shape.md) shows that names are learned late. If the center counts that much, they
@@ -80,14 +107,15 @@ just as hard at half a pixel as at ten. Two of the choices lost the names for go
 Partly. [Kendall et al. (2018)](https://arxiv.org/abs/1705.07115) add one number per job that the network learns along with
 everything else. Trained like this from the start, with the first, badly scaled error, our network ends 1.5 to 1.8 px off in
 three trainings, instead of 2.8 to 3.5, and names everything correctly. It ends up counting the center 5 to 13 times as much. A
-weight of 64, chosen by hand, gives 1.1 px, and 512 gives 0.8.
+weight of 64, chosen by hand, gives 1.2 px, and 512 gives 1.0.
 
 Our explanation, not tested: the method gives more weight to an error that has become small. The center's error starts out tiny,
 so its weight grows. But when the names are nearly perfect, their error is tiny as well, and their weight grows too.
 
 ## What this shows
 
-- **Look at the sizes of the errors, not only at their sum.** A falling sum can hide one job that is not learned at all.
+- **Look at the sizes of the errors, not only at their sum.** A falling sum can hide one job that is hardly learned at all.
+- **"Stuck" can mean "slow".** Before you say that a network cannot learn something, train it several times as long from the start.
 - **Turn one off.** If the other gets better, they compete. If it does not, the problem is somewhere else, and you can stop
   tuning weights.
 - **The scale of an error is a choice.** We had measured positions from 0 to 1, which looked harmless and made the center count
@@ -99,8 +127,10 @@ so its weight grows. But when the names are nearly perfect, their error is tiny 
 
 ## How sure we are
 
-- **The stuck network and the ways out of it:** three trainings each, and they agree closely.
-- **The weightings and the error functions:** one training each, except for the first weighting and the plain error along x and y.
+- **The slow network, longer training, bigger networks, learning rates and the ways out of it:** three trainings each, and they agree
+  closely.
+- **The weightings and the error functions:** three trainings for the weights 1, 64 and 512 and for the plain error along x and y,
+  one for the others. With 512, one of the three did clearly worse than the others (1.4 px, 97.5% of the names).
   Differences between neighbors can be chance. The loss of names at the high end is far larger than any spread we have seen.
 - **One network, one task, clean images.** The best weighting depends on the scale of both errors, so the numbers will not
   carry over to another network. The test will.
@@ -119,6 +149,10 @@ python -m scripts.run_training $BASE --epochs 500 --seed 11 --start-from runs/<s
 python -m scripts.run_training $BASE --epochs 500 --seed 11 --start-from runs/<stuck> --coord-loss mse_cells --lambda-class 4096
 python -m scripts.run_training $BASE --epochs 500 --seed 11 --start-from runs/<stuck> --lambda-class 0
 
+# longer, and other learning rates
+python -m scripts.run_training ${BASE/1e-3/3e-3} --epochs 1500 --seed 1
+python -m scripts.run_training $BASE --epochs 6000 --seed 1
+
 # from the start: mse_cells is 4,096 times the first error, so --lambda-class 512, 64, 8, 1 and 0.125
 # make the center count 8, 64, 512, 4,096 and 32,768 times
 python -m scripts.run_training $BASE --epochs 1500 --seed 1 --coord-loss mse_cells --lambda-class 64
@@ -127,4 +161,5 @@ python -m scripts.run_training $BASE --epochs 1500 --seed 1 --coord-loss mse_cel
 ```
 
 The numbers are in [`data/12_unstuck.json`](data/12_unstuck.json), [`data/12_error_functions.json`](data/12_error_functions.json),
-[`data/12_bigger_network.json`](data/12_bigger_network.json) and [`data/12_learned_weights.json`](data/12_learned_weights.json).
+[`data/12_bigger_network.json`](data/12_bigger_network.json), [`data/12_longer_training.json`](data/12_longer_training.json) and
+[`data/12_learned_weights.json`](data/12_learned_weights.json).
