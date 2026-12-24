@@ -1675,3 +1675,24 @@ with 100 photos, so each is seen 90 times (the paper: 135). Scaled, moved, mirro
 **Refuted if** the convolution at the end brings more than 8 points from ImageNet, or if ImageNet brings less than 10.
 
 **Result:** open.
+
+## 61. Is it the shared cells?
+
+**Written:** December 24, 2026, before these trainings started. Richard's idea: change our images so that shapes share a cell, "to see if that is really what is causing the difference" between our
+shapes, where a convolution at the end helps the small YOLOv1 a lot (56, first training: AP50 94.5 to 99.7), and PASCAL VOC, where YOLOv2's table shows no gain. On VOC, 10.3% of the objects
+share their cell of the 8 x 8 grid with another one, on our shapes 0.2%.
+
+**Test.** The images of 56, in three sets that differ in one thing. In *shared10*, small shapes are moved onto large ones, like a rider on a horse, until 10% of all shapes have their center
+in the same cell as another one. In *apart10*, the same small shapes lie just as completely on the same large ones, but their centers are in another cell. *base* is unchanged. Measured: in both, 5.7% of
+a shape's box is shared with another on average, and 9.9 against 0.1% share their cell. Four versions: the paper's, the convolution at the end, the same with a name for each of the two boxes
+instead of one per cell (as from YOLOv2 on), and with 16 x 16 cells. 15,000 steps, one training each at first.
+
+**Prediction.**
+- Of the shapes that share a cell, the paper version and the convolution find at most 80% and name at most 60% right. Of the others, the convolution gets at least 98%.
+- With *apart10*, the convolution gets everything right in at least 90% of the images, with *shared10* at least 12 points fewer.
+- A name for each box brings back at least half of that. So do 16 x 16 cells.
+- The convolution stays at least 3 points of AP50 ahead of the paper version, also with shared cells. So the shared cells cost both, and they are not the reason why YOLOv2 saw no gain.
+
+**Refuted if** the lead of the convolution in AP50 with *shared10* is less than half of its lead with *apart10*. Then the shared cells explain the difference.
+
+**Result:** open.
