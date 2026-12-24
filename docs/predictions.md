@@ -1278,7 +1278,24 @@ sides as an average over 16 bins, and the same with its extra error (DFL). Measu
 
 **Refuted if** the best and the worst differ by more than 0.05 in the end.
 
-**Result:** open.
+**Result (December 24, 2026): the main point held, two details did not.** Average overlap (IoU) on 3,000 new images, three trainings each:
+
+| Way to write a box | After 500 steps | 1,000 | 2,500 | 15,000 | Boxes of 12 to 24 px |
+|---|---:|---:|---:|---:|---:|
+| Center and size (YOLOv1) | .792 | .836 | .910 | .9737 | .899 |
+| One template (YOLOv2, v3) | .864 | .897 | .932 | .9753 | .906 |
+| Three templates | .876 | .909 | .934 | .9736 | .897 |
+| Four sides (FCOS) | .872 | .902 | .932 | .9757 | .898 |
+| Four sides, 16 bins | .894 | .923 | .942 | **.9773** | **.908** |
+| The same with its extra error (DFL) | .902 | .925 | .941 | .9763 | .908 |
+
+- **In the end, the notation hardly matters:** all six are within .004.
+- **Early on, it matters a lot:** after 1,000 steps, .089 lie between the first way and the best one. Center and size is the slowest.
+- **Wrong about the smallest boxes.** I had said both ways with sides are the worst there. The bins are the best.
+- **Wrong about the bins on sharp edges.** They do help, by .002, and each of their three trainings beats each of the plain sides. On blurry images it
+  is .001, not more than on sharp ones.
+- **The extra error (DFL) adds nothing in the end.** Each of its three trainings is below each of the bins without it.
+- **Not tested:** many objects, boxes that overlap, and photographs, for which these ideas were made.
 
 ## 45. The stuck network: would four times the training have helped?
 
