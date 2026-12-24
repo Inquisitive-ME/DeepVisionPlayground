@@ -1516,3 +1516,24 @@ and 2%. The curves of the last two were still rising at the end.
 **Refuted if** dense layers get everything right in more than 90% of the images with up to 10 objects. Then they only needed more training.
 
 **Result:** open.
+
+## 54. How do established models do on our shapes?
+
+**Written:** December 24, 2026, before these trainings started. Planned on December 22, when every model only got a short technical test (1,000 images, seen
+three times). Seen there: a pretrained YOLO was 0.7 to 1.0 px off with 98.9% of the names right.
+
+**Test.** MobileNetV3 small, EfficientNet-B0 (both as a backbone that gives a center and a name), Faster R-CNN and SSDLite with a MobileNetV3, YOLO26n and
+RF-DETR Nano. Each with its default recipe, once with the weights trained on ImageNet or COCO and once from scratch, on 100, 1,000 and 10,000 of our
+images. The sets of 100 and 1,000 are seen 100,000 images long, the set of 10,000 for 300,000. One training each. Scored on 5,000 new images in each of four size
+groups. "Solved" as always: at most 2 px off (median) and at least 99% named, in every size group.
+
+**Prediction.**
+- Pretrained with 1,000 images, YOLO and RF-DETR solve it. Faster R-CNN and SSDLite do not, because of the names of the smallest shapes.
+- With 100 images, pretrained, YOLO names at least 95% on average, the two backbones at most 85%.
+- From scratch, nobody solves it with 1,000 images. With 10,000, YOLO does.
+- The two backbones average over the whole image at the end, so they stay more than 2 px off on average, pretrained or not.
+- Nobody gets below 0.2 px (median, over all sizes). Our averaging network does with endless images, at 0.05 px and 98,436 parameters.
+
+**Refuted if** any of them solves it from scratch with 1,000 images, or if pretraining makes no difference of more than 5 points with 100 images for YOLO.
+
+**Result:** open.
