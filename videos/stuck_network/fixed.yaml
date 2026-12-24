@@ -1,4 +1,5 @@
 # The same network. Only the last line is new.
+name: fixed
 task: single
 encoder: simple_gn        # a few small convolutions
 head_norm: true

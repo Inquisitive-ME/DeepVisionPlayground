@@ -27,8 +27,8 @@ An NVIDIA card makes this much faster, but you don't need one.
 1. **A text file describes the experiment.** `train:` says what the training images look like and `val:` says what the
    network is tested on. Whatever a file doesn't mention keeps its default. [All settings](../configs/README.md).
 2. **`python -m scripts.run_training --config <file>`** draws the images, trains the network and saves it in a new folder
-   under `runs/`.
-3. **`python -m scripts.show_predictions runs/<folder>`** measures it on 1,000 new images and saves a picture of what it
+   under `runs/`, called like the `name:` in the file.
+3. **`python -m scripts.show_predictions runs/<name>_*`** measures it on 1,000 new images and saves a picture of what it
    answers, `predictions.png`.
 
 **Try the setup first:** set `epochs: 5` in any file. That takes a few seconds with an NVIDIA card and a minute or two without one. The

@@ -1,4 +1,5 @@
 # Trained on shapes in the left half, tested on the whole image.
+name: dense
 task: single
 encoder: simple_gn        # a few small convolutions
 head_norm: true

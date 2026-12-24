@@ -1,4 +1,5 @@
 # Names every shape right, but its centers stay a few pixels off.
+name: stuck
 task: single
 encoder: simple_gn        # a few small convolutions
 head_norm: true

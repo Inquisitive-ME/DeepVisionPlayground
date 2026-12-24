@@ -36,3 +36,9 @@ def test_run_dir_is_unique_per_call(tmp_path):
     finally:
         a.close()
         b.close()
+
+
+def test_two_runs_started_in_the_same_second_get_their_own_folders(tmp_path, monkeypatch):
+    monkeypatch.setattr("utils.training_logger.time.strftime", lambda _: "20270101-120000")
+    folders = [TrainingLogger(root=tmp_path, run_name="t").run_dir.name for _ in range(3)]
+    assert folders == ["t_20270101-120000", "t_20270101-120000_2", "t_20270101-120000_3"]

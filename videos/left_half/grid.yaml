@@ -1,4 +1,5 @@
 # The same images, but this network keeps the grid instead of using dense layers.
+name: grid
 task: single
 encoder: simple_gn        # a few small convolutions
 coord_head: average       # a vote of all cells

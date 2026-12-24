@@ -12,10 +12,10 @@ python -m scripts.run_training --config videos/left_half/dense.yaml    # with de
 python -m scripts.run_training --config videos/left_half/grid.yaml     # keeps the grid
 ```
 
-Every training prints where it's saved. Compare both networks on 1,000 new images:
+Each one gets a folder under `runs/`. Compare both networks on 1,000 new images. This also saves a picture, `predictions.png`:
 
 ```bash
-python -m scripts.show_predictions runs/<first folder> runs/<second folder>
+python -m scripts.show_predictions runs/dense_* runs/grid_*
 ```
 
 **No graphics card?** Set `epochs: 100` in both files. Each training then takes about 15 minutes on a fast desktop processor, and longer
