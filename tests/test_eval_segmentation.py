@@ -59,3 +59,11 @@ def test_a_coarser_answer_is_enlarged_before_it_is_scored():
     truth = with_line_at(10)
     truth[:, :, 11] = LINE_CLASS  # 2 px wide, so half the size loses nothing
     assert score(truth[:, ::2, ::2], truth)["iou"]["line"] == 1
+
+
+def test_pixels_without_a_class_count_for_nothing():
+    truth = with_line_at(10)
+    truth[:, :16] = 255
+    answer = with_line_at(10)
+    answer[:, :16] = LINE_CLASS  # wrong everywhere, but only where nobody knows better
+    assert score(answer, truth)["iou"]["line"] == score(answer, truth)["real"]["0"] == 1

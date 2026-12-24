@@ -48,8 +48,9 @@ def score_masks(model: Any, batches: Iterable[Any], names: tuple[str, ...] = NAM
             answer = model.decode(model(images))
             if answer.shape != truth.shape:
                 answer = F.interpolate(answer[:, None].float(), size=truth.shape[-2:], mode="nearest")[:, 0].long()
-            confusion += segmentation_confusion(answer, truth, k)
-            drawn, line = answer == thin, truth == thin
+            known = truth < k  # anything else stands for no class and counts for nothing
+            confusion += segmentation_confusion(answer[known], truth[known], k)
+            drawn, line = (answer == thin) & known, truth == thin
             drawn_px += int(drawn.sum())
             true_px += int(line.sum())
             for px in TOLERANCES:
