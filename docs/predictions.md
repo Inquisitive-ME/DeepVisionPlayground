@@ -922,7 +922,7 @@ ten times.
 
 **Refuted if** the best weighting of *vote, size* reaches the worst one of *vote, sides* on the largest shapes.
 
-**Result (December 24, 2026): not refuted, by a hair, but mostly wrong.** Overlap with the true box, one training each (three for the weight 1):
+**Result (December 24, 2026): not refuted, by a hair, but mostly wrong.** Overlap with the true box, one training each (three for the weight 1, and for *vote, size* with 0.1 and *vote, sides* with 10):
 
 | Design | The box counts 0.1 | 1 | 10 |
 |---|---:|---:|---:|
@@ -932,9 +932,12 @@ ten times.
 
 - **The weighting matters a lot for one design.** *Vote, size* changes by .12, not by less than .03. With a weight of 10, its center is 4.4 px off instead of 1.4.
 - **It decides which design looks better.** With the box counting 1, the sides win. With 0.1, width and height win. With the best weighting for each, they are .005
-  apart, which one training cannot tell from chance.
+  apart.
 - On the largest shapes, the best *vote, size* gets .973 and the worst *vote, sides* .976. I had said they stay at least .05 apart.
 - CenterNet's tenth is the best of these three weights for *vote, size* here, too.
+- **Added after two repeats each:** *vote, size* with 0.1 gets .952, .954 and .951, *vote, sides* with 10 gets .957 three times. So those .005 are real, but
+  they have a price: with a weight of 10, only 90 to 91% of the names are right. With a weight of 1, it is 99.8%, and the sides get .959, .948 and .958.
+  Without losing the names, the two ways to say a box cannot be told apart.
 
 ## 33. Does it look for local signs?
 
