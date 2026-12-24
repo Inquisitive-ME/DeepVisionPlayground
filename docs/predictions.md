@@ -1563,3 +1563,32 @@ Pretrained and from scratch, on 100, 1,000 and 10,000 images, as long as in 54. 
 **Refuted if** the usual head comes within a factor of 1.5 of ours, pretrained with 10,000 images. Then the pooling costs nothing worth mentioning.
 
 **Result:** open.
+
+## 56. A small YOLOv1 of our own: what does each of its ideas bring?
+
+**Written:** December 24, 2026, before the real trainings started. Seen before: one technical test of each version with 300 steps, a 50th of the training, on 3,000 images.
+There every version with dense layers at the end had an AP50 of 6 to 9, the one with a convolution at the end 93.
+
+**Test.** Built from the paper (Redmon et al., 2015), only smaller: 8 x 8 cells with two boxes each, two dense layers at the end with dropout, squared errors for all
+parts, the box counts 5 times and empty boxes half, square roots of width and height, the certainty should be the overlap with the true box, and of the two boxes
+the one that overlaps most is responsible. Then five versions with one change each:
+- *no_weights:* box and empty boxes count once
+- *no_root:* width and height without the square root
+- *one_box:* one box per cell
+- *conv_end:* a 1x1 convolution instead of the dense layers, as from YOLOv2 on
+- *entropy:* cross-entropy for certainty and shape
+
+1 to 10 shapes of 16 to 90 px per image that never overlap, 100,000 images, 15,000 steps with 100 images, three trainings each. AP50, overlap, and the share of
+images in which the number of shapes is right, on 3,000 new images.
+
+**Prediction.**
+- The paper version: AP50 between 80 and 95, the number is right in 40 to 70% of the images.
+- The convolution at the end brings by far the most: AP50 at least 98.5, the number is right in at least 90%.
+- One box is as good as two, within 1.5 points of AP50, because our shapes do not need two kinds of boxes.
+- Without the weights, the overlap gets worse by at least 0.02, and AP50 by less than 5 points.
+- The square root changes AP50 by less than 1 point.
+- Cross-entropy: within 3 points of the paper version.
+
+**Refuted if** any other change brings more AP50 than the convolution at the end.
+
+**Result:** open.
