@@ -16,12 +16,10 @@ from typing import Any
 
 import numpy as np
 import torch
-import torch.nn.functional as F
 from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
 
 from animations.export_coordinates_vs_map import typical
 from animations.export_keep_the_grid import KINDS, as_input, draw
-from data.dataset_config import DatasetConfig, build_gpu_loader
 from scripts.eval_sweep import _load_run
 
 OUT = Path("docs/reports/data/12_wrong_thing.npz")
@@ -37,42 +35,23 @@ def log(run: Path) -> dict[str, np.ndarray]:
 
 
 def rounds(data: dict[str, Any], stuck: Any, runs: list[Path]) -> None:
-    """How far off the answers to the same images are, in x and y, after every round of two runs."""
-    pictures, centers, _ = draw(1000, seed=20261228)  # the images those runs were asked about
-    start = predict(stuck, pictures)[:, :2] * 256 - centers
+    """The answers to the same images after every round of two runs: how far off in x and y, and the names right."""
+    pictures, centers, kinds = draw(1000, seed=20261228)  # the images those runs were asked about
+    start = predict(stuck, pictures)
     kept = np.array([k for k in range(501) if k <= 30 or k % 5 == 0])
-    data |= {"rounds": kept, "off": [], "off_average": []}
+    data |= {"rounds": kept, "off": [], "off_average": [], "names_right": []}
     for run in runs:
-        answers = torch.load(run / "shown_answers.pt", map_location="cpu").numpy()[:, :, :2] * 256
-        off = np.concatenate([start[None], answers - centers])
+        answers = np.concatenate([start[None], torch.load(run / "shown_answers.pt", map_location="cpu").numpy()])
+        off = answers[:, :, :2] * 256 - centers
         shown = kept[kept < len(off)]
         data["rounds"] = shown
         off = off[:, :500]  # as many as are drawn
         data["off"].append(off[shown].astype(np.float16))
         data["off_average"].append(np.linalg.norm(off[shown], axis=2).mean(axis=1).astype(np.float32))
-        print(run.name, "average miss at the start, after round 1 and at the end", data["off_average"][-1][[0, 1, -1]])
-
-
-def names_only(data: dict[str, Any], model: Any, steps: int = 80) -> None:
-    """Train the stuck network on names alone, in small steps, and watch the centers. This changes the network."""
-    pictures, centers, _ = draw(3000, seed=4243)
-    config = DatasetConfig.default_for_task("single")
-    batches = build_gpu_loader(config, batch_size=100, num_images=100 * steps, image_size=(256, 256), seed=777,
-                               device=torch.device("cpu"))
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)
-
-    def average_miss() -> float:
-        return float(np.linalg.norm(predict(model, pictures)[:, :2] * 256 - centers, axis=1).mean())
-    found = [(0, average_miss())]
-    for step, (x, anns) in enumerate(batches, 1):
-        loss = F.cross_entropy(model(x)[:, 2:], torch.tensor([a[0]["shape"] for a in anns]))
-        optimizer.zero_grad()
-        loss.backward()
-        optimizer.step()
-        if step % 8 == 0:
-            found.append((step, average_miss()))
-    data["names_only"] = np.array(found, np.float32)
-    print("trained on names only: average miss", found[0], found[-1])
+        named = answers[shown][:, :500, 2:].argmax(axis=2)
+        data["names_right"].append((named == kinds[:500]).mean(axis=1).astype(np.float32))
+        print(run.name, "average miss at the start, after round 1 and at the end", data["off_average"][-1][[0, 1, -1]],
+              "names right", data["names_right"][-1][[0, 1, -1]])
 
 
 @torch.no_grad()
@@ -113,7 +92,6 @@ def main() -> None:
     data |= {"pictures": pictures[which], "centers": centers[which], "kinds": kinds[which], "answers": answers[which],
              "named": named[which]}
     rounds(data, model, args.answers)
-    names_only(data, model)
     np.savez_compressed(OUT, **data)
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e3:.0f} KB)")
 
