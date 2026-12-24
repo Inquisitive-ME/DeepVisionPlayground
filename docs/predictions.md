@@ -1264,3 +1264,22 @@ without shrinking. Known: 1e-3 with shrinking, 3.2 px.
   about 1.5 px.
 
 **Result:** open.
+
+## 48. Do biased images do harm, or do they only push the good ones aside?
+
+**Written:** December 24, 2026, before these trainings started. Known from the first round of 38: the same 3,000 good images give 82% alone, 94% among
+10,000, 93% among 30,000, 61% among 100,000 and 47% among 300,000. But the number of steps is fixed, so among 300,000, each good image is shown only a hundredth as often
+as alone.
+
+**Test.** The 3,000 good ones next to 97,000 and 297,000 biased ones, but in 30% of every batch, as in the set with 94%. The reverse: among only
+10,000, but in 1% of every batch. And the good ones alone, turned, zoomed and moved at random, to see whether the biased ones helped
+because of new sizes, angles and places. Three trainings each.
+
+**Prediction.**
+- In 30% of every batch: 90 to 97%, no matter how many biased ones there are. So only the share per batch counts.
+- Among 10,000 in 1% of every batch: at most 50%.
+- Alone, but turned, zoomed and moved: at least 97%.
+
+**Refuted if** the 3,000 good ones in 30% of every batch stay below 80% next to 297,000 biased ones. Then the biased images do harm of their own.
+
+**Result:** open.
