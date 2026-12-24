@@ -675,7 +675,20 @@ difference: at least 99.5% of the names right everywhere.
 
 **Refuted if** 1% stays below 50%.
 
-**Result:** open.
+**Result (December 24, 2026): the main point held, two numbers did not.** Long ellipses turned by 45 degrees that are called a circle,
+three trainings each:
+
+| Ellipses turned in training | About how many | Called a circle | The three trainings |
+|---:|---:|---:|---|
+| none | 0 | 0% | 0, 0, 0 |
+| 0.1% | 500 | 3% | 9, 0, 0 |
+| 1% | 5,000 | 88% | 97, 93, 73 |
+| 10% | 50,000 | **100%** | 100, 100, 100 |
+| 100% | 500,000 | **100%** | 100, 100, 100 |
+
+I had said at least 90% for 1%, and 20 to 80% for 0.1%. The rest held: on the normal test images all of them name at least 99.9%
+correctly, so those images show neither the hole nor the repair. Turned at random and with any proportions, 98.3% of the ellipses
+were right even without a single turned one in training, because few of them are that long. The average hides the hole.
 
 ## 27. Is it the window, or does the normalization help?
 
