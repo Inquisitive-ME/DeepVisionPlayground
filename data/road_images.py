@@ -83,8 +83,8 @@ def write_list(path: Path, images: list[RoadImage]) -> None:
 def read_list(path: Path) -> list[RoadImage]:
     with path.open(newline="") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
-    return [RoadImage(r["image"], r["mask"], r["split"], r["drive"], int(r["shares_drive"]), r["fingerprint"], r["note"])
-            for r in rows]
+    return [RoadImage(row["image"], row["mask"], row["split"], row["drive"], int(row["shares_drive"]),
+                      row["fingerprint"], row["note"]) for row in rows]
 
 
 class RoadLoader:

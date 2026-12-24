@@ -38,7 +38,7 @@ def score(answer: torch.Tensor, truth: torch.Tensor) -> dict:
 def test_a_line_one_pixel_off_has_no_iou_but_is_found_with_tolerance():
     r = score(with_line_at(11), with_line_at(10))
     assert r["iou"]["line"] == 0
-    assert r["found"] == {"0": 0, "1": 1, "2": 1} == r["real"]
+    assert r["found"] == {"0": 0, "1": 1, "2": 1, "5": 1} == r["real"]
     assert r["line_share"] == round(1 / 32, 5)
 
 

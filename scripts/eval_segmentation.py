@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
 NAMES = (*(s.name.lower() for s in ShapeType), "background", "line")
-TOLERANCES = (0, 1, 2)  # px
+TOLERANCES = (0, 1, 2, 5)  # px
 TEST_SEED = 20270201
 
 
