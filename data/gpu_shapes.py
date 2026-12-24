@@ -173,8 +173,9 @@ def _rotate_in_bounds(points: list[tuple[float, float]],
 
 
 def _turn_ellipse(center: tuple[float, float], rx: float, ry: float, w: int, h: int,
-                  rng: random.Random) -> tuple[float, BoundingBox]:
-    """A random angle that keeps the ellipse inside the image, chosen as in ``_rotate_in_bounds``, and its box."""
+                  rng: random.Random) -> tuple[float, tuple[float, float, float, float]]:
+    """A random angle that keeps the ellipse inside the image, chosen as in ``_rotate_in_bounds``, and the
+    sides of its box."""
     max_angle = 2 * math.pi
     for _ in range(10):
         angle = rng.uniform(0, max_angle)
@@ -185,8 +186,7 @@ def _turn_ellipse(center: tuple[float, float], rx: float, ry: float, w: int, h: 
         max_angle *= 0.25
     else:
         angle, half_w, half_h = 0.0, rx, ry
-    return angle, BoundingBox(int(center[0] - half_w), int(center[1] - half_h),
-                              int(center[0] + half_w), int(center[1] + half_h))
+    return angle, (center[0] - half_w, center[1] - half_h, center[0] + half_w, center[1] + half_h)
 
 
 def _bbox_overlap_ratio(a: tuple[int, int, int, int],
@@ -243,6 +243,7 @@ def plan_batch(
     wrong_names: float = 0.0,
     turned_ellipses: float = 0.0,
     odd_one_out: bool = False,
+    boxes: bool = False,
     with_noise: bool = False,
 ) -> _ShapeBatchPlan:
     """Sample annotations on CPU and pack into fixed-size tensors.
@@ -266,7 +267,7 @@ def plan_batch(
     ellipse_angle = np.zeros((batch_size, n_max), dtype=np.float32)
     colors = np.zeros((batch_size, n_max, 3), dtype=np.uint8)
     corner_colors = np.zeros((batch_size, n_max, 4, 3), dtype=np.float32)
-    boxes = np.zeros((batch_size, n_max, 4), dtype=np.float32)
+    box_px = np.zeros((batch_size, n_max, 4), dtype=np.float32)
     # Per-slot class for segmentation label maps; unused slots stay background
     # (= len(ShapeType), the class index just past the real shape classes).
     background_class = len(ShapeType)
@@ -345,9 +346,9 @@ def plan_batch(
                 is_ellipse[b, i] = True
                 ellipse_center[b, i] = (cx_px, cy_px)
                 ellipse_radii[b, i] = ((x1 - x0) / 2, (y1 - y0) / 2)
-                bbox = BoundingBox(x0, y0, x1, y1)
+                sides: tuple[float, float, float, float] = (x0, y0, x1, y1)
                 if turned_ellipses and rng.random() < turned_ellipses:
-                    ellipse_angle[b, i], bbox = _turn_ellipse((cx_px, cy_px), (x1 - x0) / 2, (y1 - y0) / 2, w, h, rng)
+                    ellipse_angle[b, i], sides = _turn_ellipse((cx_px, cy_px), (x1 - x0) / 2, (y1 - y0) / 2, w, h, rng)
             elif shape is ShapeType.RECTANGLE:
                 corners: list[tuple[float, float]] = [
                     (float(x0), float(y0)), (float(x1), float(y0)),
@@ -356,7 +357,7 @@ def plan_batch(
                 if rotate_shapes:
                     corners = _rotate_in_bounds(corners, (cx_px, cy_px), w, h, rng)
                 xs, ys = zip(*corners)
-                bbox = BoundingBox(int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys)))
+                sides = (min(xs), min(ys), max(xs), max(ys))
                 poly_vertices[b, i] = corners
                 poly_v_count[b, i] = 4
             elif shape is ShapeType.TRIANGLE:
@@ -368,7 +369,7 @@ def plan_batch(
                 if rotate_shapes:
                     pts = _rotate_in_bounds(pts, centroid, w, h, rng)
                 xs, ys = zip(*pts)
-                bbox = BoundingBox(int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys)))
+                sides = (min(xs), min(ys), max(xs), max(ys))
                 # Pad to 4 vertices by repeating the last point so the polygon
                 # rasterizer always sees a fixed-size buffer; the redundant
                 # edge has zero length and contributes nothing.
@@ -380,7 +381,10 @@ def plan_batch(
             else:
                 raise ValueError(f"unsupported shape: {shape}")
 
-            boxes[b, i] = bbox
+            bbox = BoundingBox(*(int(side) for side in sides))
+            box_px[b, i] = bbox
+            if boxes:  # the middle of the box; for a triangle that is not the center of the shape
+                cx_px, cy_px = (sides[0] + sides[2]) / 2, (sides[1] + sides[3]) / 2
             # Wrong labels, always the same ones for the same image; the image itself stays right.
             name = shape.value
             if wrong_names and rng.random() < wrong_names:
@@ -393,6 +397,7 @@ def plan_batch(
                 "bbox": bbox,
                 "center": (cx_px / w, cy_px / h),
                 "color": color,
+                **({"box": (sides[0] / w, sides[1] / h, sides[2] / w, sides[3] / h)} if boxes else {}),
             })
             slot += 1
         annotations.append(anns)
@@ -424,7 +429,7 @@ def plan_batch(
         ellipse_angle=torch.from_numpy(ellipse_angle),
         colors=torch.from_numpy(colors),
         corner_colors=torch.from_numpy(corner_colors),
-        boxes=torch.from_numpy(boxes),
+        boxes=torch.from_numpy(box_px),
         classes=torch.from_numpy(classes),
         outline_width=torch.from_numpy(outline_width),
         textured=torch.from_numpy(textured),
@@ -663,6 +668,7 @@ class GpuShapeLoader(Iterable):
         wrong_names: float = 0.0,
         turned_ellipses: float = 0.0,
         odd_one_out: bool = False,
+        boxes: bool = False,
     ):
         if num_shapes_range[0] < 0 or num_shapes_range[1] < num_shapes_range[0]:
             raise ValueError(f"bad num_shapes_range={num_shapes_range}")
@@ -703,6 +709,7 @@ class GpuShapeLoader(Iterable):
         self.wrong_names = wrong_names
         self.turned_ellipses = turned_ellipses
         self.odd_one_out = odd_one_out
+        self.boxes = boxes
         self.with_masks = with_masks
         self.with_instances = with_instances
         self.device = torch.device(device)
@@ -756,7 +763,7 @@ class GpuShapeLoader(Iterable):
                 line_chance=self.line_chance, line_width=self.line_width,
                 color_tells_shape=self.color_tells_shape, color_shift=self.color_shift,
                 center_jitter=self.center_jitter, center_shift=self.center_shift, wrong_names=self.wrong_names,
-                turned_ellipses=self.turned_ellipses, odd_one_out=self.odd_one_out,
+                turned_ellipses=self.turned_ellipses, odd_one_out=self.odd_one_out, boxes=self.boxes,
                 with_noise=self.noise_std > 0,
             )
             images, masks = render_batch(

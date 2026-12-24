@@ -124,6 +124,7 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
             head_norm=bool(cfg.get("head_norm", False)),
             coord_head=cfg.get("coord_head", "dense"),
             second_look=bool(cfg.get("second_look", False)),
+            box=cfg.get("box", ""),
         )
     elif cfg["task"] == "heatmap":
         model = CenterHeatmapNet(

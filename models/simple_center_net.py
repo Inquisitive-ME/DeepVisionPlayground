@@ -57,6 +57,34 @@ class AveragePosition(nn.Module):
         return torch.cat([x, y, self.name(seen)], dim=1), seen
 
 
+class BoxSides(nn.Module):
+    """Left, top, right and bottom of a box. Each side has its own vote over the last grid, like the center in
+    ``AveragePosition``, plus a small correction read from the cells it voted for."""
+
+    def __init__(self, channels: int, grid: int) -> None:
+        super().__init__()
+        self.score = nn.Conv2d(channels, 4, 1)
+        self.correct = nn.Linear(channels, 4)
+        self.grid = grid
+        steps = (torch.arange(grid) + 0.5) / grid
+        x, y = steps.repeat(grid), steps.repeat_interleave(grid)
+        self.register_buffer("place", torch.stack([x, y, x, y]), persistent=False)  # (4, cells)
+
+    def forward(self, flat: torch.Tensor) -> torch.Tensor:
+        cells = flat.unflatten(1, (-1, self.grid ** 2))  # (B, channels, cells)
+        shares = self.score(flat.unflatten(1, (-1, self.grid, self.grid))).flatten(2).softmax(dim=2)  # (B, 4, cells)
+        seen = shares @ cells.transpose(1, 2)  # (B, 4, channels)
+        return (shares * self.place).sum(dim=2) + (seen * self.correct.weight).sum(dim=2) + self.correct.bias
+
+
+def box_sides(answer: torch.Tensor, box: torch.Tensor) -> torch.Tensor:
+    """(left, top, right, bottom) from what ``SimpleCenterNet.with_box`` returns: around the center if ``box`` holds
+    a width and a height, or as it is if it holds the sides."""
+    if box.shape[1] == 4:
+        return box
+    return torch.cat([answer[:, :2] - box / 2, answer[:, :2] + box / 2], dim=1)
+
+
 class SimpleCenterNet(nn.Module):
     """Single-object center predictor: outputs (cx, cy) and optionally class logits.
 
@@ -75,6 +103,9 @@ class SimpleCenterNet(nn.Module):
 
     With ``second_look``, the same network also looks at the image from further away, where a
     very large shape has an ordinary size, and one small layer learns how far to trust each look.
+
+    ``box`` adds one layer for the box around the shape, which leaves the other outputs as they are: "size" reads two
+    more numbers, width and height, from what the name is read from; "sides" is ``BoxSides``. See ``with_box``.
     """
 
     def __init__(self,
@@ -83,7 +114,8 @@ class SimpleCenterNet(nn.Module):
                  model_type: ModelType,
                  head_norm: bool = False,
                  coord_head: str = "dense",
-                 second_look: bool = False) -> None:
+                 second_look: bool = False,
+                 box: str = "") -> None:
         super().__init__()
         self.model_type = model_type
         self.features, features_out_size = encoder(encoder_type)
@@ -116,6 +148,19 @@ class SimpleCenterNet(nn.Module):
         self.trust = None
         if second_look:
             self.trust = nn.Linear(features_out_size // 16 ** 2 if average else 256, 1)
+
+        self.box: nn.Module | None = None
+        if box:
+            if second_look or box not in ("size", "sides") or (box == "sides" and not average):
+                raise ValueError(f"box={box!r}: use 'size', or 'sides' with an averaging head, and no second_look")
+            channels = features_out_size // 16 ** 2 if average else 256
+            self.box = nn.Linear(channels, 2) if box == "size" else BoxSides(channels, 16)
+
+    def with_box(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """(the usual answer, width and height (B, 2) or the four sides (B, 4), from 0 to 1)."""
+        assert self.box is not None
+        answer, seen = self._look(x)
+        return answer, self.box(self.features(x) if isinstance(self.box, BoxSides) else seen)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         if self.trust is None:

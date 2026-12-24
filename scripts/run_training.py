@@ -95,6 +95,7 @@ class RunConfig:
     coord_head: str = "dense"
     second_look: bool = False
     coord_loss: str = "mse"
+    box: str = ""  # or "size" or "sides", task single: also answer with the box around the shape
     learned_weights: bool = False
     line_weight: float = 1.0
     start_from: str = ""  # a trained run to continue from, with fresh optimizer and settings
@@ -246,6 +247,13 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
+        "--box", default="", choices=("", "size", "sides"),
+        help=(
+            "Task single, with boxes in the training images: also learn the box. 'size' adds width and height, "
+            "'sides' lets each side vote for its place (--coord-head average). Can continue from a center network."
+        ),
+    )
+    p.add_argument(
         "--learned-weights", action="store_true",
         help="Task single: learn how much position and name count, one number each (Kendall et al., 2018).",
     )
@@ -303,7 +311,10 @@ def parse_args() -> RunConfig:
     )
     p.add_argument(
         "--freeze-features", action="store_true",
-        help="Task single with --start-from: keep the convolutions as they are, and train only what follows them.",
+        help=(
+            "Task single with --start-from: keep the convolutions as they are, and train only what follows them. "
+            "With --box, keep the whole network and train only the new box layer."
+        ),
     )
     p.add_argument(
         "--separable", action="store_true",
@@ -391,6 +402,7 @@ def parse_args() -> RunConfig:
         coord_head=args.coord_head,
         second_look=args.second_look,
         coord_loss=args.coord_loss,
+        box=args.box,
         learned_weights=args.learned_weights,
         line_weight=args.line_weight,
         start_from=args.start_from,
@@ -466,6 +478,8 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
     if cfg.second_look and cfg.task not in ("single", "heatmap"):
         raise ValueError("second_look needs task 'single' or 'heatmap'")
     check_coord_loss(cfg.coord_loss)
+    if cfg.box and (cfg.task != "single" or cfg.second_look or not cfg.train.boxes):
+        raise ValueError("box needs task 'single', no second_look, and boxes in the training images")
     if cfg.learned_weights and (cfg.task != "single" or cfg.lambda_class != 1):
         raise ValueError("learned_weights needs task 'single', and replaces lambda_class")
     if cfg.line_weight != 1 and (cfg.task != "segmentation" or not cfg.train.line_chance):
@@ -952,6 +966,7 @@ def main() -> None:
             head_norm=cfg.head_norm,
             coord_head=cfg.coord_head,
             second_look=cfg.second_look,
+            box=cfg.box,
         )
     elif cfg.task == "heatmap":
         model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, *size, cfg.split_jobs, cfg.second_look, cfg.norm)
@@ -973,10 +988,15 @@ def main() -> None:
             coord_head=cfg.coord_head,
         )
     if cfg.start_from:
-        model.load_state_dict(torch.load(Path(cfg.start_from) / "model.pth", map_location="cpu"))
+        lacks, extra = model.load_state_dict(
+            torch.load(Path(cfg.start_from) / "model.pth", map_location="cpu"), strict=not cfg.box)
+        if extra or not all(k.startswith("box.") for k in lacks):
+            raise ValueError(f"{cfg.start_from} is another kind of network: {lacks} {extra}")
     if cfg.freeze_features:
         assert isinstance(model, SimpleCenterNet)
-        model.features.requires_grad_(False)
+        (model if cfg.box else model.features).requires_grad_(False)
+        if model.box is not None:
+            model.box.requires_grad_(True)
     for i, run in enumerate(cfg.branch_runs):
         assert isinstance(model.encoder, Branches)
         state = torch.load(Path(run) / "model.pth", map_location="cpu")
@@ -1037,7 +1057,11 @@ def main() -> None:
                     images, anns = augment(images, anns, cfg.augment)
                 if cfg.task == "single":
                     centers, classes = build_targets_single(anns, device)
-                    out = model(images)
+                    if cfg.box:
+                        assert isinstance(model, SimpleCenterNet)
+                        out, box = model.with_box(images)
+                    else:
+                        out = model(images)
                     mse_term = mse(out[:, :2], centers)
                     ce_term = F.cross_entropy(out[:, 2:], classes)
                     position_term = coord_loss(cfg.coord_loss, out[:, :2], centers, img_size)
@@ -1046,6 +1070,12 @@ def main() -> None:
                         loss = for_position / 2 * position_term + for_name * ce_term + log_variances.sum() / 2
                     else:
                         loss = position_term + cfg.lambda_class * ce_term
+                    if cfg.box:
+                        sides = torch.tensor([a[0]["box"] for a in anns], dtype=torch.float32, device=device)
+                        wanted = sides if box.shape[1] == 4 else sides[:, 2:] - sides[:, :2]
+                        pairs = zip(box.split(2, dim=1), wanted.split(2, dim=1))  # x and y, or width and height
+                        box_terms = [coord_loss(cfg.coord_loss, got, true, img_size) for got, true in pairs]
+                        loss = loss + torch.stack(box_terms).mean()
                     sums["mse_centers"] += float(mse_term.detach()) * images.size(0)
                     sums["ce_class"] += float(ce_term.detach()) * images.size(0)
                 elif cfg.task == "heatmap":

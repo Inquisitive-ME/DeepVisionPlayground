@@ -696,3 +696,34 @@ is the same shape everywhere.
 **Refuted if** with 10,000 images it is less than twice as far off as the vote.
 
 **Result:** open.
+
+## 31. A box is two more numbers. Does a network that finds centers learn them faster?
+
+**Written:** December 23, 2026, before these trainings started. The question is Richard's.
+
+**Test.** One shape per image. First a network learns the center (the middle of the box, which for a triangle is not the center
+of the shape) and the name, for 1,500 epochs. Then it learns the box, for 30, 100 or 300 epochs of 1,000 new images, in three
+ways: from random weights, continued from the center network, or with the whole center network kept as it is, so that only the
+new layer learns. For comparison, 1,500 epochs from random weights. Also 300 epochs on only 300 images. Three ways to say a box:
+- *Dense, size:* width and height are two more outputs of the dense network, 514 new parameters.
+- *Vote, size:* two more numbers read from the features the vote settled on, 258 new parameters.
+- *Vote, sides:* left, top, right and bottom each vote for their own place, 1,032 new parameters.
+
+Three trainings each. Scored by the overlap with the true box (IoU), averaged over the four size groups.
+
+**Prediction.**
+
+| | 30 epochs, random | 30 epochs, continued | 30 epochs, only the new layer | 300 epochs, continued | 1,500 epochs, random |
+|---|---:|---:|---:|---:|---:|
+| Dense, size | at most .35 | at least .70 | .40 to .70 | at least .90 | at least .94 |
+| Vote, sides | at most .50 | at least .75 | .40 to .75 | at least .92 | at least .95 |
+
+- *Vote, size* fails on large shapes: below .80 at 96 to 128 px even after 1,500 epochs, because the cells it reads from see only
+  31 px and cannot know how wide the shape is. *Sides* stays above .90 at every size, because an edge is something you can see
+  up close.
+- On 300 images, continuing beats random weights by at least .20 for all three.
+
+**Refuted if** random weights come within .05 of the continued network after 30 epochs, for the dense network or for the sides. Or,
+for the second part, if *vote, size* reaches .90 on the largest shapes.
+
+**Result:** open.
