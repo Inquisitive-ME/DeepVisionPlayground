@@ -70,6 +70,7 @@ def focal_heatmap_loss(
     target: torch.Tensor,
     alpha: float = 2.0,
     beta: float = 4.0,
+    weight: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """Penalty-reduced focal loss from CenterNet (Zhou 2019, eq 1).
 
@@ -78,14 +79,21 @@ def focal_heatmap_loss(
     For pixels where target < 1 (Gaussian shoulders + far background):
         L = -(1 - target)^beta * p^alpha * log(1 - p)
 
-    Normalized by the number of peak pixels (one per image in our setup).
+    Normalized by the number of peak pixels (one per image in our setup). ``weight`` (B,) counts
+    each image that much instead, normalized by the sum of the weights.
     """
     pred = torch.sigmoid(pred_logits).clamp(1e-6, 1 - 1e-6)
     is_peak = target.eq(1.0).float()
     pos_loss = -((1 - pred) ** alpha) * torch.log(pred) * is_peak
     neg_loss = -((1 - target) ** beta) * (pred ** alpha) * torch.log(1 - pred) * (1 - is_peak)
+    if weight is not None:
+        return weighted_mean((pos_loss + neg_loss).flatten(1).sum(dim=1), weight)
     n_peaks = is_peak.sum().clamp_min(1.0)
     return (pos_loss.sum() + neg_loss.sum()) / n_peaks
+
+
+def weighted_mean(values: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
+    return (values * weight).sum() / weight.sum()
 
 
 class HeatmapLoss(nn.Module):
@@ -118,9 +126,16 @@ class HeatmapLoss(nn.Module):
         B, _, H, W = out.heatmap.shape
         device = out.heatmap.device
         stride = out.stride
+        weight = None
+        if out.trust is not None:
+            # Two looks: each is graded where the center is in its own image, and counts as far as it is trusted.
+            side = gt_centers_px.new_tensor([W, H]) * stride
+            gt_centers_px = torch.cat([gt_centers_px, (gt_centers_px - 0.5) / 2 + side / 4])
+            gt_classes = gt_classes.repeat(2)
+            weight = out.trust.T.flatten()
 
         target_hm = gaussian_target(gt_centers_px, H, W, stride, self.sigma)
-        heatmap_loss = focal_heatmap_loss(out.heatmap, target_hm)
+        heatmap_loss = focal_heatmap_loss(out.heatmap, target_hm, weight=weight)
 
         # Use the rounded cell to match where the heatmap target peaks.
         # offset target is the residual in [-0.5, 0.5] of one cell;
@@ -137,10 +152,13 @@ class HeatmapLoss(nn.Module):
 
         batch_idx = torch.arange(B, device=device)
         pred_offset = out.offset[batch_idx, :, cell_y, cell_x]
-        offset_loss = F.l1_loss(pred_offset, target_offset)
-
         pred_class_logits = out.class_logits[batch_idx, :, cell_y, cell_x]
-        class_loss = F.cross_entropy(pred_class_logits, gt_classes)
+        if weight is None:
+            offset_loss = F.l1_loss(pred_offset, target_offset)
+            class_loss = F.cross_entropy(pred_class_logits, gt_classes)
+        else:
+            offset_loss = weighted_mean((pred_offset - target_offset).abs().mean(dim=1), weight)
+            class_loss = weighted_mean(F.cross_entropy(pred_class_logits, gt_classes, reduction="none"), weight)
 
         total = (
             self.lambda_heatmap * heatmap_loss

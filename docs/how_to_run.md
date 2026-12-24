@@ -100,7 +100,7 @@ pretty-prints the bucket sweeps as a Markdown table.
     join several with +.
 
 --second-look
-    With task single: the same network also looks at the image shrunk to
+    With task single or heatmap: the same network also looks at the image shrunk to
     half its size, and learns which of the two looks to trust.
 
 --start-from runs/a
