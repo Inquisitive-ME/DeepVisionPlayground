@@ -120,8 +120,10 @@ network to stop saying circle half of the time, and about 7 px for the map. That
 square and as an 80 px square. That speaks for a local sign: small, and of a fixed size, however large the shape is.
 
 **It does not work the other way.** A square with round bumps all around has no corner left, but it does not become a
-circle. Our twelve networks gave 129,600 answers to bumpy squares, and none was "circle". Our reading is that "circle"
-means a smooth edge to these networks, and that the other two names share the rest.
+circle. Our twelve networks gave 129,600 answers to bumpy squares, and none was "circle". A smooth edge is not
+enough either: the turned ellipse has one, and is called a rectangle. Our reading, not tested, is that "circle" takes an
+edge that looks like those of the circles in training all the way around. A few places that look different are enough for
+another name.
 
 ## What this shows
 
