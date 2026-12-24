@@ -31,7 +31,8 @@ much of its tightest box the shape fills: a triangle half, a circle 79%, a recta
 
 **The network** has 184,086 parameters and draws a small map that is bright where a center is. Unless we say
 otherwise, it was trained on the kind of images it is tested on, for 1,500 epochs of 1,000 new images, three times
-from different seeds.
+from different seeds. We also trained the averaging network of [report 1](01_coordinates_vs_heatmap.md), the most precise
+one on clean images. In this noise it did worse than the map in nearly every case, and the graph leaves it out.
 
 Heavy noise means a standard deviation of 50 levels out of 255. Here it is on shapes of 30 to 40 px. The numbers are
 the distance between the shape's color and the background's:
@@ -158,8 +159,8 @@ python -m scripts.rules_or_network several peel_colors runs/<each run> --noise 2
 python -m scripts.make_report_figures
 ```
 
-The numbers are in [`data/00_faint.json`](data/00_faint.json) (with medians, and a second kind of network that mostly
-did worse), [`data/00_empty.json`](data/00_empty.json) and [`data/00_several.json`](data/00_several.json). Those for
-plain images are in [`data/01_hand_written.json`](data/01_hand_written.json) and
+The numbers are in [`data/00_faint.json`](data/00_faint.json) (with medians, and the
+averaging network), [`data/00_empty.json`](data/00_empty.json) and [`data/00_several.json`](data/00_several.json).
+Those for plain images are in [`data/01_hand_written.json`](data/01_hand_written.json) and
 [`data/01_three_ways.json`](data/01_three_ways.json). The rules are in
 [`scripts/classical_finder.py`](../../scripts/classical_finder.py).
