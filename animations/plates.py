@@ -6,7 +6,11 @@ of tilted plates, seen by a camera that can turn, pan and zoom. Things have a ``
 """
 from __future__ import annotations
 
+import json
+import os
+import re
 import wave
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
@@ -533,9 +537,14 @@ class Examples:
         self.scene.hold(1.4)
         self.scene.play(*Explainer.fade(1, self.big_cross), run_time=0.5)
 
-    def draw_many(self, run_time: float = 5) -> None:
-        """More and more pictures, each with its center, and how many there will be."""
-        self.scene.play(*Explainer.fade(0, self.big_cross), *Explainer.fade(1, self.crosses[0]),
+    def draw_many(self, run_time: float = 5, captions: Sequence[tuple[float, str]] = (),
+                  leaves: Sequence[Any] = ()) -> None:
+        """More and more pictures, each with its center, and how many there will be.
+
+        ``captions`` come while the pictures appear, each at its second of the voice: after half of the pictures, and
+        then after equal parts of the rest. The last part then takes ``run_time``.
+        """
+        self.scene.play(*map(FadeOut, leaves), *Explainer.fade(0, self.big_cross), *Explainer.fade(1, self.crosses[0]),
                         self.panels[0].pose.animate.to(plain=(*self.spots[0], self.small)), run_time=0.8)
         appear = [AnimationGroup(*Explainer.fade(1, p, c)) for p, c in zip(self.panels[1:], self.crosses[1:])]
         far = ValueTracker(0)  # the count starts slowly, and is at the total when the last picture appears
@@ -545,22 +554,44 @@ class Examples:
             return put(text(f"{n:,} images, all different" if n > 1 else "1 image", 36, INK), 0, -2.15)
         count = always_redraw(counted)
         self.scene.add(count)
-        self.scene.play(LaggedStart(*appear, lag_ratio=0.35, run_time=run_time),
-                        far.animate(rate_func=linear, run_time=run_time).set_value(1))
+        rest = len(appear) - len(appear) // 2
+        stops = [0, *(len(appear) // 2 + rest * i // len(captions) for i in range(len(captions))), len(appear)]
+        for k, (a, b) in enumerate(zip(stops, stops[1:])):
+            if k:
+                self.scene.say(captions[k - 1][1])
+            time = self.scene.time_to(*captions[k], early=0.4) if k < len(captions) else run_time
+            self.scene.play(LaggedStart(*appear[a:b], lag_ratio=0.35, run_time=time),
+                            far.animate(rate_func=linear, run_time=time).set_value(b / len(appear)))
         self.scene.remove(count)
         self.scene.add(self.count)
 
-    def train(self, run_time: float = 6) -> None:
-        """The real answers of a model, from before its training to the end of it."""
+    def train(self, run_time: float = 6, captions: Sequence[tuple[float, str]] = ()) -> None:
+        """The real answers of a model, from before its training to the end of it.
+
+        Each caption comes at its second of the voice, and the training goes on meanwhile.
+        """
         def clock() -> Any:
             at = float(np.interp(self.now.get_value(), range(len(self.rounds)), self.rounds))
-            return put(text(f"round {at:,.0f} of {self.rounds[-1]:,}", 36, INK), 0, -2.15)
-        label = always_redraw(clock)
+            return put(text(f"epoch {at:,.0f} of {self.rounds[-1]:,}", 36, INK), 0, -2.15)
+
+        def on(seconds: float, *changes: Any) -> None:
+            nonlocal done
+            done += seconds
+            to = (len(self.rounds) - 1) * min(done / run_time, 1)
+            self.scene.play(self.now.animate(rate_func=linear).set_value(to), *changes, run_time=seconds)
+        label, done = always_redraw(clock), 0.0
         self.scene.add(*(d for dot in self.dots for d in dot))
         self.scene.play(*Explainer.fade(1, self.dots), FadeOut(self.count), run_time=0.5)
         self.scene.add(label)
         self.scene.hold(0.8)
-        self.scene.play(self.now.animate(rate_func=linear).set_value(len(self.rounds) - 1), run_time=run_time)
+        if self.scene.cut:
+            run_time = self.scene.time_to(0, "@end", early=0.8)
+        for moment, caption in captions:
+            on(self.scene.time_to(moment, caption))
+            old, self.scene.line = self.scene.line, self.scene.caption(caption)
+            print(f"CAPTION {self.scene.renderer.time + 0.1:.2f} {caption}", flush=True)
+            on(0.33, FadeOut(old), FadeIn(self.scene.line))
+        on(run_time - done)
         label.clear_updaters()
 
 
@@ -620,6 +651,14 @@ def halves(s: str) -> tuple[str, str]:
     return min(pairs, key=lambda pair: max(map(len, pair)) - 8 * (pair[0][-1] in ",:."))
 
 
+NUMBERS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten".split())}
+
+
+def plain(words: str) -> str:
+    """Only the letters and digits, with small numbers as digits, to find what was said however it is written."""
+    return "".join(NUMBERS.get(w, w) for w in re.findall(r"[a-z]+|[0-9]+", words.lower().replace("'", "")))
+
+
 class Explainer(Scene):
     """A scene with one caption line at the bottom and helpers to show, hide and hold."""
 
@@ -632,17 +671,25 @@ class Explainer(Scene):
         strip = Rectangle(width=15, height=1.2, stroke_width=0, fill_color=BG, fill_opacity=1)
         self.add(strip.move_to(DOWN * 3.5).set_z_index(999))
 
-    def say(self, s: str, color: str = INK, size: float = 34, parts: dict[str, str] | None = None,
-            at: Any = CAPTION) -> None:
-        """Show a caption, on two lines if it is long, and play the spoken line with its number, if there is one."""
+    def caption(self, s: str, color: str = INK, size: float = 34, parts: dict[str, str] | None = None,
+                at: Any = CAPTION) -> Any:
+        """The words of a caption, on two lines if it is long."""
         new = text(s, size, color, parts)
         if new.width > WIDEST:
             new = VGroup(*(text(line, size, color, parts) for line in halves(s)))
             for line, side in zip(new, (1, -1)):
                 line.move_to([0, side * size * 0.0077, 0])
             assert new.width < WIDEST + 0.3, f"too long for two lines: {s}"
-        new.move_to(at).set_z_index(1000)
+        return new.move_to(at).set_z_index(1000)
+
+    def say(self, s: str, color: str = INK, size: float = 34, parts: dict[str, str] | None = None,
+            at: Any = CAPTION) -> None:
+        """Show a caption, and play the spoken line with its number, if there is one."""
+        new = self.caption(s, color, size, parts, at)
         self.said += 1
+        if self.cut:
+            self.until(0, s, early=0.25 if self.line else 0.1)
+            print(f"CAPTION {self.renderer.time + 0.1:.2f} {s}", flush=True)
         clip = VOICE / type(self).__module__.split(".")[-1] / f"{type(self).__name__}_{self.said}.wav"
         if clip.exists():
             self.wait_for_voice(0.25)
@@ -651,6 +698,9 @@ class Explainer(Scene):
             # not self.add_sound: it adds nothing right after an animation that came from Manim's cache
             self.renderer.file_writer.add_sound(str(clip), self.renderer.time)
         old, self.line = self.line, new
+        if old and self.cut:  # as fast as the speaker
+            self.play(FadeOut(old), FadeIn(new), run_time=0.2)
+            return
         if old:
             self.play(FadeOut(old), run_time=0.13)
         self.play(FadeIn(new), run_time=0.2)
@@ -662,10 +712,13 @@ class Explainer(Scene):
             self.wait(max(left, 1 / config.frame_rate), frozen_frame=True)
 
     def in_and_out(self, picture: np.ndarray, layers: Sequence[Sequence[np.ndarray]], answer: np.ndarray, color: str,
-                   build: str, goes_in: str, comes_out: str, name: str = "", name_color: str = "#ffd84d") -> None:
+                   build: str, goes_in: str, comes_out: str, name: str = "", name_color: str = "#ffd84d",
+                   when: Sequence[tuple[float, str]] = ()) -> None:
         """A model, a picture that goes into it, and the position that comes out, and a name if there is one.
 
-        The last three are the captions. ``goes_in`` can be empty.
+        The last three are the captions. ``goes_in`` can be empty. ``when``: the seconds of the voice at which the
+        network appears, the picture goes in, the name, the numbers, the two rulers and the dot appear, and the
+        scene ends.
         """
         panel = Panel(picture, (-4.5, 0.6), 4.8)
         net = small_network(layers, -1.55, 0.6, 24)
@@ -686,6 +739,26 @@ class Explainer(Scene):
         dot = marker(panel, answer, color, 0.13)
         self.add(panel, *(q for layer in net for q in layer.parts), wires, *rulers, *dot)
         self.say(build)
+        if when:
+            build_at, in_at, name_at, numbers_at, *others, end = when
+            self.until(*build_at)
+            self.play(*self.fade(1, *net), run_time=0.5)
+            if not self.cut:  # the caption finds its own moment
+                self.until(*in_at)
+            self.say(goes_in)
+            self.play(*self.fade(1, panel), run_time=0.4)
+            self.play(self.flow(net, 1.2 if self.cut else 1.6))
+            self.until(*name_at)
+            self.play(*self.fade(1, wires), FadeIn(words[0]), run_time=0.4)
+            if not self.cut:
+                self.until(*numbers_at)
+            self.say(comes_out)
+            self.play(*map(FadeIn, words[1:]), run_time=0.4)
+            for moment, thing in zip(others, (*rulers, dot)):
+                self.until(*moment)
+                self.play(*self.fade(1, thing), run_time=0.4)
+            self.until(*end)
+            return
         self.play(*self.fade(1, *net), run_time=0.5)
         self.hold(2.2)
         self.say(goes_in or comes_out)
@@ -711,6 +784,8 @@ class Explainer(Scene):
         self.hold(1)
 
     def tear_down(self) -> None:
+        if self.cut:
+            self.until(0, "@end", early=0)
         self.wait_for_voice()
 
     def question(self, words: str, y: float = MIDDLE[1]) -> None:
@@ -741,6 +816,56 @@ class Explainer(Scene):
 
     def hide(self, *things: Any, run_time: float = 0.5) -> None:
         self.play(*self.fade(0, *things), run_time=run_time)
+
+    pace = 0.8  # the silent video to talk over runs this much slower than the voice
+
+    @cached_property
+    def cut(self) -> dict[str, Any] | None:
+        """The finished narration of this scene, if there is one (see VOICE_CUT): its length, and when
+        every word is said."""
+        path = os.environ.get("VOICE_CUT")
+        scene = json.loads(Path(path).read_text()).get(type(self).__name__) if path else None
+        if scene:
+            said = [plain(w) for _, _, w in scene["words"]]
+            scene["letters"] = "".join(said)
+            scene["starts"] = [w[0] for w, s in zip(scene["words"], said) for _ in s]
+            scene["heard"] = 0
+        return scene
+
+    def due(self, phrase: str, look: bool = False) -> float | None:
+        """When the narration says this, after what was asked for before. ``look``: only have a look."""
+        assert self.cut
+        if phrase == "@end":
+            return self.cut["total"]
+        letters = plain(phrase)
+        for length in (len(letters), 14, 9):
+            at = self.cut["letters"].find(letters[:length], self.cut["heard"])
+            if at >= 0:
+                self.cut["heard"] = self.cut["heard"] if look else at
+                return self.cut["starts"][at]
+        print(f"NOT SAID in {type(self).__name__}: {phrase}", flush=True)
+        return None
+
+    def time_to(self, moment: float, phrase: str, early: float = 0.3) -> float:
+        """How long it is until ``phrase`` in the finished narration, or until ``moment`` in the silent video."""
+        if self.cut:
+            due = self.due(phrase, look=True)
+            return max((due or self.renderer.time + 1) - early - self.renderer.time, 0.3)
+        return moment * self.pace - self.renderer.time
+
+    def until(self, moment: float, phrase: str = "", early: float = 0.1) -> float:
+        """Hold the picture until this second of the voice, counted from the start of the scene.
+
+        With a finished narration, until ``phrase`` is said. Without a phrase the next caption decides.
+        """
+        if self.cut:
+            due = self.due(phrase) if phrase else None
+            left = due - early - self.renderer.time if due is not None else 0
+        else:
+            left = moment * self.pace - self.renderer.time
+        if left > 1 / config.frame_rate:
+            self.hold(left)
+        return max(left, 0)
 
     def hold(self, seconds: float) -> None:
         self.wait(seconds, frozen_frame=True)
