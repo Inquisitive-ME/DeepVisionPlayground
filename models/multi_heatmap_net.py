@@ -22,7 +22,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, build_backbone
+from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, BranchSizes, build_backbone
 from models.center_heatmap_net import HeatmapOutput
 
 
@@ -42,9 +42,10 @@ class MultiHeatmapNet(nn.Module):
     """
 
     def __init__(self, num_classes: int, stride: int = 4,
-                 width: int = DEFAULT_WIDTH, depth: int = DEFAULT_DEPTH) -> None:
+                 width: int = DEFAULT_WIDTH, depth: int = DEFAULT_DEPTH,
+                 branches: BranchSizes = (), skip: bool = False, separable: bool = False) -> None:
         super().__init__()
-        self.encoder, self.decoder, channels = build_backbone(stride, width, depth)
+        self.encoder, self.decoder, channels = build_backbone(stride, width, depth, branches, skip, separable)
         self.heatmap_head = nn.Conv2d(channels, 1, 1)
         self.offset_head = nn.Conv2d(channels, 2, 1)
         self.class_head = nn.Conv2d(channels, num_classes, 1)

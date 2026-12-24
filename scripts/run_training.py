@@ -28,9 +28,10 @@ from torch.utils.data import DataLoader
 from torchvision import transforms
 
 from data.annotations import ShapeType
+from data.augment import AUGMENTATIONS, MOVES, augment
 from data.dataset_config import DatasetConfig, build_cpu_dataset, build_gpu_loader
 from data.synthetic_shapes_dataset import ShapeDataset, seed_worker
-from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH
+from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, Branches
 from models.center_heatmap_net import CenterHeatmapNet
 from models.encoders import EncodeType
 from models.instance_seg_net import InstanceSegNet
@@ -40,6 +41,7 @@ from models.seg_net import ShapeSegNet
 from models.shape_classifier import ShapeClassifier
 from models.simple_center_net import SimpleCenterNet
 from models.types import ModelType
+from utils.coord_loss import COORD_LOSSES, check_coord_loss, coord_loss
 from utils.heatmap_loss import HeatmapLoss, MultiHeatmapLoss
 from utils.losses import CenterPredictionLoss
 from utils.metrics import (
@@ -71,8 +73,11 @@ class RunConfig:
     batch_size: int = 100
     image_size: int = 256
     lr: float = 1e-4
+    lr_decay: str = "none"  # or "cosine": shrink the learning rate smoothly to zero over the run
     num_train_images: int = 1000
     num_val_images: int = 200
+    train_set_size: int = 0  # 0 = every training image is new; N = reuse the same N images
+    augment: tuple[str, ...] = ()  # changes made to training images, see data/augment.py
     max_objects: int = 5
     hidden_dims: tuple[int, ...] = ()
     seed: int = 0
@@ -86,6 +91,19 @@ class RunConfig:
     seg_stride: int = 1
     width: int = DEFAULT_WIDTH
     depth: int = DEFAULT_DEPTH
+    head_norm: bool = False
+    coord_head: str = "dense"
+    second_look: bool = False
+    coord_loss: str = "mse"
+    start_from: str = ""  # a trained run to continue from, with fresh optimizer and settings
+    # Combine small models into one: sizes as "WIDTHxDEPTH", or trained runs to start
+    # from (their sizes are then filled in here), optionally kept frozen.
+    branches: tuple[str, ...] = ()
+    branch_runs: tuple[str, ...] = ()
+    freeze_branches: bool = False
+    skip: bool = False
+    separable: bool = False
+    split_jobs: bool = False
     val_shape_counts: tuple[int, ...] = ()
     val_shape_sizes: tuple[tuple[int, int], ...] = ()
     val_overlaps: tuple[float, ...] = ()
@@ -134,8 +152,27 @@ def parse_args() -> RunConfig:
     p.add_argument("--batch-size", type=int, default=100)
     p.add_argument("--image-size", type=int, default=256)
     p.add_argument("--lr", type=float, default=1e-4)  # working default for the simple+raw-output config
+    p.add_argument(
+        "--lr-decay", choices=("none", "cosine"), default="none",
+        help="cosine: shrink the learning rate smoothly to zero over the run, so the final model settles.",
+    )
     p.add_argument("--num-train-images", type=int, default=1000)
     p.add_argument("--num-val-images", type=int, default=200)
+    p.add_argument(
+        "--train-set-size", type=int, default=0,
+        help=(
+            "0 (default): every training image is newly generated. N: train on the same N images "
+            "throughout. An epoch is still --num-train-images images, so runs with different "
+            "set sizes get the same amount of training. Needs --gpu-data and --seed."
+        ),
+    )
+    p.add_argument(
+        "--augment", type=str, default="",
+        help=(
+            "Comma-separated changes to make to the training images, each to a random half of "
+            f"them: {', '.join(AUGMENTATIONS)}. Validation images are never changed."
+        ),
+    )
     p.add_argument("--max-objects", type=int, default=5,
                    help="Multi-object predictor's slot count")
     p.add_argument("--hidden-dims", type=str, default="",
@@ -186,6 +223,33 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
+        "--coord-head", choices=("dense", "average", "average_attention"), default="dense",
+        help=(
+            "Tasks single and multi: 'dense' mixes the whole last grid into x and y with dense layers; "
+            "'average' takes the average position of its cells, weighted by a learned score (per "
+            "output, for multi); 'average_attention' (multi) lets the cells look at each other first."
+        ),
+    )
+    p.add_argument(
+        "--second-look", action="store_true",
+        help="With task single or heatmap: also look at a shrunk copy of the image, and learn which look to trust.",
+    )
+    p.add_argument(
+        "--coord-loss", default="mse",
+        help=(
+            "Tasks single and multi: the error function for coordinates, or several joined with +, e.g. "
+            f"'l1' or 'mse_cells+l1'. One of mse, {', '.join(COORD_LOSSES)}; see utils/coord_loss.py."
+        ),
+    )
+    p.add_argument(
+        "--start-from", default="", metavar="RUN",
+        help="Start from the weights of a trained run of the same model instead of random ones.",
+    )
+    p.add_argument(
+        "--head-norm", action="store_true",
+        help="Task single: normalize the hidden layer, most of whose units otherwise stop working.",
+    )
+    p.add_argument(
         "--width", type=int, default=DEFAULT_WIDTH,
         help="Heatmap/segmentation models: channels of the first conv; params grow with width^2.",
     )
@@ -195,6 +259,39 @@ def parse_args() -> RunConfig:
             "Heatmap/segmentation models: number of stride-2 encoder convs. One output pixel "
             "sees about 2^(depth+2) px, so shapes much larger than that need more depth."
         ),
+    )
+    p.add_argument(
+        "--branches", type=str, default="",
+        help=(
+            "Heatmap/segmentation models: combine several small backbones, given as "
+            "WIDTHxDEPTH, e.g. '8x4,8x6', instead of one --width/--depth model."
+        ),
+    )
+    p.add_argument(
+        "--branch-runs", type=str, default="",
+        help="Like --branches, but start each branch from a trained run dir, e.g. 'runs/a,runs/b'.",
+    )
+    p.add_argument(
+        "--freeze-branches", action="store_true",
+        help="With --branch-runs: keep the branches fixed and train only the layers that join them.",
+    )
+    p.add_argument(
+        "--skip", action="store_true",
+        help=(
+            "Heatmap/segmentation models: add skip connections, which pass fine detail from "
+            "the encoder straight to the decoder. Needs an output stride of at least 2."
+        ),
+    )
+    p.add_argument(
+        "--separable", action="store_true",
+        help=(
+            "Heatmap/segmentation models: split each layer into one filter per channel plus a "
+            "1x1 mixing layer, as in MobileNet. Several times fewer parameters at the same width."
+        ),
+    )
+    p.add_argument(
+        "--split-jobs", action="store_true",
+        help="Task heatmap with two --branches: the first only names the shape, the second only finds it.",
     )
     p.add_argument(
         "--val-shape-counts", type=str, default="",
@@ -250,8 +347,11 @@ def parse_args() -> RunConfig:
         batch_size=args.batch_size,
         image_size=args.image_size,
         lr=args.lr,
+        lr_decay=args.lr_decay,
         num_train_images=args.num_train_images,
         num_val_images=args.num_val_images,
+        train_set_size=args.train_set_size,
+        augment=tuple(a for a in args.augment.split(",") if a),
         max_objects=args.max_objects,
         hidden_dims=hd,
         seed=args.seed,
@@ -264,13 +364,65 @@ def parse_args() -> RunConfig:
         heatmap_stride=args.heatmap_stride,
         seg_stride=args.seg_stride,
         width=args.width,
+        head_norm=args.head_norm,
+        coord_head=args.coord_head,
+        second_look=args.second_look,
+        coord_loss=args.coord_loss,
+        start_from=args.start_from,
         depth=args.depth,
+        branches=tuple(b for b in args.branches.split(",") if b),
+        branch_runs=tuple(r for r in args.branch_runs.split(",") if r),
+        freeze_branches=args.freeze_branches,
+        skip=args.skip,
+        separable=args.separable,
+        split_jobs=args.split_jobs,
         val_shape_counts=val_shape_counts,
         val_shape_sizes=tuple(val_shape_sizes),
         val_overlaps=val_overlaps,
         train=train_dc,
         val=train_dc.merged(None),
     )
+
+
+def make_lr_schedule(
+    optimizer: optim.Optimizer, decay: str, steps: int,
+) -> optim.lr_scheduler.LRScheduler:
+    if decay == "none":
+        return optim.lr_scheduler.ConstantLR(optimizer, factor=1.0)
+    if decay == "cosine":
+        return optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=steps)
+    raise ValueError(f"unknown lr_decay {decay!r}; use none or cosine")
+
+
+def branch_sizes(branches: tuple[str, ...]) -> list[tuple[int, int]]:
+    """``("8x4", "8x6")`` -> ``[(8, 4), (8, 6)]``."""
+    sizes = []
+    for b in branches:
+        width, sep, depth = b.partition("x")
+        if not (sep and width.isdigit() and depth.isdigit()):
+            raise ValueError(f"branch {b!r} should look like WIDTHxDEPTH, e.g. '8x4'")
+        sizes.append((int(width), int(depth)))
+    return sizes
+
+
+def resolve_branch_runs(cfg: RunConfig) -> None:
+    """Fill in ``cfg.branches`` from the runs the branches start from, so the saved
+    config is enough to rebuild the model even if those runs are deleted."""
+    if not cfg.branch_runs:
+        return
+    if cfg.branches:
+        raise ValueError("give either branches or branch_runs, not both")
+    stride_key = "seg_stride" if cfg.task in ("segmentation", "instance_seg") else "heatmap_stride"
+    sizes = []
+    for run in cfg.branch_runs:
+        saved = json.loads((Path(run) / "config.json").read_text())
+        if saved["task"] in ENCODER_TASKS or saved.get("branches"):
+            raise ValueError(f"{run} is not a single heatmap/segmentation model, so it cannot be a branch")
+        saved_key = "seg_stride" if saved["task"] in ("segmentation", "instance_seg") else "heatmap_stride"
+        if saved[saved_key] != getattr(cfg, stride_key):
+            raise ValueError(f"{run} has output stride {saved[saved_key]}, this run {getattr(cfg, stride_key)}")
+        sizes.append(f"{saved.get('width', DEFAULT_WIDTH)}x{saved.get('depth', DEFAULT_DEPTH)}")
+    cfg.branches = tuple(sizes)
 
 
 # Tasks whose model is built from cfg.encoder; the others have a built-in one.
@@ -280,10 +432,23 @@ ENCODER_TASKS = ("single", "multi", "classification")
 def check_model_knobs_are_used(cfg: RunConfig) -> None:
     """Reject a model knob the task would silently ignore, which would otherwise
     look like an architecture comparison while training the same network."""
+    if cfg.head_norm and cfg.task != "single":
+        raise ValueError(f"head_norm only applies to task 'single', not {cfg.task!r}")
+    if (cfg.coord_head, cfg.coord_loss) != ("dense", "mse") and cfg.task not in ("single", "multi"):
+        raise ValueError(f"coord_head and coord_loss only apply to tasks 'single' and 'multi', not {cfg.task!r}")
+    if cfg.second_look and cfg.task not in ("single", "heatmap"):
+        raise ValueError("second_look needs task 'single' or 'heatmap'")
+    if cfg.coord_head == "average_attention" and cfg.task != "multi":
+        raise ValueError("coord_head 'average_attention' is for task 'multi'")
+    check_coord_loss(cfg.coord_loss)
+    if cfg.head_norm and cfg.coord_head != "dense":
+        raise ValueError("head_norm normalizes the dense layer, which coord_head 'average' does not have")
+    if cfg.split_jobs and (cfg.task != "heatmap" or len(cfg.branches) != 2):
+        raise ValueError("split_jobs needs task 'heatmap' and exactly two branches")
     if cfg.task in ENCODER_TASKS:
-        if (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH):
+        if (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH) or cfg.branches or cfg.skip or cfg.separable:
             raise ValueError(
-                f"width/depth have no effect for task {cfg.task!r}, whose model is built "
+                f"width/depth/branches/skip/separable have no effect for task {cfg.task!r}, whose model is built "
                 f"from encoder={cfg.encoder!r}."
             )
         return
@@ -293,10 +458,25 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
             f"built-in encoder sized by width/depth. Leave it unset, or use one of these "
             f"tasks: {ENCODER_TASKS}."
         )
-    if cfg.image_size % 2 ** cfg.depth:
-        raise ValueError(
-            f"image_size={cfg.image_size} must be a multiple of 2^depth={2 ** cfg.depth}"
-        )
+    if cfg.branches and (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH):
+        raise ValueError("width/depth have no effect with branches, which set their own sizes")
+    if cfg.branches and cfg.skip:
+        raise ValueError("branches and skip cannot be combined yet")
+    if cfg.separable and (cfg.branches or cfg.skip):
+        raise ValueError("separable cannot be combined with branches or skip yet")
+    if cfg.freeze_branches and not cfg.branch_runs:
+        raise ValueError("freeze_branches needs branch_runs: untrained branches would never learn")
+    depth = max((d for _, d in branch_sizes(cfg.branches)), default=cfg.depth)
+    if cfg.image_size % 2 ** depth:
+        raise ValueError(f"image_size={cfg.image_size} must be a multiple of 2^depth={2 ** depth}")
+
+
+def check_augment(cfg: RunConfig) -> None:
+    unknown = set(cfg.augment) - set(AUGMENTATIONS)
+    if unknown:
+        raise ValueError(f"unknown augment {sorted(unknown)}; valid: {AUGMENTATIONS}")
+    if set(cfg.augment) & set(MOVES) and cfg.task in ("segmentation", "instance_seg"):
+        raise ValueError(f"{MOVES} move the shapes but not the masks that task {cfg.task!r} trains on")
 
 
 def check_single_shape_tasks(cfg: RunConfig) -> None:
@@ -339,7 +519,7 @@ def load_run_config(path: str) -> RunConfig:
     scalars: dict[str, Any] = dict(raw)
     if "hidden_dims" in scalars and scalars["hidden_dims"] is not None:
         scalars["hidden_dims"] = tuple(scalars["hidden_dims"])
-    for k in ("val_shape_counts", "val_overlaps"):
+    for k in ("val_shape_counts", "val_overlaps", "branches", "branch_runs", "augment"):
         if scalars.get(k) is not None:
             scalars[k] = tuple(scalars[k])
     if scalars.get("val_shape_sizes") is not None:
@@ -656,6 +836,8 @@ def evaluate_instance_seg(model, loader, device, max_objects):
 def main() -> None:
     cfg = parse_args()
     check_single_shape_tasks(cfg)
+    check_augment(cfg)
+    resolve_branch_runs(cfg)
     check_model_knobs_are_used(cfg)
     configure_for_speed(repeatable=cfg.seed != 0)
     device = pick_device()
@@ -682,6 +864,8 @@ def main() -> None:
     need_masks = cfg.task == "segmentation"
     need_instances = cfg.task == "instance_seg"
 
+    if cfg.train_set_size and not (cfg.gpu_data and train_seed is not None):
+        raise ValueError("train_set_size needs gpu_data and a non-zero seed")
     if cfg.gpu_data:
         if device.type != "cuda":
             raise RuntimeError("gpu_data requires CUDA")
@@ -690,6 +874,7 @@ def main() -> None:
             image_size=img_size, seed=train_seed, device=device,
             reseed_each_epoch=False,  # train draws fresh data every epoch
             with_masks=need_masks, with_instances=need_instances,
+            fixed_set_size=cfg.train_set_size,
         )
         # Val must be a FIXED dataset across epochs (reseed_each_epoch=True), or
         # the val metric is computed on different data every epoch.
@@ -722,22 +907,26 @@ def main() -> None:
             collate_fn=ShapeDataset.collate_function,
             num_workers=0, pin_memory=pin_memory,
         )
+    size = (cfg.width, cfg.depth, branch_sizes(cfg.branches), cfg.skip, cfg.separable)
     if cfg.task == "single":
         model: torch.nn.Module = SimpleCenterNet(
             num_classes=num_classes,
             encoder_type=encoder_type,
             model_type=model_type,
+            head_norm=cfg.head_norm,
+            coord_head=cfg.coord_head,
+            second_look=cfg.second_look,
         )
     elif cfg.task == "heatmap":
-        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth)
+        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, *size, cfg.split_jobs, cfg.second_look)
     elif cfg.task == "multi_heatmap":
-        model = MultiHeatmapNet(num_classes, cfg.heatmap_stride, cfg.width, cfg.depth)
+        model = MultiHeatmapNet(num_classes, cfg.heatmap_stride, *size)
     elif cfg.task == "segmentation":
-        model = ShapeSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth)
+        model = ShapeSegNet(num_classes, cfg.seg_stride, *size)
     elif cfg.task == "classification":
         model = ShapeClassifier(num_classes=num_classes, encoder_type=encoder_type)
     elif cfg.task == "instance_seg":
-        model = InstanceSegNet(num_classes, cfg.seg_stride, cfg.width, cfg.depth)
+        model = InstanceSegNet(num_classes, cfg.seg_stride, *size)
     else:
         model = CenterPredictor(
             num_classes=num_classes,
@@ -745,26 +934,43 @@ def main() -> None:
             encoder_type=encoder_type,
             max_objects=cfg.max_objects,
             hidden_dims=list(cfg.hidden_dims) if cfg.hidden_dims else None,
+            coord_head=cfg.coord_head,
         )
+    if cfg.start_from:
+        model.load_state_dict(torch.load(Path(cfg.start_from) / "model.pth", map_location="cpu"))
+    for i, run in enumerate(cfg.branch_runs):
+        assert isinstance(model.encoder, Branches)
+        state = torch.load(Path(run) / "model.pth", map_location="cpu")
+        model.encoder.load_branch(i, state, freeze=cfg.freeze_branches)
     model = model.to(device)
 
     optimizer = optim.Adam(model.parameters(), lr=cfg.lr)
+    lr_schedule = make_lr_schedule(optimizer, cfg.lr_decay, steps=cfg.epochs * len(train_loader))
     mse = torch.nn.MSELoss()
     multi_loss = CenterPredictionLoss(
         model_type=model_type,
         lambda_class=cfg.lambda_class,
         lambda_conf=cfg.lambda_conf,
         class_match_weight=cfg.class_match_weight,
+        coord_error="" if cfg.coord_loss == "mse" else cfg.coord_loss,  # "mse", the default: as it always was
+        image_size=img_size,
     )
     heatmap_loss_fn = HeatmapLoss(lambda_class=cfg.lambda_class)
     multi_heatmap_loss_fn = MultiHeatmapLoss(lambda_class=cfg.lambda_class)
     seg_loss_fn = SegLoss()
     instance_seg_loss_fn = InstanceSegLoss()
 
-    n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    model_tag = cfg.encoder if cfg.task in ENCODER_TASKS else f"w{cfg.width}d{cfg.depth}"
+    n_params = sum(p.numel() for p in model.parameters())
+    n_trained = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    if cfg.task in ENCODER_TASKS:
+        model_tag = cfg.encoder
+    elif cfg.branches:
+        model_tag = "+".join(cfg.branches) + ("_frozen" if cfg.freeze_branches else "")
+        model_tag += "_split" if cfg.split_jobs else ""
+    else:
+        model_tag = f"w{cfg.width}d{cfg.depth}" + ("_skip" if cfg.skip else "") + ("_sep" if cfg.separable else "")
     run_name = f"{cfg.task}_{model_tag}_{img_size[0]}_bs{cfg.batch_size}"
-    print(f"trainable params: {n_params:,}")
+    print(f"params: {n_params:,} ({n_trained:,} trained)")
 
     epoch_times: list[float] = []
     final_metrics: dict[str, float] = {}
@@ -786,12 +992,14 @@ def main() -> None:
                 masks = batch[2] if len(batch) == 3 else None
                 if images.device != device:
                     images = images.to(device, non_blocking=True)
+                if cfg.augment:
+                    images, anns = augment(images, anns, cfg.augment)
                 if cfg.task == "single":
                     centers, classes = build_targets_single(anns, device)
                     out = model(images)
                     mse_term = mse(out[:, :2], centers)
                     ce_term = F.cross_entropy(out[:, 2:], classes)
-                    loss = mse_term + ce_term
+                    loss = coord_loss(cfg.coord_loss, out[:, :2], centers, img_size) + cfg.lambda_class * ce_term
                     sums["mse_centers"] += float(mse_term.detach()) * images.size(0)
                     sums["ce_class"] += float(ce_term.detach()) * images.size(0)
                 elif cfg.task == "heatmap":
@@ -886,6 +1094,7 @@ def main() -> None:
                 optimizer.zero_grad()
                 loss.backward()
                 optimizer.step()
+                lr_schedule.step()
                 sums["loss"] += loss.item() * images.size(0)
 
             dt = time.time() - t0
@@ -895,6 +1104,7 @@ def main() -> None:
             ips = n_train / dt
 
             logger.log_scalar("train/loss", epoch_loss, step=epoch)
+            logger.log_scalar("train/lr", optimizer.param_groups[0]["lr"], step=epoch)
             logger.log_scalar("train/images_per_sec", ips, step=epoch)
             logger.log_scalar("train/epoch_seconds", dt, step=epoch)
             if cfg.task == "single":
@@ -1022,6 +1232,7 @@ def main() -> None:
         results = {
             "config": asdict(cfg),
             "n_params": n_params,
+            "n_trained_params": n_trained,
             "device": str(device),
             "run_dir": str(logger.run_dir),
             "epoch_times_s": epoch_times,

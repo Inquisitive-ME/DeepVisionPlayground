@@ -1,11 +1,16 @@
 """Tests for the GPU-side batched shape renderer."""
 from __future__ import annotations
 
+import random
+
+import numpy as np
 import pytest
 import torch
+from PIL import Image, ImageDraw, ImageFilter
 
-from data.annotations import ShapeType
-from data.gpu_shapes import GpuShapeLoader, _bbox_overlap_ratio
+from data.annotations import BackgroundType, ShapeOutline, ShapeType
+from data.dataset_config import DatasetConfig, build_gpu_loader
+from data.gpu_shapes import GpuShapeLoader, _bbox_overlap_ratio, gaussian_blur, plan_batch, render_batch
 
 CUDA_AVAILABLE = torch.cuda.is_available()
 DEVICE = "cuda" if CUDA_AVAILABLE else "cpu"
@@ -166,3 +171,151 @@ def test_rotated_shapes_stay_in_bounds():
             for a in ann_list:
                 x0, y0, x1, y1 = a["bbox"]
                 assert x0 >= 0 and y0 >= 0 and x1 <= w and y1 <= h
+
+
+def _epochs(n: int, **kw) -> list[list[bytes]]:
+    """The images of ``n`` epochs, as bytes so they can be compared as sets."""
+    loader = GpuShapeLoader(
+        batch_size=4, num_images=12, image_size=(32, 32), num_shapes_range=(1, 1),
+        shape_size_range=(8, 14), device=DEVICE, seed=5, **kw,
+    )
+    return [[img.cpu().numpy().tobytes() for images, _ in loader for img in images] for _ in range(n)]
+
+
+def test_fixed_set_repeats_the_same_images_in_a_new_order():
+    first, second = _epochs(2, fixed_set_size=12)
+    assert len(set(first)) == 12
+    assert set(first) == set(second)
+    assert first != second
+    assert [first, second] == _epochs(2, fixed_set_size=12)
+
+
+def test_a_small_fixed_set_fills_a_whole_epoch_evenly():
+    (epoch,) = _epochs(1, fixed_set_size=6)
+    assert len(set(epoch)) == 6
+    assert all(epoch.count(img) == 2 for img in set(epoch))
+
+
+def test_a_smaller_fixed_set_is_part_of_a_larger_one():
+    """So that comparing set sizes changes only how many images there are."""
+    assert set(_epochs(1, fixed_set_size=6)[0]) < set(_epochs(1, fixed_set_size=12)[0])
+
+
+def test_unlimited_data_never_repeats():
+    first, second = _epochs(2)
+    assert len(set(first + second)) == 24
+
+
+def test_fixed_set_requires_a_seed():
+    with pytest.raises(ValueError, match="seed"):
+        GpuShapeLoader(batch_size=2, num_images=2, device=DEVICE, fixed_set_size=4)
+
+
+@pytest.mark.parametrize("outline", [ShapeOutline.FILL, ShapeOutline.THIN, ShapeOutline.THICK, ShapeOutline.RANDOM])
+def test_drawing_matches_pil(outline):
+    """The same shapes drawn by PIL differ by at most a pixel along the edges."""
+    size = (128, 128)
+    plan = plan_batch(
+        batch_size=60, image_size=size, num_shapes_range=(1, 1), shape_size_range=(20, 64),
+        shape_types=tuple(ShapeType), rotate_shapes=True, rng=random.Random(0), shape_outline=outline)
+    images = render_batch(plan, size, torch.device("cpu"))[0] * 255
+    for b in range(60):
+        img = Image.new("RGB", size, tuple(plan.bg_colors[b].tolist()))
+        color, width = tuple(plan.colors[b, 0].tolist()), int(plan.outline_width[b, 0])
+        style = {"outline": color, "width": width} if width else {"fill": color}
+        if plan.is_ellipse[b, 0]:
+            ImageDraw.Draw(img).ellipse(list(plan.annotations[b][0]["bbox"]), **style)
+        else:
+            corners = plan.poly_vertices[b, 0, :plan.poly_v_count[b, 0]].round().tolist()
+            ImageDraw.Draw(img).polygon([tuple(c) for c in corners], **style)
+        # Everywhere, our pixel has the color PIL has there or next to it.
+        pil = np.pad(np.array(img).astype(np.float32), ((1, 1), (1, 1), (0, 0)), mode="edge")
+        near = np.stack([pil[1 + dy:129 + dy, 1 + dx:129 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1)])
+        ours = images[b].permute(1, 2, 0).numpy()
+        assert (np.abs(near - ours).max(axis=-1).min(axis=0) > 1).mean() < 0.005
+
+
+def test_blur_matches_pil():
+    images, _ = next(iter(GpuShapeLoader(batch_size=6, num_images=6, num_shapes_range=(1, 1), device="cpu", seed=0)))
+    for sigma in (1, 4):
+        ours = gaussian_blur(images, torch.full((6,), float(sigma))) * 255
+        for img, blurred in zip(images, ours):
+            pil = Image.fromarray((img * 255).round().byte().permute(1, 2, 0).numpy())
+            expected = np.array(pil.filter(ImageFilter.GaussianBlur(sigma))).astype(np.float32)
+            assert np.abs(expected - blurred.permute(1, 2, 0).numpy()).max() < 12
+
+
+@pytest.mark.parametrize("extra", [
+    {"background": BackgroundType.TEXTURE}, {"background": BackgroundType.RANDOM}, {"noise_std": 20.0}])
+def test_fixed_set_also_fixes_texture_and_noise(extra):
+    first, second = _epochs(2, fixed_set_size=12, **extra)
+    assert len(set(first)) == 12
+    assert set(first) == set(second)
+
+
+def test_random_background_mixes_solid_and_textured():
+    loader = GpuShapeLoader(batch_size=100, num_images=100, image_size=(32, 32), num_shapes_range=(1, 1),
+                            shape_size_range=(8, 14), device=DEVICE, seed=0, background=BackgroundType.RANDOM)
+    images, _ = next(iter(loader))
+    textured = sum(len(img.flatten(1).T.unique(dim=0)) > 2 for img in images)
+    assert 35 <= textured <= 65
+
+
+def test_centers_stay_in_the_allowed_part_of_the_image():
+    wanted = DatasetConfig.default_for_task("heatmap").merged({"center_x_range": [0.65, 1]})
+    loader = build_gpu_loader(wanted, batch_size=50, num_images=200, image_size=(256, 256), seed=1, device="cpu")
+    shapes = [a[0] for _, anns in loader for a in anns]
+    assert len(shapes) == 200
+    for s in shapes:  # turning a triangle moves its center a little
+        assert s["center"][0] >= (0.55 if s["shape"] == ShapeType.TRIANGLE.value else 0.65)
+        assert s["bbox"].x_max <= 256
+
+
+def test_shapes_can_fill_most_of_the_image_when_allowed():
+    def widest(**changes):
+        dc = DatasetConfig.default_for_task("heatmap").merged({"rotate_shapes": False, **changes})
+        loader = build_gpu_loader(dc, batch_size=50, num_images=200, image_size=(128, 128), seed=1, device="cpu")
+        return max(a[0]["bbox"].x_max - a[0]["bbox"].x_min for _, anns in loader for a in anns)
+
+    assert 110 < widest(shape_size_range=[90, 120], largest=1.0) <= 121
+    with pytest.warns(UserWarning, match="capped to 64"):
+        assert widest(shape_size_range=[20, 120]) <= 65
+
+
+def test_multicolored_shapes_stay_clear_of_the_background_and_have_no_hard_edges():
+    dc = DatasetConfig.default_for_task("heatmap").merged({"multicolor_chance": 1.0, "shape_size_range": [40, 64]})
+    loader = build_gpu_loader(dc, batch_size=60, num_images=120, image_size=(128, 128), seed=3, device="cpu",
+                              with_instances=True)
+    several, steps = 0, []
+    for images, _, instances in loader:
+        for image, instance in zip(images * 255, instances):
+            shape, background = instance == 1, image[:, instance == 0][:, 0]
+            assert (image[:, instance == 0] == background[:, None]).all()
+            colors = image[:, shape]
+            assert (colors - background[:, None]).norm(dim=0).min() > 48  # asked for 50; colors are rounded
+            several += len(colors.T.unique(dim=0)) > 20
+            inside = shape[:, 1:] & shape[:, :-1]
+            steps.append((image[:, :, 1:] - image[:, :, :-1]).norm(dim=0)[inside].max().item())
+    assert several > 115  # a few find no four colors that fit, and stay plain
+    assert max(steps) < 15  # neighbors differ a little, never as shape and background do
+
+
+def test_unmarked_cups_are_in_the_image_and_in_no_label():
+    def first_batch(cups, shapes):
+        dc = DatasetConfig.default_for_task("multi_heatmap").merged({"unmarked_cups": cups, "num_shapes_range": shapes})
+        return next(iter(build_gpu_loader(dc, batch_size=20, num_images=20, image_size=(256, 256), seed=3,
+                                          device="cpu", with_instances=True)))
+
+    images, annotations, instances = first_batch([1, 1], [0, 0])
+    assert not any(annotations) and not instances.any()
+    for image in images:
+        colors, counts = image.flatten(1).T.unique(dim=0, return_counts=True)
+        assert len(colors) == 2 and counts.min() > 100  # the background and one cup
+
+    # The same shapes as without cups, and no cup on top of them (checked on the first image: the
+    # later ones differ, because cups draw from the same random numbers).
+    with_cups, marked, where = first_batch([2, 2], [3, 3])
+    without, alone, _ = first_batch([0, 0], [3, 3])
+    assert marked[0] == alone[0]
+    changed = (with_cups[0] != without[0]).any(dim=0)
+    assert changed.sum() > 100 and not (changed & (where[0] > 0)).any()

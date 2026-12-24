@@ -93,6 +93,8 @@ def _legacy_dataset_config(cfg: dict[str, Any]) -> DatasetConfig:
 
 def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefaults, torch.device]:
     """Reconstruct model + return its training config."""
+    from scripts.run_training import branch_sizes
+
     cfg_path = run_dir / "config.json"
     model_path = run_dir / "model.pth"
     if not cfg_path.exists() or not model_path.exists():
@@ -106,17 +108,26 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
     img_size = (int(cfg["image_size"]), int(cfg["image_size"]))
     num_classes = len(ShapeType)
     encoder_type = EncodeType[cfg["encoder"]]
-    size = {"width": int(cfg.get("width", DEFAULT_WIDTH)), "depth": int(cfg.get("depth", DEFAULT_DEPTH))}
+    size: dict[str, Any] = {
+        "width": int(cfg.get("width", DEFAULT_WIDTH)), "depth": int(cfg.get("depth", DEFAULT_DEPTH)),
+        "branches": branch_sizes(tuple(cfg.get("branches") or ())), "skip": bool(cfg.get("skip", False)),
+        "separable": bool(cfg.get("separable", False)),
+    }
 
     if cfg["task"] == "single":
         model: torch.nn.Module = SimpleCenterNet(
             num_classes=num_classes,
             encoder_type=encoder_type,
             model_type=ModelType.center_localization_and_class_id,
+            head_norm=bool(cfg.get("head_norm", False)),
+            coord_head=cfg.get("coord_head", "dense"),
+            second_look=bool(cfg.get("second_look", False)),
         )
     elif cfg["task"] == "heatmap":
         model = CenterHeatmapNet(
             num_classes=num_classes, stride=int(cfg["heatmap_stride"]), **size,
+            split_jobs=bool(cfg.get("split_jobs", False)),
+            second_look=bool(cfg.get("second_look", False)),
         )
     elif cfg["task"] == "multi_heatmap":
         model = MultiHeatmapNet(
@@ -135,6 +146,7 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
             encoder_type=encoder_type,
             max_objects=int(cfg["max_objects"]),
             hidden_dims=cfg.get("hidden_dims") or None,
+            coord_head=cfg.get("coord_head", "dense"),
         )
     model.load_state_dict(torch.load(model_path, map_location=device))
     model = model.to(device)
@@ -164,8 +176,7 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
 def _build_loader(d: _ValDefaults, device: torch.device) -> Any:
     """Build a CPU val loader for the (possibly perturbed) val distribution.
 
-    Sweeps always use the CPU dataset path because the GPU loader doesn't
-    support backgrounds / noise / outlines; the val pass is small and one-shot.
+    Sweeps always use the CPU dataset path; the val pass is small and one-shot.
     """
     ds = build_cpu_dataset(
         d.dataset, num_images=d.num_val_images, image_size=d.image_size,

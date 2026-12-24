@@ -1,6 +1,9 @@
 """Tests for CenterPredictionLoss correctness."""
 from __future__ import annotations
 
+from typing import Any
+
+import pytest
 import torch
 
 from models.types import ModelType
@@ -71,7 +74,7 @@ class TestLossGradients:
         gt_centers = [torch.tensor([[0.40, 0.40], [0.55, 0.40]])]
         gt_classes = [torch.tensor([0, 1])]  # GT0=class0, GT1=class1
 
-        coord_only = dict(lambda_class=0.0, lambda_conf=0.0)
+        coord_only: dict[str, Any] = {"lambda_class": 0.0, "lambda_conf": 0.0}
         loss_default = CenterPredictionLoss(
             model_type=ModelType.center_localization_and_class_id, **coord_only,
         )(pred, gt_centers, gt_classes)
@@ -99,3 +102,23 @@ class TestLossGradients:
             lambda_class=10.0,
         )(pred.clone(), gt_centers, gt_classes)
         assert float(loss_heavy_class) > float(loss_default)
+
+
+def test_coord_error_sets_how_much_a_miss_costs():
+    pred = torch.tensor([[[0.5 + 8 / 256, 0.5, 1.0, 50.0, 0.0, 0.0]]])  # 8 px off in x, sure, and named right
+    truth, names = [torch.tensor([[0.5, 0.5]])], [torch.tensor([0])]
+    kind = ModelType.center_localization_and_class_id
+    assert CenterPredictionLoss(kind)(pred, truth, names) < 0.001
+    assert CenterPredictionLoss(kind, coord_error="l1")(pred, truth, names).item() == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("coord_error", ["", "l1"])
+def test_every_image_counts_the_same_however_many_shapes_it_has(coord_error):
+    """A batch is scored in one go; that must equal scoring its images one by one."""
+    torch.manual_seed(0)
+    pred = torch.rand(5, 3, 6)
+    centers = [torch.rand(n, 2) for n in (0, 1, 3, 2, 0)]
+    names = [torch.randint(0, 3, (len(c),)) for c in centers]
+    loss = CenterPredictionLoss(ModelType.center_localization_and_class_id, coord_error=coord_error)
+    alone = [loss(pred[i:i + 1], centers[i:i + 1], names[i:i + 1]) for i in range(5)]
+    assert loss(pred, centers, names).item() == pytest.approx(torch.stack(alone).mean().item(), rel=1e-5)

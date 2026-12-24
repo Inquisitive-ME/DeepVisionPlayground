@@ -9,20 +9,37 @@ The numbers behind each graph are in [`data/`](data/).
 
 | # | Question | Status |
 |---|---|---|
-| 1 | [What should the network predict: coordinates, or a map?](01_coordinates_vs_heatmap.md) | Done |
+| | **Before you start** | |
+| 0 | [When do you need a neural network at all?](00_rules_or_network.md) | Done |
+| | **Find one shape** | |
+| 1 | [How should a network say where something is?](01_coordinates_vs_heatmap.md) | Done, rewritten |
 | 2 | [How much of the image does a pixel need to see?](02_how_far_a_model_sees.md) | Done |
-| 3 | How much of "a better model" is just better training settings? | Runs done |
-| 4 | How small can the model be? | Next |
-| 5 | Do small specialists, combined, beat one bigger model? | Running |
-| 6 | How do established models do: MobileNet, EfficientNet, RF-DETR, YOLO, Faster R-CNN? | Setting up |
-| 7 | Does unlimited training data beat a fixed training set, and by how much? | After 1–6 |
+| | **Say what it is** | |
+| 3 | [How does a model name a shape, and why are small circles and rectangles so hard?](03_naming_the_shape.md) | Done |
+| | **Find several** | |
+| 4 | What changes with several shapes in one image, and how do we improve it? | First tests |
+| | **Make it better** | |
+| 5 | [How much of "a better model" is just better training settings?](05_training_settings.md) | Done |
+| 6 | How small can the model be? | Planned |
+| 7 | [Do small models, joined together, beat one bigger model?](07_joining_small_models.md) | Done |
+| | **Put it in context** | |
+| 8 | How do established models do: MobileNet, EfficientNet, RF-DETR, YOLO, Faster R-CNN? | Running |
+| | **What to train on** | |
+| 9 | [Does unlimited training data beat a fixed training set?](09_fixed_vs_unlimited_data.md) | Done |
+| 10 | Can a model learn to handle colors, outlines and backgrounds it never saw? | Running |
+| | **Learn from the big models** | |
+| 11 | What sets the well-known architectures apart, and can we measure it? | Planned |
+| | **When it does not work** | |
+| 12 | Are you training on the wrong error? | Running |
+| 13 | My model is not good enough. What do I fix? | Running |
+| 14 | [Does a network know when it is wrong?](14_does_it_know.md) | Done |
 
 ## Animations
 
-Some ideas are easier to see moving. [Report 2](02_how_far_a_model_sees.md) has the first
-animation. Next are report 1 (how a map gives an answer that coordinates cannot), report 5
-(how two small models are joined) and report 7 (a model memorizing a fixed training set).
-Reports 3, 4 and 6 compare numbers, which a graph shows better. The sources are in
+Some ideas are easier to see moving. Reports [2](02_how_far_a_model_sees.md),
+[7](07_joining_small_models.md) and [9](09_fixed_vs_unlimited_data.md) have animations. The one for
+[report 1](01_coordinates_vs_heatmap.md) is being remade, and next is report 4 (one map holding several
+shapes). Reports that mostly compare numbers use graphs. The sources are in
 [`animations/`](../../animations/README.md).
 
 ## How the experiments are kept fair

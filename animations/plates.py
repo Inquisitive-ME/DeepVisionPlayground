@@ -12,9 +12,11 @@ import numpy as np
 from manim import (
     DOWN,
     RESAMPLING_ALGORITHMS,
+    AnimationGroup,
     FadeIn,
     FadeOut,
     ImageMobject,
+    LaggedStart,
     ManimColor,
     Rectangle,
     Scene,
@@ -30,13 +32,25 @@ FONT = "Fira Sans"
 config.background_color = BG
 DARK = (33, 41, 51)  # a value of zero
 UNKNOWN = (20, 25, 31)  # a cell that has not been computed yet
+TURN, TILT, IMAGE_SIZE = 47.0, 9.0, 4.4  # how a network is seen, and how tall its image is drawn
 MIDDLE = np.array([0, 0.45, 0])  # where the camera points, leaving room for a caption below
 
 Cells = tuple[tuple[float, float], tuple[float, float]]  # (first, last) row and (first, last) column, inclusive
 
 
-def text(s: str, size: float = 30, color: str = INK) -> Any:
-    return Text(s, font=FONT, font_size=size, color=color, line_spacing=0.8)
+def text(s: str, size: float = 30, color: str = INK, parts: dict[str, str] | None = None) -> Any:
+    """One line of text. ``parts`` gives some of its words another color."""
+    return Text(s, font=FONT, font_size=size, color=color, line_spacing=0.8, t2c=parts or {})
+
+
+def put(word: Any, x: float, y: float) -> Any:
+    """Center a word on x, with the bottom of its first letter on y, so that words in a row line up."""
+    word.move_to([x, 0, 0])
+    return word.shift([0, y - word[0].get_bottom()[1], 0])
+
+
+def span(values: np.ndarray, digits: int = 0) -> str:
+    return f"{values.min():.{digits}f} to {values.max():.{digits}f}"
 
 
 def heat(values: np.ndarray, color: str, top: float | None = None) -> np.ndarray:
@@ -132,6 +146,8 @@ class Panel(ImageMobject):
         super().__init__(np.zeros((2, 2, 3), np.uint8))
         self.cells, self.shown = cells, ValueTracker(shown)
         self.only: Cells | None = None  # leave out everything but these cells
+        self.opacity: np.ndarray | None = None  # how solid each cell is, 0 to 1, for laying one picture over another
+        self.solid = ValueTracker(1)  # at 1 all cells are solid, at 0 they are as see-through as ``opacity`` says
         rows, cols = cells.shape[:2]
         self.pose = Pose((at[0], at[1], side), (*(center or (cols / 2, rows / 2)), 0), width or cols)
         self.set_resampling_algorithm(RESAMPLING_ALGORITHMS["nearest"])
@@ -152,6 +168,9 @@ class Panel(ImageMobject):
             (top, bottom), (left, right) = self.only
             inside &= ((rows >= top) & (rows <= bottom))[:, None] & ((cols >= left) & (cols <= right))[None]
         rgba[..., 3] = inside * round(255 * self.shown.get_value())
+        if self.opacity is not None:
+            cover = self.opacity[np.clip(rows, 0, h - 1)][:, np.clip(cols, 0, w - 1)]
+            rgba[..., 3] = rgba[..., 3] * (cover + (1 - cover) * self.solid.get_value())
         self.pixel_array = rgba
         r = side / 2 if self.shown.get_value() > 0.001 else 0
         self.points = np.array([[x - r, y + r, 0], [x + r, y + r, 0], [x - r, y - r, 0], [x + r, y - r, 0]])
@@ -191,6 +210,75 @@ class Panel(ImageMobject):
             m.set_segments(np.concatenate([self.spot(xs, r - half), self.spot(c - half, ys)]),
                            np.concatenate([self.spot(xs, r + half), self.spot(c + half, ys)]))
         return Drawn(draw, color, width, z=self.z_index + 0.05)
+
+
+def cross(panel: Panel, at: Sequence[float], size: float = 0.17, z: float = 20, width: float = 5) -> list[Drawn]:
+    """The true center: a white cross that stays the same size when the panel zooms."""
+    def draw(m: Drawn) -> None:
+        c = panel.spot(*at)
+        arms = np.array([[size, 0, 0], [0, size, 0]])
+        m.set_segments(c - arms, c + arms)
+    return [Drawn(draw, "#000000", width + 4, z=z), Drawn(draw, "#ffffff", width, z=z + 0.1)]
+
+
+def marker(panel: Panel, at: Any, color: str, radius: float = 0.1, z: float = 21) -> list[Drawn]:
+    """A model's answer: a dot. ``at`` can be a function, for a dot that moves."""
+    turn = np.linspace(0, 2 * np.pi, 33)
+
+    def ring(r: float) -> Any:
+        circle = np.stack([r * np.cos(turn), r * np.sin(turn), 0 * turn], axis=1)
+        return lambda m: m.set_points_as_corners(panel.spot(*(at() if callable(at) else at)) + circle)
+    return [Drawn(ring(radius + 0.035), "#000000", 0, fill=1, z=z), Drawn(ring(radius), color, 0, fill=1, z=z + 0.1)]
+
+
+class Picture(ImageMobject):
+    """A picture that can be moved and stretched. ``place`` holds its center (x, y) and its (width, height)."""
+
+    def __init__(self, cells: np.ndarray, at: Sequence[float], size: Sequence[float], shown: float = 0,
+                 z: float = 0) -> None:
+        super().__init__(np.zeros((2, 2, 3), np.uint8))
+        self.cells, self.shown, self.place = cells, ValueTracker(shown), ValueTracker(0)
+        self.place.set(points=self.where(at, size))
+        self.set_resampling_algorithm(RESAMPLING_ALGORITHMS["nearest"])
+        self.set_z_index(z)
+        self.add_updater(Picture.redraw)
+        self.redraw()
+
+    @staticmethod
+    def where(at: Sequence[float], size: Sequence[float]) -> np.ndarray:
+        return np.array([[at[0], at[1], 0], [size[0], size[1], 0]], float)
+
+    def go(self, at: Sequence[float], size: Sequence[float], **timing: Any) -> Any:
+        return self.place.animate(**timing).set(points=self.where(at, size))
+
+    def redraw(self) -> None:
+        (x, y, _), (w, h, _) = self.place.points
+        if self.shown.get_value() <= 0.001:
+            w = h = 0
+        alpha = np.full((*self.cells.shape[:2], 1), round(255 * self.shown.get_value()), np.uint8)
+        self.pixel_array = np.concatenate([self.cells, alpha], axis=2)
+        w, h = w / 2, h / 2
+        self.points = np.array([[x - w, y + h, 0], [x + w, y + h, 0], [x - w, y - h, 0], [x + w, y - h, 0]])
+
+
+def plate_size(n: int) -> float:
+    """Drawn height of an n x n map. Compressed, or the 16x16 maps would be specks next to the image."""
+    return IMAGE_SIZE * (n / 256) ** 0.45
+
+
+def spread(sizes: Sequence[int], turn: float = TURN, gap: float = 0.34) -> list[float]:
+    """Where to put layers of these sizes along the axis, so that they are evenly spaced on screen."""
+    cos, sin = np.cos(np.radians(turn)), np.sin(np.radians(turn))
+    drawn, xs = [plate_size(n) for n in sizes], [0.0]
+    for i, (a, b) in enumerate(zip(drawn, drawn[1:])):
+        xs.append(xs[-1] + ((a + b) / 2 * sin + gap) / cos + (0.45 if i else 0))
+    return xs
+
+
+def facing(x: float, y: float, side: float, size: float = IMAGE_SIZE) -> dict[str, Any]:
+    """The pose that shows the image plate, or one of another ``size``, flat at this place and size on screen."""
+    k = side / size
+    return {"plain": (90, 0, 0), "center": (0, (MIDDLE[1] - y) / k, x / k), "width": config.frame_width / k}
 
 
 class View:
@@ -372,8 +460,10 @@ class Explainer(Scene):
         strip = Rectangle(width=15, height=1.2, stroke_width=0, fill_color=BG, fill_opacity=1)
         self.add(strip.move_to(DOWN * 3.5).set_z_index(999))
 
-    def say(self, s: str, color: str = INK, size: float = 34) -> None:
-        new = text(s, size, color).move_to(DOWN * 3.45)
+    def say(self, s: str, color: str = INK, size: float = 34, parts: dict[str, str] | None = None) -> None:
+        new = text(s, size, color, parts).move_to(DOWN * 3.45)
+        if new.width > 13.4:
+            new.scale_to_fit_width(13.4)
         new.set_z_index(1000)
         old, self.line = self.line, new
         if old:
@@ -392,6 +482,12 @@ class Explainer(Scene):
             else:
                 out += Explainer.fade(value, t.shown, **timing)
         return out
+
+    @staticmethod
+    def flow(layers: Sequence[Layer], seconds: float, maps: Any = None) -> Any:
+        """Show layers and fill them in one after the other, optionally with new maps."""
+        return LaggedStart(*(AnimationGroup(*Explainer.fade(1, layer), *layer.compute(maps and maps[i]))
+                             for i, layer in enumerate(layers)), lag_ratio=0.55, run_time=seconds)
 
     def show(self, *things: Any, run_time: float = 0.6) -> None:
         self.play(*self.fade(1, *things), run_time=run_time)

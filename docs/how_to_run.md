@@ -93,6 +93,24 @@ pretty-prints the bucket sweeps as a Markdown table.
     Generate batches directly on the GPU. ~3x faster than the PIL
     workers. Solid backgrounds and filled shapes only.
 
+--coord-head average / --coord-loss l1
+    Task single: answer with the average position of the last grid's cells,
+    weighted by a learned score, instead of dense layers; and train on plain
+    instead of squared error. utils/coord_loss.py lists all error functions;
+    join several with +.
+
+--second-look
+    With task single or heatmap: the same network also looks at the image shrunk to
+    half its size, and learns which of the two looks to trust.
+
+--start-from runs/a
+    Continue from a trained run of the same model, for example with another
+    error function.
+
+--head-norm
+    Affects: single. Normalizes the hidden layer. Without it, training silences
+    most of that layer's units for good (4 to 16 of 256 still work).
+
 --heatmap-stride {1, 2, 4, 8}
     Output stride for heatmap models. 1 = exact-pixel, 4 = fast.
 
@@ -100,6 +118,28 @@ pretty-prints the bucket sweeps as a Markdown table.
     Size of the heatmap and segmentation models. Parameters grow with width^2.
     Depth sets how much of the image an output pixel sees, about 2^(depth+2) px:
     use at least the size of your largest object. Defaults 32 and 4.
+
+--branches 8x4,8x6
+    Combine several small models (WIDTHxDEPTH each) into one heatmap or
+    segmentation model. Each branch reads the image on its own and a small
+    layer joins them. This trains everything together.
+
+--branch-runs runs/a,runs/b  [--freeze-branches]
+    Build the same thing from models you already trained: their weights are
+    loaded and only the joining layer starts fresh. With --freeze-branches the
+    trained parts stay fixed; without it everything is fine-tuned together.
+
+--split-jobs
+    With two --branches (task heatmap): the first only names the shape and the
+    second only finds it, with nothing to mix them.
+
+--skip
+    Heatmap and segmentation models: pass fine detail from the encoder straight
+    to the decoder. Needs an output stride of at least 2.
+
+--separable
+    Heatmap and segmentation models: split each layer in two, as MobileNet does.
+    Several times fewer parameters at the same width.
 
 --num-shapes-min / --num-shapes-max
     Range of shapes per image (multi tasks).
@@ -117,6 +157,10 @@ pretty-prints the bucket sweeps as a Markdown table.
     1e-4 is the working default for the simple encoder. ResNet variants
     need ~1e-5 or they collapse to constant predictions early in
     training.
+
+--lr-decay cosine
+    Shrink the learning rate smoothly to zero over the run. Without it the
+    model keeps taking full-size steps and its accuracy wobbles to the end.
 
 --lambda-class / --lambda-conf
     Loss weights for the multi_loss. Default 1.0 each. Bumping
@@ -193,9 +237,8 @@ visible at a glance. Mental model for what each one tells you:
 ## Adding a new dataset
 
 The path is via `data/synthetic_shapes_dataset.py` (CPU+PIL) or
-`data/gpu_shapes.py` (GPU rasterizer). The CPU path is more flexible
-(textures, noise, outlines); the GPU path is faster but limited to
-solid backgrounds and filled shapes.
+`data/gpu_shapes.py` (GPU rasterizer). Both draw every setting of
+`DatasetConfig`; the GPU path is much faster.
 
 For an entirely new domain (e.g. lines, letters), look at
 `data/synthetic_lines_dataset.py` for the shape of the API, and

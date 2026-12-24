@@ -1,0 +1,120 @@
+[
+ {
+  "test_seed": 20261230,
+  "run": "fixed_joint_n100000_long_s1",
+  "config": {
+   "task": "heatmap",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 32,
+   "depth": 4,
+   "head_norm": false,
+   "branches": [
+    "8x4",
+    "8x6"
+   ],
+   "freeze_branches": false,
+   "skip": false,
+   "train_set_size": 100000,
+   "lr": 0.001,
+   "lr_decay": "cosine",
+   "lambda_class": 1.0,
+   "epochs": 1500,
+   "seed": 1
+  },
+  "params": 72342,
+  "by_size": {
+   "20-40": {
+    "median_px": 0.245,
+    "mean_px": 0.294,
+    "accuracy": 0.9981
+   },
+   "40-64": {
+    "median_px": 0.197,
+    "mean_px": 0.22,
+    "accuracy": 1.0
+   },
+   "64-96": {
+    "median_px": 0.192,
+    "mean_px": 0.213,
+    "accuracy": 1.0
+   },
+   "96-128": {
+    "median_px": 0.257,
+    "mean_px": 0.309,
+    "accuracy": 1.0
+   }
+  },
+  "memorization": {
+   "new": {
+    "median_px": 0.226,
+    "mean_px": 0.267,
+    "accuracy": 0.9999
+   },
+   "trained_on": {
+    "median_px": 0.214,
+    "mean_px": 0.254,
+    "accuracy": 1.0
+   }
+  }
+ },
+ {
+  "test_seed": 20261230,
+  "run": "fixed_joint_n10000_long_s1",
+  "config": {
+   "task": "heatmap",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 32,
+   "depth": 4,
+   "head_norm": false,
+   "branches": [
+    "8x4",
+    "8x6"
+   ],
+   "freeze_branches": false,
+   "skip": false,
+   "train_set_size": 10000,
+   "lr": 0.001,
+   "lr_decay": "cosine",
+   "lambda_class": 1.0,
+   "epochs": 1500,
+   "seed": 1
+  },
+  "params": 72342,
+  "by_size": {
+   "20-40": {
+    "median_px": 0.461,
+    "mean_px": 0.568,
+    "accuracy": 0.9565
+   },
+   "40-64": {
+    "median_px": 0.343,
+    "mean_px": 0.384,
+    "accuracy": 0.9987
+   },
+   "64-96": {
+    "median_px": 0.325,
+    "mean_px": 0.359,
+    "accuracy": 0.9999
+   },
+   "96-128": {
+    "median_px": 0.417,
+    "mean_px": 0.502,
+    "accuracy": 0.9987
+   }
+  },
+  "memorization": {
+   "new": {
+    "median_px": 0.384,
+    "mean_px": 0.449,
+    "accuracy": 0.9922
+   },
+   "trained_on": {
+    "median_px": 0.158,
+    "mean_px": 0.237,
+    "accuracy": 0.9996
+   }
+  }
+ }
+]

@@ -15,12 +15,15 @@ from torch.utils.data import Dataset
 from torch.utils.data._utils.collate import default_collate
 
 from data.annotations import (
+    ANY_COLOR,
     Annotation,
     AnnotationEncoder,
     BackgroundType,
     BoundingBox,
+    ColorRange,
     ShapeOutline,
     ShapeType,
+    colors_near,
     validate_shape_size_range,
 )
 
@@ -112,16 +115,17 @@ def color_distance(c1: rgb_color_type, c2: rgb_color_type) -> float:
 
 def select_shape_color(bg_color: rgb_color_type,
                        threshold: float = 50,
-                       rng: Optional[random.Random] = None) -> rgb_color_type:
-    """Pick a color that is sufficiently different from the background."""
+                       rng: Optional[random.Random] = None,
+                       color_range: ColorRange = ANY_COLOR,
+                       max_distance: float = 0.0) -> rgb_color_type:
+    """Pick a color that is sufficiently different from the background, and with
+    ``max_distance`` not too different either."""
     r = rng if rng is not None else random
-    candidate = cast("rgb_color_type", tuple(r.randint(0, 255) for _ in range(3)))
+    allowed = colors_near(color_range, bg_color, max_distance)
+    candidate = cast("rgb_color_type", tuple(r.randint(*c) for c in allowed))
     for _ in range(10):
-        candidate = cast(
-            "rgb_color_type",
-            tuple(r.randint(0, 255) for _ in range(3))
-        )
-        if color_distance(candidate, bg_color) > threshold:
+        candidate = cast("rgb_color_type", tuple(r.randint(*c) for c in allowed))
+        if threshold < color_distance(candidate, bg_color) <= (max_distance or math.inf):
             return candidate
     return candidate
 
@@ -162,7 +166,12 @@ class ShapeDataset(Dataset[tuple[Any, list[Annotation]]]):
                  with_instances: bool = False,
                  blur: float = 0.0,
                  color_threshold: float = 50.0,
-                 reseed_each_epoch: bool = True,):
+                 reseed_each_epoch: bool = True,
+                 outline_chance: float = 1.0,
+                 noise_std: float = 10.0,
+                 shape_color_range: ColorRange = ANY_COLOR,
+                 background_color_range: ColorRange = ANY_COLOR,
+                 max_color_distance: float = 0.0,):
         validate_shape_size_range(image_size, shape_size_range)
         need_label = with_masks or with_instances
         if need_label and fixed_dataset:
@@ -175,6 +184,11 @@ class ShapeDataset(Dataset[tuple[Any, list[Annotation]]]):
         self.with_instances = with_instances
         self.blur = blur
         self.color_threshold = color_threshold
+        self.outline_chance = outline_chance
+        self.noise_std = noise_std
+        self.shape_color_range = shape_color_range
+        self.background_color_range = background_color_range
+        self.max_color_distance = max_color_distance
         self.num_images = num_images
         self.image_size = image_size
         self.num_shapes_range = num_shapes_range
@@ -350,7 +364,7 @@ class ShapeDataset(Dataset[tuple[Any, list[Annotation]]]):
             background = rng.choice(choices)
 
         if background == BackgroundType.SOLID:
-            bg_color = tuple(rng.randint(0, 255) for _ in range(3))
+            bg_color = tuple(rng.randint(*c) for c in self.background_color_range)
             img = Image.new('RGB', self.image_size, bg_color)
         elif background == BackgroundType.TEXTURE:
             noise_array = np.uint8(
@@ -373,7 +387,10 @@ class ShapeDataset(Dataset[tuple[Any, list[Annotation]]]):
         mask_specs: list[tuple[str, Any, int, bool, int]] = []
         for _ in range(num_shapes):
             shape_type = rng.choice(self.shape_types)
-            shape_color = select_shape_color(bg_color, threshold=self.color_threshold, rng=rng)
+            shape_color = select_shape_color(
+                bg_color, threshold=self.color_threshold, rng=rng,
+                color_range=self.shape_color_range, max_distance=self.max_color_distance,
+            )
 
             min_size, max_size = self.shape_size_range
             max_width = min(max_size, self.image_size[0] // 2)
@@ -404,11 +421,14 @@ class ShapeDataset(Dataset[tuple[Any, list[Annotation]]]):
             draw = ImageDraw.Draw(img)
             max_outline = min(shape_width, shape_height)
             max_outline = int(round(max_outline / 2))
-            if self.shape_outline == ShapeOutline.RANDOM:
+            outline = self.shape_outline
+            if self.outline_chance < 1 and rng.random() >= self.outline_chance:
+                outline = ShapeOutline.FILL
+            if outline == ShapeOutline.RANDOM:
                 outline_width = rng.randint(ShapeOutline.THIN.value, max_outline)
             else:
-                outline_width = self.shape_outline.value
-            use_fill = self.shape_outline == ShapeOutline.FILL or outline_width == max_outline
+                outline_width = outline.value
+            use_fill = outline == ShapeOutline.FILL or outline_width == max_outline
 
             if shape_type == ShapeType.RECTANGLE:
                 if self.rotate_shapes:
@@ -417,7 +437,7 @@ class ShapeDataset(Dataset[tuple[Any, list[Annotation]]]):
                     rotated_corners, bbox = self.rotate_shape_points(corners, center)
                     if need_label:
                         mask_specs.append(("polygon", rotated_corners, shape_type.value, use_fill, outline_width))
-                    if self.shape_outline == ShapeOutline.FILL or outline_width == max_outline:
+                    if use_fill:
                         draw.polygon(
                             rotated_corners,
                             fill=shape_color
@@ -431,7 +451,7 @@ class ShapeDataset(Dataset[tuple[Any, list[Annotation]]]):
                 else:
                     if need_label:
                         mask_specs.append(("rectangle", list(bbox), shape_type.value, use_fill, outline_width))
-                    if self.shape_outline == ShapeOutline.FILL or outline_width == max_outline:
+                    if use_fill:
                         draw.rectangle(
                             bbox,
                             fill=shape_color
@@ -445,7 +465,7 @@ class ShapeDataset(Dataset[tuple[Any, list[Annotation]]]):
             elif shape_type == ShapeType.CIRCLE:
                 if need_label:
                     mask_specs.append(("ellipse", list(bbox), shape_type.value, use_fill, outline_width))
-                if self.shape_outline == ShapeOutline.FILL or outline_width == max_outline:
+                if use_fill:
                     draw.ellipse(
                         bbox,
                         fill=shape_color
@@ -469,7 +489,7 @@ class ShapeDataset(Dataset[tuple[Any, list[Annotation]]]):
                     points, bbox = self.rotate_shape_points(points, center)
                 if need_label:
                     mask_specs.append(("polygon", points, shape_type.value, use_fill, outline_width))
-                if self.shape_outline == ShapeOutline.FILL or outline_width == max_outline:
+                if use_fill:
                     draw.polygon(
                         points,
                         fill=shape_color
@@ -490,7 +510,7 @@ class ShapeDataset(Dataset[tuple[Any, list[Annotation]]]):
             annotations.append(ann)
 
         if self.add_noise:
-            img = add_gaussian_noise(img, np_rng=np_rng)
+            img = add_gaussian_noise(img, std=self.noise_std, np_rng=np_rng)
         if self.blur > 0:
             img = img.filter(ImageFilter.GaussianBlur(radius=self.blur))
 

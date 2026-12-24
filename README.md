@@ -17,23 +17,53 @@ property of the data can be changed on its own to see what breaks.
 
 ## Findings
 
-**What you ask a network to predict can matter more than its size.** A network that draws
-a map peaking at a shape's center finds it to within 0.7 to 6.7 px, depending on shape
-size. One that outputs x and y directly is 14 to 18 px off, with 21 times the parameters.
+**Do not make a network learn what you already know.** To say where a shape is, the usual
+network flattens its last grid into a list and works out x and y with millions of weights.
+We kept the grid, let the network only decide which cells lie on the shape, and wrote the
+positions of the cells in ourselves. It is typically 0.04 to 0.12 px off, about three
+times as precise, with 86 times fewer parameters. (On images this simple, [a few
+hand-written
+rules](docs/reports/01_coordinates_vs_heatmap.md#does-this-need-a-network-at-all) are more
+precise still. What we study here is how networks learn.)
 
-![Median center error by shape size: the map model stays below 7 px, the coordinate model above 13 px](docs/reports/images/01_coordinates_vs_heatmap.png)
+![Median center error by shape size for four networks: dense layers trained our first way at 2 to 4 px, a map at about 0.2 px, dense layers with position counting more at 0.14 to 0.34 px, and the average at 0.04 to 0.12 px](docs/reports/images/01_three_ways.png)
 
-**A model cannot find the middle of something it cannot see across.** Shallow models lost
+**Before blaming the design, look at the grade.** For most of this project our coordinate
+network looked like a bad idea. It named every shape right and was always a few px off. In
+the number it was trained on, position counted for almost nothing next to the name.
+Changing that one line made the same network 12 to 16 times more precise. The report tells
+[how we got it wrong twice](docs/reports/01_coordinates_vs_heatmap.md#what-we-got-wrong).
+
+**A map cannot mark the middle of something it cannot see across.** Shallow map models lost
 large shapes however they were trained. Adding one layer of depth cut the error on the
 largest shapes from 7.6 to 1.2 px, for 10,000 extra parameters.
 
 ![Median center error by shape size for four depths: shallow models fail on shapes larger than what they can see](docs/reports/images/02_depth.png)
 
-Every number is an average over three training runs, scored on images no model has seen.
-The full write-ups are [report 1](docs/reports/01_coordinates_vs_heatmap.md) and
-[report 2](docs/reports/02_how_far_a_model_sees.md). More are in progress, on [training
-settings, model size, combining small models and how established models
-compare](docs/reports/README.md).
+**Two small networks trained side by side divided the job between them.** We joined a shallow
+and a deep one, expecting them to split small shapes from large. Instead one learned to find
+the shape and the other to name it, in nine out of nine trainings, without being told to.
+Together they come within 0.03 px of a single network 2.5 times their size.
+
+![The deep branch alone finds shapes to within 1 px, but names read from it are little better than guesses. The shallow branch alone is 4 to 63 px off, but knows nearly every name](docs/reports/images/07_branch_roles.png)
+
+**Good training was worth more than a bigger model.** Trained three times longer, with a learning rate that
+shrinks, a 46,350-parameter network solves the task in three runs out of three. One four times that size, trained the simple way, never did.
+
+**A model can score perfectly and have learned almost nothing.** Trained on the same 1,000 images over
+and over, a 72,342-parameter network recalled nearly every one of them exactly, and could only guess
+the names of new shapes. This network needed about 3,000 different images to learn *where* a shape is and
+10,000 to learn *what* it is. From 100,000 on, a fixed set was as good as an endless supply.
+
+**Changing images at random was worth a hundred times more of them.** Zoomed, turned, moved and recolored
+each time they were shown, 100 images did as well as 10,000 plain ones.
+
+![Error and names on new images by number of training images. As they are, sets below 10,000 fail. Changed at random, even 100 images nearly solve the task](docs/reports/images/09_stretching_a_small_set.png)
+
+Every number is an average or a count over at least three training runs, scored on images no model
+has seen. The full write-ups, one question each, are in the [reports](docs/reports/README.md). More are
+in progress, on error functions, several shapes, model size, what the training images look
+like, and how established models compare.
 
 ## Run it
 

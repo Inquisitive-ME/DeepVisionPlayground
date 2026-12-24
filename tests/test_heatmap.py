@@ -94,3 +94,39 @@ class TestMultiHeatmapDecodeDedup:
         net = MultiHeatmapNet(num_classes=3, stride=4)
         dec = net.decode(self._plateau_output(), max_objects=5)  # default 2*stride
         assert int((dec.scores[0] > 0.1).sum()) == 1
+
+
+def test_second_look_is_graded_and_read_in_its_own_place():
+    """Two perfect maps, one up close and one from further away: both must decode to the true
+    center, and only the trusted one may count in the loss."""
+    center, stride, cells = torch.tensor([[180.0, 76.0]]), 4, 64
+    places = torch.cat([center, (center - 0.5) / 2 + 64])
+    grid = (places / stride).round().long()
+    heatmap = torch.full((2, 1, cells, cells), -12.0)
+    offset = torch.full((2, 2, cells, cells), 0.5)
+    names = torch.zeros(2, 3, cells, cells)
+    for i, (x, y) in enumerate(grid.tolist()):
+        heatmap[i, 0, y, x] = 12.0
+        offset[i, :, y, x] = places[i] / stride - grid[i] + 0.5
+        names[i, 1 + i, y, x] = 12.0  # the close look says 1, the far one 2
+
+    def out(trust_far):
+        return HeatmapOutput(heatmap, offset, names, stride, trust=torch.tensor([[1 - trust_far, trust_far]]))
+
+    model = CenterHeatmapNet(3, second_look=True)
+    for trust_far, name in ((0.1, 1), (0.9, 2)):
+        found, called = model.decode(out(trust_far))
+        assert torch.allclose(found, center, atol=1e-3) and called.tolist() == [name]
+    assert HeatmapLoss()(out(0.0), center, torch.tensor([1])).total < 0.01
+    assert HeatmapLoss()(out(1.0), center, torch.tensor([1])).total > 5  # the trusted look has the wrong name
+
+
+def test_second_look_trains_and_the_plain_map_is_unchanged():
+    images, centers = torch.rand(2, 3, 256, 256), torch.tensor([[100.0, 90.0], [50.0, 200.0]])
+    assert CenterHeatmapNet(3)(images).trust is None
+    model = CenterHeatmapNet(3, second_look=True)
+    out = model(images)
+    assert out.heatmap.shape[0] == 4 and torch.allclose(out.trust.sum(dim=1), torch.ones(2))
+    HeatmapLoss()(out, centers, torch.tensor([0, 2])).total.backward()
+    assert model.trust is not None and model.trust.weight.grad is not None
+    assert model.trust.weight.grad.abs().sum() > 0

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 import numpy as np
 import torch
@@ -22,14 +22,19 @@ SMALL, LARGE = 955, 1386  # which of the report's test images to follow, in its 
 NUM_SAMPLES = 32
 
 
-def images(size: tuple[int, int], count: int) -> tuple[torch.Tensor, np.ndarray]:
-    """The first ``count`` images the report tests on for shapes of this size, and their centers in px."""
+def test_batches(size: tuple[int, int], count: int, seed: int = TEST_SEED) -> Iterator[tuple[torch.Tensor, np.ndarray]]:
+    """The images ``eval_by_size`` tests on for shapes of this size, 100 at a time, with their centers in px."""
     config = DatasetConfig.default_for_task("heatmap").merged({"shape_size_range": size})
-    loader = build_gpu_loader(config, batch_size=100, num_images=count, image_size=(256, 256), seed=TEST_SEED,
+    loader = build_gpu_loader(config, batch_size=100, num_images=count, image_size=(256, 256), seed=seed,
                               device=torch.device("cpu"), reseed_each_epoch=True)
-    batches = list(loader)
-    centers = np.array([a[0]["center"] for _, anns in batches for a in anns]) * 256
-    return torch.cat([x for x, _ in batches])[:count], centers[:count]
+    for x, anns in loader:
+        yield x, np.array([a[0]["center"] for a in anns]) * 256
+
+
+def images(size: tuple[int, int], count: int) -> tuple[torch.Tensor, np.ndarray]:
+    """The first ``count`` of them, together."""
+    pictures, centers = zip(*test_batches(size, count))
+    return torch.cat(pictures)[:count], np.concatenate(centers)[:count]
 
 
 def to_uint8(x: torch.Tensor) -> np.ndarray:
@@ -49,18 +54,24 @@ def varied(x: torch.Tensor) -> list[int]:
     return picked
 
 
-@torch.no_grad()
-def layers(model: Any, image: torch.Tensor, keep: list[list[int]]) -> dict[str, np.ndarray]:
-    """The ``keep`` channels of every layer after its ReLU, and the output map. An empty ``keep`` is filled in."""
+def feature_maps(modules: Any, image: torch.Tensor, keep: list[list[int]]) -> dict[str, np.ndarray]:
+    """The ``keep`` channels of every layer, after its ReLU. An empty ``keep`` is filled in."""
     found: dict[str, np.ndarray] = {}
     x, picks = image[None], iter(keep[:])
-    for module in (*model.encoder, *model.decoder):
+    for module in modules:
         x = module(x)
         if isinstance(module, torch.nn.ReLU):
             channels = next(picks, None) or varied(x[0])
             found[f"layer{len(found) + 1}"] = x[0, channels].cpu().numpy().astype(np.float16)
             if len(found) > len(keep):
                 keep.append(channels)
+    return found
+
+
+@torch.no_grad()
+def layers(model: Any, image: torch.Tensor, keep: list[list[int]]) -> dict[str, np.ndarray]:
+    """What a map model computes for an image: some of every layer, the output map, and the point read off it."""
+    found = feature_maps((*model.encoder, *model.decoder), image, keep)
     out = model(image[None])
     found["heatmap"] = torch.sigmoid(out.heatmap)[0, 0].cpu().numpy().astype(np.float16)
     found["prediction"] = model.decode(out)[0][0].cpu().numpy()

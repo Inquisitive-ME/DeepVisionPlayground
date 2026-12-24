@@ -86,6 +86,21 @@ widening it did not help either: width adds parameters, but not reach.
 This corrects an earlier note from May, which blamed the large-shape error on predicting
 centers from a map. The same kind of map works well once the model can see far enough.
 
+## An exception we found later
+
+This holds for a *map*, where one spot has to know by itself that it is the center.
+[Report 1](01_coordinates_vs_heatmap.md) has a network that asks an easier question: is
+this cell on the shape? It then averages the positions of all the cells that say yes. Each
+of its cells sees only 31 px, and it still finds the center of a 128 px shape to within
+0.05 px. It needs its normalization layers for that. They take the whole image into account, so
+a cell can know more than its 31 px show. Without them the network is typically 1.2 to 1.5 px
+off (one training, in [`data/02_without_normalization.json`](data/02_without_normalization.json)).
+But that is so at every size, also for the smallest shapes, which nearly fit into 31 px. So
+this run does not show that the wider view is what helps.
+
+So the rule is not "see the whole shape", but "do not ask one spot for something it cannot
+see".
+
 ## Reproduce it
 
 ```bash
@@ -97,4 +112,4 @@ python -m scripts.make_report_figures
 ```
 
 The re-check on new images is in
-[`data/02_depth_new_images.json`](data/02_depth_new_images.json), and the 24 tuning runs are in [`data/03_training_settings.json`](data/03_training_settings.json).
+[`data/02_depth_new_images.json`](data/02_depth_new_images.json), and the 24 tuning runs are in [`data/05_training_settings.json`](data/05_training_settings.json).

@@ -21,6 +21,10 @@ ignore_missing_imports = true  # Ignore missing type hints for torchvision
 module = ["manim.*", "av.*"]
 ignore_missing_imports = true  # Installed only in the animations environment
 
+[[tool.mypy.overrides]]
+module = "rfdetr.*"
+ignore_missing_imports = true  # Installed only in the benchmarks environment
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"

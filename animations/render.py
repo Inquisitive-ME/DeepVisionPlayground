@@ -50,8 +50,12 @@ def join(clips: list[Path], out: Path) -> None:
                     dst.mux(packet)
 
 
-def gif(clips: list[Path], out: Path, width: int, fps: int, colors: int = 96, noise: int = 12) -> None:
-    """Keep it small: one palette, and a pixel that changes by less than ``noise`` stays as it was until it settles."""
+def gif(clips: list[Path], out: Path, width: int, fps: int, colors: int = 96, noise: int = 12,
+        settled: int = 4) -> None:
+    """Keep it small: one palette, and a pixel that changes by less than ``noise`` stays as it was until it settles.
+
+    Even then it is only updated if it is ``settled`` levels off: lower is larger, but leaves no faint ghosts.
+    """
     size, frames = (width, width * 9 // 16), []
     held = last = np.zeros((size[1], size[0], 3), np.int16)
     for clip in clips:
@@ -61,7 +65,7 @@ def gif(clips: list[Path], out: Path, width: int, fps: int, colors: int = 96, no
                 if int(i / step) != int((i - 1) / step) or i == 0:
                     new = np.asarray(frame.to_image().resize(size, Image.Resampling.LANCZOS), np.int16)
                     off, moved = (abs(new - old).max(axis=-1, keepdims=True) for old in (held, last))
-                    held, last = np.where((off >= noise) | ((off >= 4) & (moved < 2)), new, held), new
+                    held, last = np.where((off >= noise) | ((off >= settled) & (moved < 2)), new, held), new
                     frames.append(Image.fromarray(held.astype(np.uint8)))
     # count each color by the root of its area, or the dark background would take the whole palette
     seen = np.concatenate([np.asarray(f).reshape(-1, 3) for f in frames[::max(1, len(frames) // 40)]])
@@ -83,6 +87,7 @@ def main() -> None:
     p.add_argument("--reuse", action="store_true", help="Keep parts that are already rendered, even if outdated")
     p.add_argument("--gif", type=Path, help="Also write a GIF here")
     p.add_argument("--gif-parts", nargs="+", help="Only these scenes in the GIF")
+    p.add_argument("--gif-clean", action="store_true", help="No faint ghosts in dark areas, for about 25%% more bytes")
     p.add_argument("--jobs", type=int, default=8)
     args = p.parse_args()
 
@@ -94,7 +99,8 @@ def main() -> None:
     join(list(clips.values()), video)
     print(f"wrote {video}")
     if args.gif:
-        gif([clips[n] for n in args.gif_parts or names], args.gif, width=720, fps=8)
+        gif([clips[n] for n in args.gif_parts or names], args.gif, width=720, fps=8,
+            **({"noise": 8, "settled": 1} if args.gif_clean else {}))
         print(f"wrote {args.gif} ({args.gif.stat().st_size / 1e6:.1f} MB)")
 
 
