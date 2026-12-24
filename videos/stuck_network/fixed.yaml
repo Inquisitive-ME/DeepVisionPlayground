@@ -1,4 +1,4 @@
-# The same network. Only the last line is new.
+# The same network and the same squared error, but the center counts 512 times as much as in stuck.yaml.
 name: fixed
 task: single
 encoder: simple_gn        # a few small convolutions
@@ -9,4 +9,5 @@ lr_decay: cosine
 num_val_images: 1000
 gpu_data: true
 seed: 1
-coord_loss: l1            # plain distance instead of squared, in steps of 4 px
+coord_loss: mse_cells     # the same squared error, times 4,096
+lambda_class: 8           # the name counts 8 times, so the center counts 4,096 / 8 = 512 times as much
