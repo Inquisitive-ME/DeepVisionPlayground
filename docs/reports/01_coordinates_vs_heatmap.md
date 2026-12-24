@@ -72,7 +72,7 @@ Two things made the difference, one after the other:
   first was trained with squared error on positions from 0 to 1, where a 2.5 px miss costs 0.0001. Next to the
   naming part of the grade, position counted for almost nothing, and the network treated it that way. In
   the second, the plain distance counts instead of its square, in units of 4 px, so a small miss costs far more. The price is in the names: the smallest shapes
-  drop from 99.9% to about 98%, and in noise the loss is far bigger (below). Report 12 takes this apart.
+  drop from 99.9% to about 98%, and in noise the loss is far bigger (below). [Report 12](12_wrong_error.md) takes this apart.
 - **Keeping the grid: another 3 times, with 86 times fewer parameters.**
 
 Neither is enough alone. The averaging network trained with the old grading is 8 to 9 px off (one run).
