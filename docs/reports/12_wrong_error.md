@@ -75,7 +75,15 @@ Yes. All of these measure the miss in steps of 4 px and count as they are:
 Squared error stops pushing when the answer gets close: half the miss, a quarter of the cost. A plain distance keeps pushing
 just as hard at half a pixel as at ten. Two of the choices lost the names for good, which is the same trade as above.
 
-<!-- LEARNED -->
+### Can the network learn the weighting by itself?
+
+Partly. [Kendall et al. (2018)](https://arxiv.org/abs/1705.07115) add one number per job that the network learns along with
+everything else. Trained like this from the start, with the first, badly scaled error, our network ends 1.5 to 1.8 px off in
+three trainings, instead of 2.8 to 3.5, and names everything correctly. It ends up counting the center 5 to 13 times as much. A
+weight of 64, chosen by hand, gives 1.1 px, and 512 gives 0.8.
+
+Our explanation, not tested: the method gives more weight to an error that has become small. The center's error starts out tiny,
+so its weight grows. But when the names are nearly perfect, their error is tiny as well, and their weight grows too.
 
 ## What this shows
 
@@ -96,6 +104,7 @@ just as hard at half a pixel as at ten. Two of the choices lost the names for go
   Differences between neighbors can be chance. The loss of names at the high end is far larger than any spread we have seen.
 - **One network, one task, clean images.** The best weighting depends on the scale of both errors, so the numbers will not
   carry over to another network. The test will.
+- **Learned weights:** three trainings, with the plain form of the method only.
 - **Counting more has a price in noise,** see [report 1](01_coordinates_vs_heatmap.md): there the names suffer more.
 
 ## Reproduce it
@@ -114,7 +123,8 @@ python -m scripts.run_training $BASE --epochs 500 --seed 11 --start-from runs/<s
 # make the center count 8, 64, 512, 4,096 and 32,768 times
 python -m scripts.run_training $BASE --epochs 1500 --seed 1 --coord-loss mse_cells --lambda-class 64
 # other errors: --coord-loss huber, l1, sqrt, distance, log or mse_cells+l1
+# learned weights: --learned-weights on the branch feat/segmentation-lines, not in main yet
 ```
 
-The numbers are in [`data/12_unstuck.json`](data/12_unstuck.json), [`data/12_error_functions.json`](data/12_error_functions.json) and
-[`data/12_bigger_network.json`](data/12_bigger_network.json).
+The numbers are in [`data/12_unstuck.json`](data/12_unstuck.json), [`data/12_error_functions.json`](data/12_error_functions.json),
+[`data/12_bigger_network.json`](data/12_bigger_network.json) and [`data/12_learned_weights.json`](data/12_learned_weights.json).
