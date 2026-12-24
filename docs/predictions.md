@@ -1003,4 +1003,22 @@ All of them are at least ten times as far off as the vote (0.05 px in the middle
 
 **Refuted if** one of them is less than 0.5 px off in the middle and names at least 99%. Then our small networks have no case here.
 
-**Result:** open.
+**Result (December 24, 2026): not refuted, but Florence-2 is much better than I said.** 300 images, one run each, without any
+training on our shapes:
+
+| Model | Parameters | Named correctly | Pointing at the center: middle value, average | Middle of its box: middle value, average | Box overlap (IoU) |
+|---|---:|---:|---:|---:|---:|
+| Florence-2, asked for "a shape" | 231 million | 95% (in its captions) | cannot point | **0.4 px, 2.0 px** | **0.93** |
+| Qwen3.5, images at 768 px | 853 million | 99.7% | 26 px, 31 px | 11 px, 15 px | 0.63 |
+| Qwen3.5, images at 256 px | 853 million | 88% | 87 px, 91 px | not compared | not compared |
+| SmolVLM2 | 256 million | 69% | answers 0, 0 nearly every time | no box in half of the answers | |
+| Our vote, three trainings, same images | 98,436 | 100% | 0.05 px, 0.08 px | has no box | |
+
+- **What held:** the names of Qwen3.5 (at least 90%) and SmolVLM2 (60 to 90%), and that SmolVLM2 cannot place the center.
+- **What did not:** I had said that all of them are at least ten times as far off as the vote. Florence-2 is about seven times as far off
+  in the middle value, 25 times on average. For Qwen3.5 I had said 3 to 12 px. Only the middle of its box is that close, not its point.
+- **Florence-2 almost solves the boxes without training.** 88% of them overlap by more than 0.9. Four of 300 miss the shape.
+- **A change after the first look:** the boxes are compared with the pixels of the shape. Our own labels round boxes to whole pixels and
+  count from the middle of a pixel, which made Florence-2 look 1.1 px off.
+- Florence-2 always enlarges to 768 px by itself, so the two sizes gave the same answers. Other questions might get better answers
+  from Qwen3.5 and SmolVLM2. We tried one wording each.
