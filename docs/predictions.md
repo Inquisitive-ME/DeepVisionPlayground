@@ -1632,7 +1632,26 @@ Pretrained and from scratch, on 100, 1,000 and 10,000 images, as long as in 54. 
 
 **Refuted if** the usual head comes within a factor of 1.5 of ours, pretrained with 10,000 images. Then the pooling costs nothing worth mentioning.
 
-**Result:** open.
+**Result** (December 24, 2026, one training each; median miss of the center and shapes correct, both averaged over the four size groups):
+
+| | Head | 100 images | 1,000 images | 10,000 images |
+|---|---|---:|---:|---:|
+| MobileNetV3 small, pretrained | usual, pooled | 6.73 px, 79.7% | 3.01 px, 98.6% | 1.07 px, 99.9% |
+| MobileNetV3 small, pretrained | **ours, on the grid** | 2.16 px, 82.3% | 1.00 px, 98.7% | 0.27 px, 99.9% |
+| MobileNetV3 small, from scratch | usual, pooled | 6.93 px, 37.9% | 3.49 px, 45.0% | 1.39 px, 96.8% |
+| MobileNetV3 small, from scratch | **ours, on the grid** | 4.08 px, 40.8% | 1.80 px, 61.3% | 0.46 px, 97.8% |
+| EfficientNet-B0, pretrained | usual, pooled | 3.48 px, 95.1% | 1.79 px, 99.8% | 0.72 px, 100.0% |
+| EfficientNet-B0, pretrained | **ours, on the grid** | 1.14 px, 93.7% | 0.47 px, 100.0% | 0.15 px, 100.0% |
+| EfficientNet-B0, from scratch | usual, pooled | 7.92 px, 41.3% | 4.90 px, 51.7% | 2.84 px, 97.7% |
+| EfficientNet-B0, from scratch | **ours, on the grid** | 2.57 px, 47.0% | 1.24 px, 85.6% | 0.37 px, 99.1% |
+
+- *The usual head, pretrained, 3 to 8 px with 1,000 images, 1.5 to 4 px with 10,000:* only MobileNet with 1,000 images, just about. It is better than I expected: 3.0 and 1.8 px with 1,000, 1.1 and 0.7 px with 10,000.
+- *Our head, pretrained, below 1.5 px with 1,000 and below 0.7 px with 10,000:* yes, 1.0 and 0.5 px, then 0.27 and 0.15 px. *At least 3 times closer:* yes for three of four, 3.8 to 5.0 times, and MobileNet with 1,000 images is right at the limit (2.998).
+- *The names within 2 points of 54, pretrained and from 1,000 images on:* yes.
+- *From scratch with 1,000 images, the usual head more than 8 px off:* no, 3.5 and 4.9 px.
+
+Not refuted. The same model, the same images and about the same number of parameters (with MobileNet even 39% fewer), and the center is 3 to 5 times closer, only because the last layers keep the grid. The advantage holds
+from scratch, too (1.7 to 7.6 times). One training each, so small differences mean nothing.
 
 ## 56. A small YOLOv1 of our own: what does each of its ideas bring?
 
