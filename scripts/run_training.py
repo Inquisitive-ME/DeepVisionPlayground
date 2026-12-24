@@ -636,7 +636,7 @@ def _build_sweep_loader(
 
 
 def build_targets_multi(annotations, device):
-    """Centers, classes and sizes, one tensor per image. They go to the device together: a transfer per image is slow."""
+    """Centers, classes and sizes, one tensor per image. They go to the device together: one transfer each is slow."""
     counts = [len(ann) for ann in annotations]
     objects = [o for ann in annotations for o in ann]
     centers = torch.tensor([o["center"] for o in objects], dtype=torch.float32, device=device).view(-1, 2)
