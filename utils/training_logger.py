@@ -53,7 +53,14 @@ class TrainingLogger:
         parts = [p for p in (run_name, ts, run_suffix) if p]
         self.run_dir = Path(root) / "_".join(parts)
         if _TB_AVAILABLE and _SummaryWriter is not None:
-            self.run_dir.mkdir(parents=True, exist_ok=True)
+            first, n = self.run_dir, 1
+            while True:  # never share a folder with a run that started in the same second
+                try:
+                    self.run_dir.mkdir(parents=True)
+                    break
+                except FileExistsError:
+                    n += 1
+                    self.run_dir = first.with_name(f"{first.name}_{n}")
             self.writer: Any = _SummaryWriter(log_dir=str(self.run_dir))
         else:
             self.writer = _NoOpWriter()

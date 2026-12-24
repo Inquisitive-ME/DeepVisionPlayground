@@ -67,6 +67,7 @@ class RunConfig:
     match the historical CLI behavior, so a config file can omit anything it
     doesn't change.
     """
+    name: str = ""  # what the run's folder under runs/ is called; "" describes the model instead
     task: str = "single"
     encoder: str = "simple_gn"
     epochs: int = 30
@@ -868,7 +869,7 @@ def main() -> None:
         raise ValueError("train_set_size needs gpu_data and a non-zero seed")
     if cfg.gpu_data:
         if device.type != "cuda":
-            raise RuntimeError("gpu_data requires CUDA")
+            print("No NVIDIA card found: drawing the images and training on the processor, which takes much longer.")
         train_loader: Any = build_gpu_loader(
             train_dc, batch_size=cfg.batch_size, num_images=cfg.num_train_images,
             image_size=img_size, seed=train_seed, device=device,
@@ -969,7 +970,7 @@ def main() -> None:
         model_tag += "_split" if cfg.split_jobs else ""
     else:
         model_tag = f"w{cfg.width}d{cfg.depth}" + ("_skip" if cfg.skip else "") + ("_sep" if cfg.separable else "")
-    run_name = f"{cfg.task}_{model_tag}_{img_size[0]}_bs{cfg.batch_size}"
+    run_name = cfg.name or f"{cfg.task}_{model_tag}_{img_size[0]}_bs{cfg.batch_size}"
     print(f"params: {n_params:,} ({n_trained:,} trained)")
 
     epoch_times: list[float] = []
