@@ -70,6 +70,72 @@ def plain_axes(ax: Any) -> None:
     ax.spines["bottom"].set_color(GRID)
 
 
+FAINT = ("120-441", "60-120", "30-60", "15-30", "8-15")  # color distance to the background, strong to faint
+FINDERS = (("First rule: blur and split", "smooth_and_split", RAMP[0]),
+           ("Better rule: sum over areas", "sum_over_areas", RAMP[2]), ("Network: a map", "hard_map", COLORS[1]))
+
+
+def faint_shapes(out: Path) -> None:
+    runs = load("00_faint.json")
+    sizes = list(runs[0]["by_size"])
+    fig, axes = plt.subplots(2, len(sizes), figsize=(13, 6.4), sharex=True, sharey="row",
+                             gridspec_kw={"wspace": 0.08, "hspace": 0.16})
+    for row, metric, scale, chosen_for in zip(axes, ("mean_px", "accuracy"), (1, 100), ("position", "names")):
+        for ax, size in zip(row, sizes):
+            ax.axvspan(1.5, len(FAINT) - 0.5, color="#f5f5f5", zorder=0)
+            for label, start, color in FINDERS:
+                points = [[scale * r["by_size"][size][metric] for r in runs if r["run"].startswith(start)
+                           and "{color_threshold}-{max_color_distance}".format(**r["test_images"]) == level
+                           and r.get("chosen_for", chosen_for) == chosen_for] for level in FAINT]
+                ax.plot(range(len(FAINT)), [mean(vs) for vs in points], color=color, lw=2, label=label)
+                for x, vs in enumerate(points):
+                    ax.plot([x] * len(vs), vs, "o", ms=7, color=color, mec="white", mew=1.2)
+            plain_axes(ax)
+            ax.set_xlim(-0.3, len(FAINT) - 0.5)
+        row[0].set_ylabel("Average miss (px, log scale)" if scale == 1 else "Named correctly", color=MUTED)
+    for ax, size in zip(axes[0], sizes):
+        ax.set_yscale("log")
+        ax.set_yticks([0.1, 0.3, 1, 3, 10, 30, 100], ["0.1", "0.3", "1", "3", "10", "30", "100"])
+        ax.minorticks_off()
+        ax.set_title(f"{size} px shapes", loc="left", color=INK, fontsize=11)
+    for ax in axes[1]:
+        ax.set_ylim(0, 104)
+        ax.set_yticks(range(0, 101, 25), [f"{v}%" for v in range(0, 101, 25)])
+        ax.axhline(100 / 3, color=MUTED, lw=1.5, ls=(0, (6, 4)), zorder=1)
+        ax.set_xticks(range(len(FAINT)), ["120+", *FAINT[1:]], fontsize=9)
+    axes[1, 0].annotate("guessing: 33%", (-0.2, 100 / 3), xytext=(0, -14), textcoords="offset points",
+                        color=MUTED, fontsize=9)
+    axes[0, 0].annotate("the network trained\non these", (1.6, 0.118), color=MUTED, fontsize=9)
+    fig.supxlabel("Color difference between shape and background: strong on the left, faint on the right",
+                  color=MUTED, fontsize=10, y=0.02)
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), frameon=False, labelcolor=INK, fontsize=10,
+               loc="upper center", bbox_to_anchor=(0.5, 0.0), ncols=3)
+    fig.suptitle("In heavy noise, the first rule loses faint shapes. "
+                 "A better rule finds and names them better than the network",
+                 x=0.125, y=0.96, ha="left", color=INK, fontsize=12)
+    fig.savefig(out / "00_faint_shapes.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def faint_examples(out: Path) -> None:
+    fig, axes = plt.subplots(1, len(FAINT), figsize=(13, 3))
+    for ax, level in zip(axes, FAINT):
+        low, high = map(int, level.split("-"))
+        config = DatasetConfig.default_for_task("single").merged({
+            "color_threshold": low, "max_color_distance": high, "add_noise": True, "noise_std": 50,
+            "shape_size_range": (30, 40)})
+        images, anns = example_images(config, 1, 4)
+        show(ax, images[0])
+        box = anns[0][0]["bbox"]
+        left, top, right, bottom = box.x_min - 8, box.y_min - 8, box.x_max + 8, box.y_max + 8
+        for x, dx in ((left, 8), (right, -8)):
+            for y, dy in ((top, 8), (bottom, -8)):
+                ax.plot([x + dx, x, x], [y, y, y + dy], color="white", lw=2)
+        ax.set_title("120 or more" if low == 120 else level, loc="left", color=INK, fontsize=11)
+    fig.savefig(out / "00_faint_examples.png", dpi=110, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
 def three_ways(out: Path) -> None:
     runs = load("01_three_ways.json")
     ways = (("Dense layers, first way of training", "coord_headnorm_decay", "#b9b9b9"),
@@ -590,8 +656,9 @@ def augment_or_vary(out: Path) -> None:
     plt.close(fig)
 
 
-FIGURES = (three_ways, depth, where_before_what, small_shapes_look_alike, steady_vs_shrinking,
-           joined_vs_single, branch_roles, fixed_vs_unlimited, learning_then_memorizing, stretching_a_small_set)
+FIGURES = (faint_shapes, faint_examples, three_ways, depth, where_before_what, small_shapes_look_alike,
+           steady_vs_shrinking, joined_vs_single, branch_roles, fixed_vs_unlimited, learning_then_memorizing,
+           stretching_a_small_set)
 
 
 def main() -> None:
