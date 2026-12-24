@@ -710,7 +710,27 @@ report 2 with 3, 4 and 6 layers and its settings, with normal, position-by-posit
 **Refuted if** the vote with position-by-position normalization is more than 1 px off at any size, or if the map with 3 layers
 gets no worse on the largest shapes.
 
-**Result:** open.
+**Result (December 24, 2026): refuted. The averages over the whole image do help, and not only in training.** Three trainings each,
+1,000 new images per size group. Average miss on the smallest and on the largest shapes, and names right over all sizes:
+
+| Network | Normalization | Smallest | Largest | Names right |
+|---|---|---:|---:|---:|
+| Map, 3 layers | normal | 2.3 px | 29 px | 97% |
+| | position by position | 4.8 px | 55 px | 54% |
+| | none | 5.7 px | 55 px | 42% |
+| Map, 6 layers | normal | 1.1 px | 1.0 px | 99% |
+| | position by position | 3 px in two trainings, the third learned nothing | the same | 34 to 53% |
+| | none | 3.0 px | 3.0 px | 54% |
+| Vote | normal | 0.2 px | 0.1 px | 100% |
+| | position by position | 1.6 px | 1.7 px | 84 to 96% |
+| | none | 1.9 px | 2.2 px | 85 to 89% |
+
+- **What held:** without the leak, the small map gets much worse on shapes larger than its window.
+- **What did not:** I had said that a normalization position by position is enough for the vote (below 0.3 px) and for the deep map. It is
+  hardly better than none. My limit for "refuted" was 1 px.
+- **So a cell uses what it learns about the whole image,** through the averages of the normalization. That fits the odd one out (29),
+  where these averages were enough to compare shapes.
+- **Open:** all of these had the usual length of training. After 35, 37 and 45, longer training could close part of the gap.
 
 ## 28. How many images does it take to learn a new shape?
 
@@ -732,7 +752,20 @@ network, and with the trained convolutions kept as they are, so that only the la
 **Refuted if** random weights come within 5 points of the continued network at 300 images. Then what it knew about two shapes was
 worth nothing for the third.
 
-**Result:** open.
+**Result (December 24, 2026): not refuted, but I was too optimistic.** Names right over all three shapes, on new images, three trainings each:
+
+| Images | Random weights | Continued | Convolutions kept |
+|---|---:|---:|---:|
+| 30 | 35% | 46% | **65%** |
+| 300 | 38% | 63% | **75%** |
+| 3,000 | 76% | **97%** | 78% |
+
+- **What it knew helps a lot.** 300 images are worth 25 points more to a network that already knows two shapes. I had expected even
+  more: at least 90% with 300.
+- **Few images: keep what is there. Many images: let everything learn.** The kept convolutions win with 30 and 300 images, and stop at
+  78% with 3,000.
+- **The new shape pushes out the old ones.** Before, it named 100% of the rectangles and circles correctly. After continuing with 300 images,
+  it is 67%, and with 30 images 52%. With the convolutions kept, 86% and 79% are left. I had not predicted that.
 
 ## 29. The odd one out: what does it take to compare shapes?
 
