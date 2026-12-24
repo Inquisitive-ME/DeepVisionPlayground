@@ -37,13 +37,14 @@ One training each, with exactly these files. Yours will differ a little.
 ## Why
 
 The network is trained on one number: the error of the center plus the error of the name. In `stuck.yaml`, positions go from 0 to 1,
-so a miss of 3 px is about 0.012. Squared, that's 0.00014. Next to the error of the name, this is almost nothing. Almost nothing isn't
+so a miss of 3 px is about 0.012. Squared and averaged over x and y, that's 0.00007. Next to the error of the name, this is
+almost nothing. Almost nothing isn't
 nothing, so the network isn't really stuck: it learns the center extremely slowly. With `epochs: 6000`, it gets to about 1 px, like
 `fixed.yaml` in a quarter of the time.
 
 - **`fixed.yaml`** keeps the same error and only makes it count more.
-- **`even_better.yaml`** doesn't square the miss and measures it in steps of 4 px. The same 3 px then count as 0.75, about 5,000 times as
-  much. And without the square, the training pushes just as hard when the center is already close.
+- **`even_better.yaml`** doesn't square the miss and measures it in steps of 4 px. The same 3 px then count as 0.4 to 0.5, more than
+  5,000 times as much. And without the square, the training pushes just as hard when the center is already close.
 
 ## Try it yourself
 
