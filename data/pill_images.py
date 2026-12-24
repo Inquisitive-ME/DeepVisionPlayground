@@ -5,12 +5,12 @@
 Every scene has real heights (in px), so the shadows of pills, tray rim and bottle cap come from the light, and fall on
 other pills, too. Two files are written next to the images:
 
-- ``labels.json`` holds what a person would label: a box and its center for every pill, and nothing else. The box goes
-  around the part you can see.
-- ``hidden.json`` holds everything that is not in the labels: the light, what is not a pill, and for each pill, in the
-  order of the labels, how much is covered or in shadow, how far the rim is, and whether it is the wrong kind. No
-  training may read it. It is there to check afterwards whether a search for the reason behind the mistakes found the
-  right one.
+- ``labels.json`` holds what a person would label: for every whole pill a box, its center, and its type. The box goes
+  around the part you can see. Pieces of broken pills and things that are no pills have no label.
+- ``hidden.json`` holds everything that is not in the labels: the light, what is not a pill, every broken piece with the
+  pill it belongs to, and for each pill, in the order of the labels, how much is covered or in shadow, how far the rim
+  is, and whether it is the wrong one. No training may read it. It is there to check afterwards whether a search for the
+  reason behind the mistakes found the right one. It also allows another rule, such as counting two halves as a pill.
 """
 from __future__ import annotations
 
@@ -41,9 +41,16 @@ class PillConfig:
     capsule_chance: float = 0.2  # the rest are round tablets
     on_top: tuple[float, float] = (0.0, 0.08)  # share of the pills that lie on others; more in a full tray
     min_visible: float = 0.5  # no pill is covered more than this leaves
-    wrong_pill_chance: float = 0.15  # one pill of another kind among them
-    cap_chance: float = 0.25  # a bottle cap
-    canister_chance: float = 0.1  # the small white cylinder that keeps the bottle dry
+    mixed_chance: float = 0.3  # two types: half of the time look-alikes, otherwise a few among many
+    wrong_pill_chance: float = 0.2  # one pill that is not like the others, often only a little
+    broken_chance: float = 0.3  # some pills are broken in two
+    num_broken: tuple[int, int] = (1, 4)
+    both_halves_chance: float = 0.5  # otherwise the other half is gone
+    crumbs_chance: tuple[float, float] = (0.1, 0.8)  # without and with broken pills
+    cap_chance: float = 0.15  # a bottle cap, much larger than a pill
+    canister_chance: float = 0.15  # the white cylinder that keeps the bottle dry, from the size of a tablet up
+    lids_chance: float = 0.25  # one to three flat discs with the size and color of the pills
+    dents_chance: float = 0.25  # one to six round marks in the tray, as large as a pill
     light_elevation: tuple[float, float] = (25.0, 75.0)  # degrees above the tray: a low light makes long shadows
     shadow_strength: tuple[float, float] = (0.3, 1.0)  # share of the direct light that a shadow takes away
     noise: float = 2.0
@@ -58,6 +65,16 @@ class Kind:
     height: float
     colors: tuple[tuple[int, int, int], tuple[int, int, int]]
     line: bool  # a line to break it in two, on one of its sides
+
+
+@dataclass(frozen=True)
+class Piece:
+    """One side of a broken pill: what lies beyond a rough line across it."""
+    pill: int  # which broken pill it belongs to
+    side: int  # 1 or -1
+    angle: float
+    offset: float  # px from the middle
+    edge: tuple[float, ...]  # how far the line strays, every 2 px along it
 
 
 @dataclass
@@ -84,15 +101,44 @@ def a_kind(rng: np.random.Generator, cfg: PillConfig) -> Kind:
     return Kind("round", radius, 0, radius * rng.uniform(0.5, 0.8), (color, color), rng.random() < 0.5)
 
 
-def another_kind(rng: np.random.Generator, cfg: PillConfig, kind: Kind) -> Kind:
-    """The wrong pill: half of the time it only has another size or color."""
-    if rng.random() < 0.5:
-        return a_kind(rng, cfg)
-    if rng.random() < 0.5:
-        s = rng.choice([0.8, 1.25])
-        return replace(kind, radius=s * kind.radius, half_length=s * kind.half_length, height=s * kind.height)
+def wrong_kind(rng: np.random.Generator, cfg: PillConfig, kind: Kind) -> tuple[str, Kind]:
+    """(what is wrong with it, the wrong pill): anything from another type to a missing line."""
+    what = str(rng.choice(["type", "color", "size", "line"]))
+    if what == "size":
+        s = rng.choice([0.85, 1.15])
+        return what, replace(kind, radius=s * kind.radius, half_length=s * kind.half_length, height=s * kind.height)
+    if what == "line" and kind.shape != "capsule":
+        return what, replace(kind, line=not kind.line)
+    if what == "type":
+        while (other := a_kind(rng, cfg)).shape == kind.shape:
+            pass
+        return what, other
     color = PILL_COLORS[rng.integers(3, len(PILL_COLORS))]
-    return replace(kind, colors=(color, color))
+    return "color", replace(kind, colors=(color, color))
+
+
+def second_kind(rng: np.random.Generator, cfg: PillConfig, kind: Kind) -> tuple[Kind, Kind, float]:
+    """Both kinds of a mixed tray, and the share of the second one."""
+    if rng.random() < 0.5:
+        while (other := a_kind(rng, cfg)).shape == kind.shape:
+            pass
+        return kind, other, rng.uniform(0.02, 0.15)
+    # Oval tablets and capsules of one color and about one size.
+    radius, color = rng.uniform(9, 12), kind.colors[0]
+    capsule = Kind("capsule", radius, radius * rng.uniform(1.2, 1.7), 2 * radius, (color, color), False)
+    oval = Kind("oval", radius * rng.uniform(0.95, 1.1), capsule.half_length, radius * rng.uniform(1.2, 1.7),
+                (color, color), rng.random() < 0.3)
+    return capsule, oval, rng.uniform(0.1, 0.5)
+
+
+def broken(rng: np.random.Generator, pill: int, kind: Kind, both: bool) -> list[Piece]:
+    """A capsule comes apart in the middle, a tablet breaks anywhere, most often near the middle."""
+    capsule = kind.shape == "capsule"
+    angle = 0.0 if capsule or kind.line else rng.uniform(-0.6, 0.6)
+    offset = 0.0 if capsule else float(np.clip(rng.normal(0, 0.25), -0.5, 0.5)) * (kind.radius + kind.half_length)
+    edge = tuple(float(v) for v in np.convolve(rng.normal(0, 0.2 if capsule else 1.6, 42), [0.25, 0.5, 0.25], "valid"))
+    sides = [1, -1] if both else [int(rng.choice([1, -1]))]
+    return [Piece(pill, side, angle, offset, edge) for side in sides]
 
 
 def settle(centers: np.ndarray, angles: np.ndarray, kinds: list[Kind], walls: np.ndarray, others: list[Any],
@@ -137,9 +183,9 @@ def put(scene: Scene, where: tuple[slice, slice], inside: np.ndarray, height: np
     scene.gloss[where][inside], scene.owner[where][inside] = gloss, owner
 
 
-def pill_patch(scene: Scene, kind: Kind, x: float, y: float, angle: float, line_up: bool) -> Any:
-    """Where a pill is, its height above what it lies on, and its color."""
-    where, dx, dy = patch(scene, x, y, kind.radius + kind.half_length + 2)
+def pill_patch(scene: Scene, kind: Kind, at: np.ndarray, angle: float, line_up: bool, piece: Piece | None) -> Any:
+    """Where a pill or a piece of one is, its height above what it lies on, and its color."""
+    where, dx, dy = patch(scene, at[0], at[1], kind.radius + kind.half_length + 2)
     u, v = dx * np.cos(angle) + dy * np.sin(angle), dy * np.cos(angle) - dx * np.sin(angle)
     if kind.shape == "capsule":
         edge = np.hypot(np.clip(np.abs(u) - kind.half_length, 0, None), v) / kind.radius
@@ -153,7 +199,16 @@ def pill_patch(scene: Scene, kind: Kind, x: float, y: float, angle: float, line_
         if kind.line and line_up:
             height = height - 0.14 * kind.height * np.exp(-(u / 0.9) ** 2)
     color = np.where(u[:, :, None] < 0, *np.array(kind.colors, np.float32)[:, None, None])
-    return where, edge < 1, height.astype(np.float32), color
+    inside = edge < 1
+    if piece is not None:
+        across = u * np.cos(piece.angle) + v * np.sin(piece.angle) - piece.offset
+        along = v * np.cos(piece.angle) - u * np.sin(piece.angle)
+        beyond = piece.side * (across - np.interp(along, 2.0 * np.arange(-20, 20), piece.edge))
+        inside = inside & (beyond > 0)
+        crumbly = np.clip(1 - beyond / 2.5, 0, 1)  # the inside of the pill shows at the break
+        height = height * (1 - 0.35 * crumbly)
+        color = color + (np.array(CREAM) - color) * 0.6 * crumbly[:, :, None]
+    return where, inside, height.astype(np.float32), color
 
 
 def place(scene: Scene, where: tuple[slice, slice], inside: np.ndarray, height: np.ndarray, color: np.ndarray,
@@ -200,19 +255,52 @@ def background(rng: np.random.Generator, cfg: PillConfig) -> tuple[Scene, np.nda
     return scene, walls
 
 
-def not_pills(rng: np.random.Generator, cfg: PillConfig, walls: np.ndarray) -> list[dict[str, Any]]:
+def marks(rng: np.random.Generator, cfg: PillConfig, scene: Scene, walls: np.ndarray, kind: Kind,
+          any_broken: bool) -> list[dict[str, Any]]:
+    """What pills can lie on: round dents in the tray, and crumbs."""
     found: list[dict[str, Any]] = []
-    for name, chance, radius, tall in (("cap", cfg.cap_chance, (28, 52), (0.5, 0.8)),
-                                       ("canister", cfg.canister_chance, (17, 23), (1.0, 1.8))):
-        if rng.random() < chance:
-            r = rng.uniform(*radius)
-            for _ in range(20):
-                x, y = rng.uniform(walls[:2] + r, walls[2:] - r)
-                if all(np.hypot(x - o["x"], y - o["y"]) > r + o["radius"] + 4 for o in found):
-                    colors = CAP_COLORS if name == "cap" else (WHITE,)
-                    found.append({"what": name, "x": x, "y": y, "radius": r, "height": r * rng.uniform(*tall),
-                                  "color": colors[rng.integers(len(colors))]})
-                    break
+    many = int(rng.integers(1, 7)) if rng.random() < cfg.dents_chance else 0
+    crumbs = int(rng.integers(3, 21)) if rng.random() < cfg.crumbs_chance[any_broken] else 0
+    for what in ["dent"] * many + ["crumb"] * crumbs:
+        r = kind.radius * rng.uniform(0.85, 1.2) if what == "dent" else rng.uniform(1.2, 4.0)
+        x, y = rng.uniform(walls[:2] + r + 2, walls[2:] - r - 2)
+        where, dx, dy = patch(scene, x, y, 1.4 * r + 2)
+        far, turn = np.hypot(dx, dy), np.arctan2(dy, dx)
+        if what == "dent":
+            deep = rng.choice([-1, 1]) * rng.uniform(1.5, 4.0)  # pushed down or up
+            height = scene.height[where] + deep * (1 / (1 + np.exp((far - r) / 0.6)))
+            put(scene, where, far < 1.4 * r + 1, height.astype(np.float32), scene.color[where].copy(), 0.1, -1)
+        else:
+            bumps = sum(rng.uniform(0, 0.25) * np.cos(k * turn + rng.uniform(0, 6)) for k in (1, 2, 3, 5))
+            edge = far / (r * (1 + bumps))
+            color = np.broadcast_to(np.array(kind.colors[0], np.float32), (*far.shape, 3))
+            height = r * np.sqrt(np.clip(1.05 - edge ** 2, 0.05, None))
+            put(scene, where, edge < 1, height.astype(np.float32), color, 0, -1)
+        found.append({"what": what, "x": x, "y": y, "radius": r})
+    return found
+
+
+def things(rng: np.random.Generator, cfg: PillConfig, walls: np.ndarray, kind: Kind) -> list[dict[str, Any]]:
+    """What lies among the pills without being one."""
+    wanted = ["cap"] * (rng.random() < cfg.cap_chance) + ["canister"] * (rng.random() < cfg.canister_chance)
+    wanted += ["lid"] * (int(rng.integers(1, 4)) if rng.random() < cfg.lids_chance else 0)
+    found: list[dict[str, Any]] = []
+    for what in wanted:
+        color: Any = kind.colors[rng.integers(2)]
+        if what == "cap":
+            r, color = rng.uniform(28, 52), CAP_COLORS[rng.integers(len(CAP_COLORS))]
+            tall = r * rng.uniform(0.5, 0.8)
+        elif what == "canister":
+            r, color = rng.uniform(11, 23), WHITE
+            tall = r * rng.uniform(0.8, 1.8)
+        else:
+            r = kind.radius * rng.uniform(0.9, 1.25)
+            tall = r * rng.uniform(0.2, 0.5)
+        for _ in range(20):
+            x, y = rng.uniform(walls[:2] + r, walls[2:] - r)
+            if all(np.hypot(x - o["x"], y - o["y"]) > r + o["radius"] + 4 for o in found):
+                found.append({"what": what, "x": x, "y": y, "radius": r, "height": tall, "color": color})
+                break
     return found
 
 
@@ -220,14 +308,18 @@ def draw_round_thing(scene: Scene, thing: dict[str, Any], owner: int) -> None:
     r = thing["radius"]
     where, dx, dy = patch(scene, thing["x"], thing["y"], r + 2)
     far, turn = np.hypot(dx, dy), np.arctan2(dy, dx)
-    height = np.full_like(far, thing["height"]) - 3 * np.clip((far - 0.93 * r) / (0.07 * r), 0, 1) ** 2
+    height = np.full_like(far, thing["height"])
     if thing["what"] == "cap":
+        height -= 3 * np.clip((far - 0.93 * r) / (0.07 * r), 0, 1) ** 2
         height += 1.2 * np.exp(-((far - 0.78 * r) / 1.2) ** 2)
         height += 0.8 * np.cos(turn * round(r * 1.3)) * (far > 0.9 * r)  # the grip around the edge
+    elif thing["what"] == "canister":
+        height -= 0.12 * r * np.clip((far - 0.85 * r) / (0.15 * r), 0, 1) ** 2
+        height -= 0.06 * r * np.exp(-((far - 0.7 * r) / 1) ** 2)
     else:
-        height -= 1.5 * np.exp(-((far - 0.7 * r) / 1.0) ** 2)
+        height -= 0.1 * r / (1 + np.exp((far - 0.72 * r) / 0.5))  # flat, with a raised edge
     color = np.broadcast_to(np.array(thing["color"], np.float32), (*far.shape, 3))
-    put(scene, where, far < r, height, color, 0.35, owner)
+    put(scene, where, far < r, height, color, 0.3, owner)
 
 
 def shadows(height: np.ndarray, azimuth: float, elevation: float, softness: float) -> np.ndarray:
@@ -246,12 +338,23 @@ def draw(seed: int, cfg: PillConfig = PillConfig()) -> tuple[np.ndarray, list[di
     """(image, labels, hidden): an RGB image as bytes, what a person would label, and what nobody labels."""
     rng = np.random.default_rng(seed)
     scene, walls = background(rng, cfg)
-    things = not_pills(rng, cfg, walls)
     kind, count = a_kind(rng, cfg), int(rng.integers(cfg.num_pills[0], cfg.num_pills[1] + 1))
     kinds = [kind] * count
-    wrong = rng.random() < cfg.wrong_pill_chance
-    if wrong:
-        kinds[0] = another_kind(rng, cfg, kind)  # the first one always finds a place
+    if rng.random() < cfg.mixed_chance:
+        kind, other, share = second_kind(rng, cfg, kind)
+        kinds = [other if one else kind for one in rng.random(count) < share]
+    wrong = ""
+    if rng.random() < cfg.wrong_pill_chance:
+        wrong, kinds[0] = wrong_kind(rng, cfg, kind)  # the first one always finds a place
+    pieces: list[Piece | None] = [None] * count
+    any_broken = rng.random() < cfg.broken_chance
+    for k in range(int(rng.integers(cfg.num_broken[0], cfg.num_broken[1] + 1)) if any_broken else 0):
+        halves = broken(rng, k, kind, both=rng.random() < cfg.both_halves_chance)
+        pieces += halves
+        kinds += [kind] * len(halves)
+    whole_pills, count = count, len(kinds)
+    others = things(rng, cfg, walls, kind)
+    lying = marks(rng, cfg, scene, walls, kind, any_broken)
 
     # Poured onto the tray: a few heaps, and some that rolled away.
     heaps = rng.uniform(walls[:2] + 40, walls[2:] - 40, (rng.integers(1, 5), 2))
@@ -259,11 +362,17 @@ def draw(seed: int, cfg: PillConfig = PillConfig()) -> tuple[np.ndarray, list[di
     alone = rng.random(count) < 0.25
     centers[alone] = rng.uniform(walls[:2], walls[2:], (alone.sum(), 2))
     angles = rng.uniform(0, 2 * np.pi, count)
+    for i in range(whole_pills + 1, count):
+        piece, before = pieces[i], pieces[i - 1]
+        if piece and before and piece.pill == before.pill:  # the other half did not go far
+            centers[i] = centers[i - 1] + rng.normal(0, 1.2 * kinds[i].radius, 2)
+            angles[i] = angles[i - 1] + rng.normal(0, 0.5)
     top = np.arange(count) >= count - round(count * rng.uniform(*cfg.on_top))
+    top[whole_pills:] = False
     centers[~top] = settle(centers[~top], angles[~top], [k for k, t in zip(kinds, top) if not t], walls,
-                           [(o["x"], o["y"], o["radius"]) for o in things])
+                           [(o["x"], o["y"], o["radius"]) for o in others])
 
-    for k, thing in enumerate(things):
+    for k, thing in enumerate(others):
         draw_round_thing(scene, thing, count + k)
     whole, seen, lies_on = np.zeros(count, int), np.zeros(count, int), np.zeros(count, bool)
     for i in range(count):
@@ -272,8 +381,8 @@ def draw(seed: int, cfg: PillConfig = PillConfig()) -> tuple[np.ndarray, list[di
             if top[i] or attempt:
                 near = centers[rng.choice(np.flatnonzero(whole))] if whole.any() else rng.uniform(walls[:2], walls[2:])
                 centers[i] = near + rng.normal(0, 1.3 * kinds[i].radius, 2)
-            x, y = centers[i]
-            where, inside, height, color = pill_patch(scene, kinds[i], x, y, angles[i], bool(rng.random() < 0.5))
+            line_up = bool(rng.random() < 0.5)
+            where, inside, height, color = pill_patch(scene, kinds[i], centers[i], angles[i], line_up, pieces[i])
             on_pills = scene.owner[where][inside] >= 0
             lies_on[i] = on_pills.sum() > 0.05 * len(on_pills)
             color = color + rng.normal(0, 2.5)
@@ -299,18 +408,27 @@ def draw(seed: int, cfg: PillConfig = PillConfig()) -> tuple[np.ndarray, list[di
     image = cv2.resize(image.astype(np.float32), (size, size), interpolation=cv2.INTER_AREA)
     image = cv2.GaussianBlur(image, (0, 0), 0.6) + rng.normal(0, cfg.noise, image.shape)
 
-    labels, pills = [], []
+    labels: list[dict[str, Any]] = []
+    pills: list[dict[str, Any]] = []
+    bits: list[dict[str, Any]] = []
     for i in sorted(np.flatnonzero(whole).tolist(), key=lambda i: tuple(centers[i][::-1])):  # from top to bottom
         ys, xs = (scene.owner == i).nonzero()
         box = [float(v) / FINE for v in (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)]
-        labels.append({"box": box, "center": [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]})
+        shown = {"box": box, "center": [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], "type": kinds[i].shape}
         to_rim = min(*(centers[i] - walls[:2]), *(walls[2:] - centers[i])) - kinds[i].radius
-        pills.append({
-            "covered": round(1 - len(xs) / float(whole[i]), 3), "in_shadow": round(float(blocked[ys, xs].mean()), 3),
-            "to_rim": round(float(to_rim), 1), "on_top": bool(lies_on[i]), "wrong": bool(wrong and i == 0),
-        })
+        more = {"covered": round(1 - len(xs) / float(whole[i]), 3),
+                "in_shadow": round(float(blocked[ys, xs].mean()), 3),
+                "to_rim": round(float(to_rim), 1), "on_top": bool(lies_on[i])}
+        piece = pieces[i]
+        if piece is None:
+            labels.append(shown)
+            pills.append({**more, "wrong": wrong if i == 0 else ""})
+        else:
+            area = pill_patch(scene, kinds[i], centers[i], angles[i], False, None)[1].sum()
+            bits.append({**shown, **more, "pill": piece.pill, "share": round(float(whole[i]) / float(area), 3)})
     hidden = {
-        "seed": seed, "pills": pills, "kind": asdict(kind), "not_pills": things, "tray": [float(v) for v in walls],
+        "seed": seed, "pills": pills, "pieces": bits, "not_pills": others + lying, "kind": asdict(kind),
+        "tray": [float(v) for v in walls],
         "light": {"direction": float(np.degrees(azimuth)), "elevation": float(elevation),
                   "shadow_strength": float(strength), "softness": float(softness), "ambient": float(ambient)},
     }
