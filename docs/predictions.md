@@ -1550,7 +1550,24 @@ where guessing gives 33%. After the whole wheel, all hues are about equally freq
 
 **Refuted if** the whole wheel stays below 90% on random colors, or if the small shift gets above 80%.
 
-**Result:** open.
+**Result** (December 24, 2026, three trainings each; shapes correct on images with random colors, then blue rectangles and red circles):
+
+| | Correct | Each training | Blue rectangles | Red circles | Center |
+|---|---:|---:|---:|---:|---:|
+| 3,000 diverse among 97,000 similar, no shift (48) | 59% | | 10% | 0% | |
+| 3,000 diverse among 97,000 similar, whole wheel | 100.0% | 100.0 / 100.0 / 100.0 | 100.0% | 100.0% | 0.09 px |
+| the same, small shift | 59.4% | 60.7 / 56.4 / 60.9 | 12.7% | 0.3% | 0.16 px |
+| the same, whole wheel, also turned, zoomed and moved | 100.0% | 100.0 / 100.0 / 100.0 | 100.0% | 100.0% | 0.14 px |
+| **100,000 similar, not a single diverse one, whole wheel** | 100.0% | 99.9 / 100.0 / 100.0 | 99.9% | 100.0% | 0.09 px |
+| 3,000 diverse alone, whole wheel | 99.3% | 99.4 / 98.8 / 99.6 | 99.2% | 99.8% | 0.17 px |
+
+- *Whole wheel at least 99%, also with turning, zooming and moving:* yes.
+- *A small shift at most 65%, blue rectangles at most 20%:* yes. It brings nothing here. Red stays reddish, so the color still gives the shape away.
+- *Not a single diverse image: at least 95%, but below the first one:* the first half is correct, the second isn't. It is just as good as with 3,000 diverse ones. So once the hue says
+  nothing any more, the similar images are as good as any others, although they only have strong colors.
+- *The 3,000 alone 80 to 92%:* no, 99% instead of 84% without a shift (48). The random hue helps them, too, because it makes many different images out of each one.
+
+Not refuted. Knowing which hint is misleading and taking it away beats every repair with the images themselves (49, 50). But one has to know it: here the hue may change, because it says nothing about the shape.
 
 ## 53. Many objects: do networks with fixed outputs only need more training?
 
