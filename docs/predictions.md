@@ -1186,3 +1186,29 @@ with one training at up to 10 objects.
 **Refuted if** dense layers find more than 90% with 30 objects, or if the grid falls below 95% with 100.
 
 **Result:** open.
+
+## 44. Four ways to write down a box
+
+**Written:** December 24, 2026, before the real trainings started. Seen before: a smoke test with 600 steps, a 25th of the training, for the
+first three ways. Overlap 0.87 (center and size), 0.90 (template) and 0.89 (three templates).
+
+**Question.** From YOLOv1 to YOLOv12, the numbers a network gives for a box changed four times. How much does that alone bring?
+
+**Test.** One network with a 16 x 16 grid, 1 to 4 shapes of 12 to 112 px that never overlap, 100,000 images, 15,000 steps, three trainings each.
+The cell with the center is responsible, every box is graded by the same error (GIoU), and all start with boxes of about 56 px. Only the meaning of the numbers
+changes: center and square roots of the size (v1), a stretched template (v2, v3), three templates, four sides through exp (FCOS), four
+sides as an average over 16 bins, and the same with its extra error (DFL). Measured: the overlap (IoU) on 3,000 new images.
+
+**Prediction.**
+- Together with the same error, the way of writing hardly matters in the end: all ways are within 0.02 of each other in average overlap, all at
+  least 0.94.
+- Early on, it does: after 1,000 steps, the best and the worst differ by at least 0.04. Center and size without a limit is among the
+  two slowest.
+- Three templates are not better than one, because our shapes have every size and one template can be stretched to all of them.
+- On the smallest boxes (12 to 24 px), the two ways with sides are the worst: for some of them, the middle of the cell is outside the
+  box, and a distance cannot be negative.
+- The bins do not help on sharp edges. On blurry images (radius 4 px), they beat the plain sides by at most 0.01.
+
+**Refuted if** the best and the worst differ by more than 0.05 in the end.
+
+**Result:** open.
