@@ -1628,3 +1628,28 @@ three trainings each. Shapes right on 3,000 new images, the center, and how sure
 **Refuted if** smoothing brings more than 3 points on right labels, or if it brings nothing (less than 1 point) with wrong ones.
 
 **Result:** open.
+
+## 59. What does a network take over from ImageNet?
+
+**Written:** December 24, 2026, before these trainings started. Richard's question: everyone starts from ImageNet, so what does it do? Known from the first trainings of 54 (one each, names
+only, MobileNetV3 small): pretrained 77, 99.7 and 100% right with 100, 1,000 and 10,000 of our images, from scratch 35, 45 and 99%. He et al. (2018) found on COCO that
+pretraining mostly saves training time. Seen before: technical tests with 3,200 images shown, in which the first half of the layers already brought most of the
+center (4 px off per direction, against 12 with shuffled weights).
+
+**Test.** MobileNetV3 small and EfficientNet-B0 with our averaging head, center and name, on 100, 1,000 and 10,000 images, as long as in 55. One training each. The starts, besides
+pretrained and from scratch (55):
+- *shuffled:* the ImageNet weights of every layer in random order. Only their sizes are left.
+- *first_half:* only the first half of the layers comes from ImageNet, the rest is random.
+- *frozen:* ImageNet, and only the head learns (929 to 5,000 numbers).
+- *scratch, four times as long.*
+
+**Prediction.**
+- With 1,000 images: the first half gives at least three quarters of what the full pretraining gains in names over scratch.
+- Shuffled is within 5 points of scratch. It is what the filters look for that counts, not how large they are.
+- Frozen names at least 90% with 1,000 images, but is at least twice as far off in the center as the fully trained one.
+- Four times as long from scratch does not help with 1,000 images (less than 15 points), because the network has already learned them by heart. With 10,000 it catches up
+  to within 0.5 points of pretrained.
+
+**Refuted if** the shuffled weights bring more than half of the gain. Then it is not about what was learned from photos.
+
+**Result:** open.
