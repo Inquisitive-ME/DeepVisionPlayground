@@ -506,6 +506,39 @@ networks. Then the share does tell known from unknown.
 - *Peak of the map:* 94% of the hexagons pass and 6% of random pixels, as predicted, but 16% of empty images instead of
   under 10%.
 
+## 23. Is a turned ellipse still a circle?
+
+**Written:** December 23, 2026, 22:17 CST, before any turned ellipse was shown to a network.
+
+**Question.** The generator turns rectangles and triangles, but never ellipses. So "circle" has only been seen upright. Did the
+networks learn a round form, or a round form that stands straight?
+
+**Test.** Ellipses with the area of a 40 or 60 px square, 1, 1.5, 2 and 3 times as long as wide, all inside the training
+sizes. Upright, and turned by 15, 30 and 45 degrees, to the left or right, with the long side near horizontal or near vertical
+equally often (so 60 and 75 degrees are covered by 30 and 15). 300 per step, the twelve networks of 21, three trainings each. The
+rule "how much of its tightest box does it fill" calls all of them circles.
+
+**Prediction.** Upright, at least 97% are called a circle. Up to a ratio of 1.5, at least 90% at every angle. At a ratio of 3 and
+45 degrees fewer than half, for dense, average and map alike, and most of the others are called a rectangle. Training on
+everything does not help, because its ellipses were not turned either.
+
+**Refuted if** more than 80% of the ellipses with a ratio of 3 turned by 45 degrees are still called a circle in two of the
+three networks.
+
+**Result (December 23, 2026): held, with one miss.** Upright, 100% are called a circle. At a ratio of 3 and 45 degrees the
+networks call 92 to 100% of them a *rectangle*, the one trained on everything included, and 0 to 8% a circle. At a ratio of
+1.5 the map has 88% at one size, where I had said at least 90% everywhere. A second check with separately written drawing code
+gave the same: 99 to 100% "rectangle".
+
+**Addition, December 23, 2026, 22:23 CST,** after the twelve networks above were scored and before the ones below were. Is the generator the
+reason? Report 9 has six networks of one design (joined, 500 epochs, 10,000 images or endless new ones). Three were trained on
+images that were also turned at random, ellipses included, three were not. Prediction: at a ratio of 3 and 45 degrees, the
+turned training gives at least 90% "circle", the other less than 20%. Refuted if the two groups overlap.
+
+**Result of the addition:** held. With turned training images 100% are circles, without them 0.06%, three trainings each. So
+the generator had taught every network that a slanted shape is not a circle. Nobody had noticed, because the test images came
+from the same generator.
+
 ## 24. A shortcut in the training data: does the share of honest examples count, or their number?
 
 **Written:** December 23, 2026, after the first training of each arm of experiment 18, before these trainings started. Known by
