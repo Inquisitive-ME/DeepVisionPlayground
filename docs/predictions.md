@@ -143,7 +143,14 @@ more than it misses.
 **What this cannot say.** The zero in the trial looks like the stuck network in report 12, but that had another cause: two
 outputs sharing one error. Whether being rare or being thin is to blame here is what prediction 1 tests.
 
-**Result:** open.
+**Result (December 23, 2026): refuted.** Lane IoU is 0.061, far below the 0.15 that I had set as the limit, and road is 0.855
+instead of 0.90. Undrivable 0.947, movable 0.535, own car 0.962.
+
+One part held: what the network draws is mostly real (73% within 2 px), and it misses far more than it invents (it finds
+10% of the lane pixels). Up to pass 15 it drew practically no lane at all. The class appeared around pass 20, when the
+learning rate was already falling, and was still rising at the end. So the class is not hopeless, but this network is no
+tool for questions about lanes. Predictions 5, 10 and 11 were written for this network. Prediction 10 is tested as planned.
+5 and 11 wait until a small network finds lanes, and get a new entry with that network before they run.
 
 ## 7. Rare or thin, when the image leaves doubt
 
@@ -224,5 +231,21 @@ tuning images. Two trainings against two on today's masks.
 **Refuted if** the lane scores of the two pairs overlap.
 
 **What this cannot say.** Few people start from a network's drafts, so this is not what cleaning up a normal dataset brings.
+
+**Result:** open.
+
+## 12. Real roads: is the lane class only slow?
+
+**Written:** December 23, 2026, after experiment 6, before this training started.
+
+**Question.** In experiment 6 lane markings appeared only after 15 to 20 of 30 passes and were still improving at the end.
+Does the same network learn them if it gets more time?
+
+**Test.** The same network and data with 100 passes instead of 30. One training.
+
+**Prediction.** Time helps, but does not solve it: lane IoU between 0.15 and 0.35.
+
+**Refuted if** it stays below 0.12, or if it goes above 0.35. In the first case time is not the problem, in the second it was
+the whole problem.
 
 **Result:** open.
