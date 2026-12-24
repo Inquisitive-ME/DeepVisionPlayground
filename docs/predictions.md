@@ -1283,3 +1283,25 @@ because of new sizes, angles and places. Three trainings each.
 **Refuted if** the 3,000 good ones in 30% of every batch stay below 80% next to 297,000 biased ones. Then the biased images do harm of their own.
 
 **Result:** open.
+
+## 49. Show the same good images more often, or add new ones?
+
+**Written:** December 24, 2026, before these trainings started. Richard's question: "are 100 new images better than oversampling existing images 1000 times?"
+Known: with 1,000 good images among 99,000 biased ones, 46% are right (one training).
+
+**Test.** The number of steps is always the same. Three trainings each.
+- Oversampling: the 1,000 good ones count 3, 10, 30, 100 or 1,000 times, so they fill 3 to 91% of every batch.
+- New ones: 100, 300, 1,000, 3,000 or 10,000 good ones are added, each counting once.
+- The whole map: 100, 300, 1,000, 3,000, 10,000 or 30,000 different good ones, in 1, 3, 10, 30 or 50% of every batch, always next to 97,000 biased ones.
+- Without any bad ones: 3,000 good images with four times the training.
+
+**Prediction.**
+- 100 new ones change nothing: within 3 points of 46%. Showing the old ones 10 times as often beats that by at least 10 points.
+- Oversampling has a best point between 30 and 100 times, at 60 to 80%. At 1,000 times it gets worse again, because the network learns those 1,000 by heart.
+- Oversampling never replaces variety: 10,000 new ones reach at least 90%, which no amount of oversampling of 1,000 does.
+- On the map, 100 different ones stay below 55% at any share. From 10,000 different ones and 10% of every batch on, at least 95%.
+- 3,000 good ones with four times the training: within 4 points of the 82% they reach normally.
+
+**Refuted if** oversampling 1,000 images gets as good as adding 10,000 new ones, within 3 points.
+
+**Result:** open.
