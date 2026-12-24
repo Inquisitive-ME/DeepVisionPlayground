@@ -3,11 +3,14 @@ from enum import Enum, auto
 import torch.nn as nn
 import torchvision.models as models
 
+from models.backbone import PositionNorm
+
 
 class EncodeType(Enum):
     simple = auto()
     simple_bn = auto()
     simple_gn = auto()
+    simple_pn = auto()
     simple_gap = auto()
     simple_bn_gap = auto()
     simple_gn_gap = auto()
@@ -27,6 +30,8 @@ def _simple_block(in_ch: int, out_ch: int, norm: str) -> list[nn.Module]:
         # 8-group GroupNorm: per-sample, so train and eval behave identically
         # (no running-stats drift). All channel counts here are multiples of 8.
         layers.append(nn.GroupNorm(8, out_ch))
+    elif norm == "position":
+        layers.append(PositionNorm(out_ch))
     elif norm != "none":
         raise ValueError(f"unknown norm: {norm}")
     layers.append(nn.ReLU(inplace=True))
@@ -68,6 +73,13 @@ def encoder(encoder_type: EncodeType) -> tuple[nn.Module, int]:
         # tasks and for honest distribution-shift measurement.
         model = nn.Sequential(
             _simple_stack(norm="group"), nn.AdaptiveAvgPool2d((16, 16)), nn.Flatten(),
+        )
+        features_out_size = 128 * 16 * 16
+    elif encoder_type is EncodeType.simple_pn:
+        # Same stack, but every position is normalized by itself, so no cell of the
+        # last grid learns anything about places outside its window.
+        model = nn.Sequential(
+            _simple_stack(norm="position"), nn.AdaptiveAvgPool2d((16, 16)), nn.Flatten(),
         )
         features_out_size = 128 * 16 * 16
     elif encoder_type is EncodeType.simple_gap:

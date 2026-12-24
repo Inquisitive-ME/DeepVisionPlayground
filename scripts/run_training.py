@@ -31,7 +31,7 @@ from data.annotations import ShapeType
 from data.augment import AUGMENTATIONS, MOVES, augment
 from data.dataset_config import DatasetConfig, build_cpu_dataset, build_gpu_loader
 from data.synthetic_shapes_dataset import ShapeDataset, seed_worker
-from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, Branches
+from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, NORMS, Branches
 from models.center_heatmap_net import CenterHeatmapNet
 from models.encoders import EncodeType
 from models.instance_seg_net import InstanceSegNet
@@ -105,6 +105,8 @@ class RunConfig:
     freeze_branches: bool = False
     skip: bool = False
     separable: bool = False
+    norm: str = "group"  # or "position" or "none", task heatmap; see models/backbone.py
+    freeze_features: bool = False  # with start_from, task single: train only the layers after the last grid
     split_jobs: bool = False
     val_shape_counts: tuple[int, ...] = ()
     val_shape_sizes: tuple[tuple[int, int], ...] = ()
@@ -138,7 +140,7 @@ def parse_args() -> RunConfig:
     p.add_argument(
         "--encoder",
         choices=(
-            "simple", "simple_bn", "simple_gn",
+            "simple", "simple_bn", "simple_gn", "simple_pn",
             "simple_gap", "simple_bn_gap", "simple_gn_gap",
             "resnet18", "resnet18_spatial",
             "resnet34", "resnet34_spatial",
@@ -293,6 +295,17 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
+        "--norm", default="group", choices=tuple(NORMS),
+        help=(
+            "Task heatmap: 'group' averages over the whole image, 'position' normalizes every position by "
+            "itself, 'none' leaves it out. For task single, use --encoder simple_pn or simple."
+        ),
+    )
+    p.add_argument(
+        "--freeze-features", action="store_true",
+        help="Task single with --start-from: keep the convolutions as they are, and train only what follows them.",
+    )
+    p.add_argument(
         "--separable", action="store_true",
         help=(
             "Heatmap/segmentation models: split each layer into one filter per channel plus a "
@@ -387,6 +400,8 @@ def parse_args() -> RunConfig:
         freeze_branches=args.freeze_branches,
         skip=args.skip,
         separable=args.separable,
+        norm=args.norm,
+        freeze_features=args.freeze_features,
         split_jobs=args.split_jobs,
         val_shape_counts=val_shape_counts,
         val_shape_sizes=tuple(val_shape_sizes),
@@ -461,6 +476,10 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
         raise ValueError("head_norm normalizes the dense layer, which coord_head 'average' does not have")
     if cfg.split_jobs and (cfg.task != "heatmap" or len(cfg.branches) != 2):
         raise ValueError("split_jobs needs task 'heatmap' and exactly two branches")
+    if cfg.norm != "group" and cfg.task != "heatmap":
+        raise ValueError("norm is for task 'heatmap'; for task 'single' choose the encoder simple_pn or simple")
+    if cfg.freeze_features and not (cfg.task == "single" and cfg.start_from):
+        raise ValueError("freeze_features needs task 'single' and start_from: untrained features would never learn")
     if cfg.task in ENCODER_TASKS:
         if (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH) or cfg.branches or cfg.skip or cfg.separable:
             raise ValueError(
@@ -937,7 +956,7 @@ def main() -> None:
             second_look=cfg.second_look,
         )
     elif cfg.task == "heatmap":
-        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, *size, cfg.split_jobs, cfg.second_look)
+        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, *size, cfg.split_jobs, cfg.second_look, cfg.norm)
     elif cfg.task == "multi_heatmap":
         model = MultiHeatmapNet(num_classes, cfg.heatmap_stride, *size)
     elif cfg.task == "segmentation":
@@ -957,6 +976,9 @@ def main() -> None:
         )
     if cfg.start_from:
         model.load_state_dict(torch.load(Path(cfg.start_from) / "model.pth", map_location="cpu"))
+    if cfg.freeze_features:
+        assert isinstance(model, SimpleCenterNet)
+        model.features.requires_grad_(False)
     for i, run in enumerate(cfg.branch_runs):
         assert isinstance(model.encoder, Branches)
         state = torch.load(Path(run) / "model.pth", map_location="cpu")

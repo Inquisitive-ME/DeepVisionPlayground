@@ -587,3 +587,65 @@ smallest costs less than 0.5 px compared with the best epoch.
 worse.
 
 **Result:** open.
+
+## 26. How many examples does it take to close a hole in the data?
+
+**Written:** December 23, 2026, before these trainings started. Known: no training image had a turned ellipse, and every network
+calls long turned ellipses a rectangle (experiment 23). Trained with random turning of all shapes, networks get them right. In
+experiment 18, honest images in 1% of the training were not enough to get a network off a color hint (one training so far).
+
+**Test.** The vote network with 0.1, 1, 10 or 100% of the ellipses turned at random. In 1,500 epochs that is about 500, 5,000,
+50,000 or 500,000 turned ellipses. Three trainings each. Tested on the ellipses of experiment 23 (ratio 3, 45 degrees) and on the
+normal test images.
+
+**Prediction.** A hole closes faster than a hint is dropped, because the network has to look at the form anyway. 1% is enough
+for at least 90% "circle", 0.1% gives between 20 and 80%, and 10 and 100% at least 99%. The normal test images show no
+difference: at least 99.5% of the names right everywhere.
+
+**Refuted if** 1% stays below 50%.
+
+**Result:** open.
+
+## 27. Is it the window, or does the normalization help?
+
+**Written:** December 23, 2026, before these trainings started. Known: in report 2 the error jumps when shapes outgrow the window.
+But the normalization layers average over the whole image, so a cell does learn something about places it cannot see. Without
+them the vote is 1.5 px off (one training), which could also mean that it is just harder to train.
+
+**Test.** A normalization that treats every position by itself keeps the help in training and closes the leak. The map of
+report 2 with 3, 4 and 6 layers and its settings, with normal, position-by-position and no normalization. The vote network
+(1,500 epochs) with the last two. Three trainings each.
+
+**Prediction.**
+- *Map with 3 layers:* without the leak, the largest shapes get worse, from about 31 to at least 38 px, and at least 15 points
+  fewer of them are named correctly. The smallest shapes, which fit the window, stay within 1 px of the normal network.
+- *Map with 6 layers:* no difference above 0.5 px at any size.
+- *Vote:* position by position it stays below 0.3 px on average at every size. Without normalization it is above 1 px again.
+  So the vote needs help in training, not a view of the whole image, and report 1 has to say so.
+
+**Refuted if** the vote with position-by-position normalization is more than 1 px off at any size, or if the map with 3 layers
+gets no worse on the largest shapes.
+
+**Result:** open.
+
+## 28. How many images does it take to learn a new shape?
+
+**Written:** December 23, 2026, before these trainings started. Known: from 100 images and random weights, the vote names 38% of new
+shapes correctly, where 33% is guessing (one training).
+
+**Test.** The vote network first learns rectangles and circles only. Then it gets 30, 300 or 3,000 images with all three shapes, so
+about 10, 100 or 1,000 triangles, and trains for 300 epochs. Three ways: from random weights, continuing from the trained
+network, and with the trained convolutions kept as they are, so that only the last 516 numbers learn. Three trainings each.
+
+**Prediction.** Names right over all three shapes, on new images:
+
+| Images | Random weights | Continued | Convolutions kept |
+|---|---:|---:|---:|
+| 30 | at most 45% | at least 70% | at least 70%, and better than continued |
+| 300 | at most 60% | at least 90% | 80 to 95% |
+| 3,000 | at most 90% | at least 98% | below continued |
+
+**Refuted if** random weights come within 5 points of the continued network at 300 images. Then what it knew about two shapes was
+worth nothing for the third.
+
+**Result:** open.

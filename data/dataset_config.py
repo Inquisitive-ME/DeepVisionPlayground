@@ -84,6 +84,9 @@ class DatasetConfig:
     unmarked_cups: tuple[int, int] = (0, 0)  # cups per image that are in no label; GPU images only
     line_chance: float = 0.0  # chance of one curved line from top to bottom, behind the shapes; GPU images only
     line_width: tuple[float, float] = (3.0, 3.0)  # px
+    # GPU images only. Chance that an ellipse is turned at random. rotate_shapes turns only rectangles and
+    # triangles, so without this a network learns that a slanted shape is not a circle.
+    turned_ellipses: float = 0.0
     # GPU images only, like the lines. Chance that a shape's color gives its name away: reddish rectangles,
     # greenish circles, bluish triangles. A color_shift of 1 gives each shape the next one's color.
     color_tells_shape: float = 0.0
@@ -151,9 +154,10 @@ def build_cpu_dataset(
     from data.synthetic_shapes_dataset import ShapeDataset
 
     if (cfg.center_x_range != (0.0, 1.0) or cfg.largest != 0.5 or cfg.multicolor_chance or cfg.unmarked_cups[1]
-            or cfg.line_chance or cfg.color_tells_shape or cfg.center_jitter or cfg.center_shift or cfg.wrong_names):
-        raise ValueError("center_x_range, largest, multicolor_chance, unmarked_cups, lines, telling colors and wrong "
-                         "labels need gpu_data")
+            or cfg.line_chance or cfg.color_tells_shape or cfg.center_jitter or cfg.center_shift or cfg.wrong_names
+            or cfg.turned_ellipses):
+        raise ValueError("center_x_range, largest, multicolor_chance, unmarked_cups, lines, telling colors, wrong "
+                         "labels and turned_ellipses need gpu_data")
     return ShapeDataset(
         num_images=num_images,
         seed=seed,
@@ -226,6 +230,7 @@ def build_gpu_loader(
         center_jitter=cfg.center_jitter,
         center_shift=cfg.center_shift,
         wrong_names=cfg.wrong_names,
+        turned_ellipses=cfg.turned_ellipses,
         device=device,
         reseed_each_epoch=reseed_each_epoch,
         with_masks=with_masks,

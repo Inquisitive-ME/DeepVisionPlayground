@@ -383,3 +383,25 @@ def test_wrong_names_hit_the_given_share():
     config = dict(shape_types=("RECTANGLE",), wrong_names=0.3)
     names = [a["shape"] for (a,) in _one_shape(**config)[1]]
     assert 0.6 < names.count(0) / 300 < 0.8 and min(names.count(1), names.count(2)) > 20
+
+
+def test_turned_ellipses_fill_their_new_box_and_stay_inside():
+    from data.annotations import ShapeType
+
+    images, annotations = _one_shape(shape_types=("CIRCLE",), turned_ellipses=1.0, shape_size_range=(30, 120))
+    slanted = 0
+    for image, (a,) in zip(images, annotations):
+        assert a["shape"] == ShapeType.CIRCLE.value
+        ys, xs = torch.nonzero((image != image[:, :1, :1]).any(dim=0), as_tuple=True)
+        box = a["bbox"]
+        assert abs(int(xs.min()) - box.x_min) <= 2 and abs(int(xs.max()) - box.x_max) <= 2
+        assert abs(int(ys.min()) - box.y_min) <= 2 and abs(int(ys.max()) - box.y_max) <= 2
+        assert abs(float(xs.float().mean()) - 256 * a["center"][0]) < 1  # nothing is cut off at the edge
+        x, y = xs.float() - xs.float().mean(), ys.float() - ys.float().mean()
+        slanted += abs(float((x * y).mean())) > 0.1 * float((x.square().mean() * y.square().mean()).sqrt())
+    assert slanted > 150
+
+
+def test_a_turned_ellipse_does_not_change_the_other_shapes():
+    config = dict(shape_types=("RECTANGLE", "TRIANGLE"))
+    assert torch.equal(_one_shape(**config)[0], _one_shape(turned_ellipses=0.5, **config)[0])

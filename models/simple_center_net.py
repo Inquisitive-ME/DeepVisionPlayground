@@ -85,8 +85,9 @@ class SimpleCenterNet(nn.Module):
 
         self.head: nn.Module
         if coord_head == "average":
-            if encoder_type not in (EncodeType.simple, EncodeType.simple_gn):
-                raise ValueError("coord_head 'average' needs encoder simple or simple_gn, which keep a 16x16 grid")
+            if encoder_type not in (EncodeType.simple, EncodeType.simple_gn, EncodeType.simple_pn):
+                raise ValueError("coord_head 'average' needs encoder simple, simple_gn or simple_pn, "
+                                 "which keep a 16x16 grid")
             self.head = AveragePosition(features_out_size // 16 ** 2, 16, output_size - 2)
         else:
             self.head = nn.Sequential(

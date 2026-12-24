@@ -8,7 +8,7 @@ PIL pipeline with batched torch ops that run on the GPU:
 - Sample every numeric parameter (positions, sizes, colors, classes, optional
   rotation angles) on the CPU with cheap Python / NumPy.
 - Push those parameters to the GPU as small tensors.
-- Fill backgrounds, then rasterize ellipses (axis-aligned) and polygons
+- Fill backgrounds, then rasterize ellipses and polygons
   (rectangles + triangles, optionally rotated) with vectorized point-in-shape
   masks. An outline is the shape minus the same shape shrunk by the outline width.
 - Add noise and blur to the finished images.
@@ -18,8 +18,8 @@ PIL pipeline with batched torch ops that run on the GPU:
 
 Scope: every ``DatasetConfig`` setting. Two details match the CPU dataset:
 
-- Ellipses are axis-aligned even when ``rotate_shapes`` is True (matches the
-  CPU dataset).
+- Ellipses stay upright even when ``rotate_shapes`` is True (matches the
+  CPU dataset), unless ``turned_ellipses`` is set.
 - Rectangles and triangles can be rotated; rotation is computed on the CPU
   before rendering so the GPU kernel doesn't need to know. Like the CPU
   dataset, rotations are retried to stay in-bounds and ``max_overlap`` is
@@ -83,6 +83,7 @@ class _ShapeBatchPlan:
     poly_v_count: torch.Tensor       # (B, N_max) long — number of real vertices (3 or 4)
     ellipse_center: torch.Tensor     # (B, N_max, 2) float
     ellipse_radii: torch.Tensor      # (B, N_max, 2) float
+    ellipse_angle: torch.Tensor      # (B, N_max) float, radians
     colors: torch.Tensor             # (B, N_max, 3) uint8
     corner_colors: torch.Tensor      # (B, N_max, 4, 3) float, blended across each shape's box
     boxes: torch.Tensor              # (B, N_max, 4) float — x_min, y_min, x_max, y_max
@@ -171,6 +172,23 @@ def _rotate_in_bounds(points: list[tuple[float, float]],
     return points
 
 
+def _turn_ellipse(center: tuple[float, float], rx: float, ry: float, w: int, h: int,
+                  rng: random.Random) -> tuple[float, BoundingBox]:
+    """A random angle that keeps the ellipse inside the image, chosen as in ``_rotate_in_bounds``, and its box."""
+    max_angle = 2 * math.pi
+    for _ in range(10):
+        angle = rng.uniform(0, max_angle)
+        half_w = math.hypot(rx * math.cos(angle), ry * math.sin(angle))
+        half_h = math.hypot(rx * math.sin(angle), ry * math.cos(angle))
+        if half_w <= center[0] <= w - half_w and half_h <= center[1] <= h - half_h:
+            break
+        max_angle *= 0.25
+    else:
+        angle, half_w, half_h = 0.0, rx, ry
+    return angle, BoundingBox(int(center[0] - half_w), int(center[1] - half_h),
+                              int(center[0] + half_w), int(center[1] + half_h))
+
+
 def _bbox_overlap_ratio(a: tuple[int, int, int, int],
                         b: tuple[int, int, int, int]) -> float:
     """Intersection area over the smaller box area (same measure the CPU
@@ -223,6 +241,7 @@ def plan_batch(
     center_jitter: float = 0.0,
     center_shift: float = 0.0,
     wrong_names: float = 0.0,
+    turned_ellipses: float = 0.0,
     with_noise: bool = False,
 ) -> _ShapeBatchPlan:
     """Sample annotations on CPU and pack into fixed-size tensors.
@@ -243,6 +262,7 @@ def plan_batch(
     poly_v_count = np.zeros((batch_size, n_max), dtype=np.int64)
     ellipse_center = np.zeros((batch_size, n_max, 2), dtype=np.float32)
     ellipse_radii = np.zeros((batch_size, n_max, 2), dtype=np.float32)
+    ellipse_angle = np.zeros((batch_size, n_max), dtype=np.float32)
     colors = np.zeros((batch_size, n_max, 3), dtype=np.uint8)
     corner_colors = np.zeros((batch_size, n_max, 4, 3), dtype=np.float32)
     boxes = np.zeros((batch_size, n_max, 4), dtype=np.float32)
@@ -324,6 +344,8 @@ def plan_batch(
                 ellipse_center[b, i] = (cx_px, cy_px)
                 ellipse_radii[b, i] = ((x1 - x0) / 2, (y1 - y0) / 2)
                 bbox = BoundingBox(x0, y0, x1, y1)
+                if turned_ellipses and rng.random() < turned_ellipses:
+                    ellipse_angle[b, i], bbox = _turn_ellipse((cx_px, cy_px), (x1 - x0) / 2, (y1 - y0) / 2, w, h, rng)
             elif shape is ShapeType.RECTANGLE:
                 corners: list[tuple[float, float]] = [
                     (float(x0), float(y0)), (float(x1), float(y0)),
@@ -397,6 +419,7 @@ def plan_batch(
         poly_v_count=torch.from_numpy(poly_v_count),
         ellipse_center=torch.from_numpy(ellipse_center),
         ellipse_radii=torch.from_numpy(ellipse_radii),
+        ellipse_angle=torch.from_numpy(ellipse_angle),
         colors=torch.from_numpy(colors),
         corner_colors=torch.from_numpy(corner_colors),
         boxes=torch.from_numpy(boxes),
@@ -460,6 +483,7 @@ def render_batch(
         poly_v_count=plan.poly_v_count.to(device),
         ellipse_center=plan.ellipse_center.to(device),
         ellipse_radii=plan.ellipse_radii.to(device),
+        ellipse_angle=plan.ellipse_angle.to(device),
         colors=plan.colors.to(device),
         corner_colors=plan.corner_colors.to(device),
         boxes=plan.boxes.to(device),
@@ -522,14 +546,17 @@ def render_batch(
             weights = torch.stack([(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], dim=1)
             color = torch.einsum("bkhw,bkc->bchw", weights, plan_d.corner_colors[:, n]).round() / 255.0
 
-        # Ellipse mask: ((x - cx) / rx)^2 + ((y - cy) / ry)^2 <= 1
+        # Ellipse mask: (x / rx)^2 + (y / ry)^2 <= 1, with x and y along the ellipse's own axes
         cx = plan_d.ellipse_center[:, n, 0:1, None].unsqueeze(-1)  # (B, 1, 1, 1)
         cy = plan_d.ellipse_center[:, n, 1:2, None].unsqueeze(-1)
         rx = plan_d.ellipse_radii[:, n, 0:1, None].unsqueeze(-1).clamp_min(1e-3)
         ry = plan_d.ellipse_radii[:, n, 1:2, None].unsqueeze(-1).clamp_min(1e-3)
         gx = grid[..., 0].unsqueeze(0).unsqueeze(0)    # (1, 1, H, W)
         gy = grid[..., 1].unsqueeze(0).unsqueeze(0)
-        ell_dist = ((gx - cx) / rx) ** 2 + ((gy - cy) / ry) ** 2
+        turn = plan_d.ellipse_angle[:, n, None, None, None]
+        along = (gx - cx) * turn.cos() + (gy - cy) * turn.sin()
+        across = (gy - cy) * turn.cos() - (gx - cx) * turn.sin()
+        ell_dist = (along / rx) ** 2 + (across / ry) ** 2
         ell_mask = ell_dist.squeeze(1) <= 1.0          # (B, H, W)
 
         # Polygon mask via signed-cross-product test on each edge. Vertex
@@ -554,7 +581,7 @@ def render_batch(
             stroke = plan_d.outline_width[:, n, None, None]  # (B, 1, 1)
             # Ellipse: cut out the ellipse whose radii are smaller by the outline width.
             hole_rx, hole_ry = rx[:, 0] - stroke, ry[:, 0] - stroke
-            ell_hole = ((gx[0] - cx[:, 0]) / hole_rx) ** 2 + ((gy[0] - cy[:, 0]) / hole_ry) ** 2 <= 1.0
+            ell_hole = (along[:, 0] / hole_rx) ** 2 + (across[:, 0] / hole_ry) ** 2 <= 1.0
             ell_hole &= (hole_rx > 0) & (hole_ry > 0)
             # Polygon: cut out what is further than the outline width from every edge. (The
             # dummy edge of a triangle has no length and does not count.)
@@ -632,6 +659,7 @@ class GpuShapeLoader(Iterable):
         center_jitter: float = 0.0,
         center_shift: float = 0.0,
         wrong_names: float = 0.0,
+        turned_ellipses: float = 0.0,
     ):
         if num_shapes_range[0] < 0 or num_shapes_range[1] < num_shapes_range[0]:
             raise ValueError(f"bad num_shapes_range={num_shapes_range}")
@@ -670,6 +698,7 @@ class GpuShapeLoader(Iterable):
         self.center_jitter = center_jitter
         self.center_shift = center_shift
         self.wrong_names = wrong_names
+        self.turned_ellipses = turned_ellipses
         self.with_masks = with_masks
         self.with_instances = with_instances
         self.device = torch.device(device)
@@ -723,6 +752,7 @@ class GpuShapeLoader(Iterable):
                 line_chance=self.line_chance, line_width=self.line_width,
                 color_tells_shape=self.color_tells_shape, color_shift=self.color_shift,
                 center_jitter=self.center_jitter, center_shift=self.center_shift, wrong_names=self.wrong_names,
+                turned_ellipses=self.turned_ellipses,
                 with_noise=self.noise_std > 0,
             )
             images, masks = render_batch(

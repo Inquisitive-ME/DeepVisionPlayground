@@ -130,3 +130,19 @@ def test_split_jobs_names_from_the_first_branch_and_finds_from_the_second():
     assert not torch.allclose(after.class_logits, before.class_logits)
     with pytest.raises(ValueError, match="two branches"):
         CenterHeatmapNet(3, stride=4, split_jobs=True)
+
+
+@pytest.mark.parametrize("norm, leaks", [("group", True), ("position", False), ("none", False)])
+def test_only_group_norm_tells_a_cell_about_places_outside_its_window(norm, leaks):
+    torch.manual_seed(0)
+    model = CenterHeatmapNet(3, stride=4, width=8, depth=3, norm=norm).eval()
+    x = torch.rand(1, 3, 256, 256)
+    changed = x.clone()
+    changed[..., 160:, 160:] = 0  # the window at depth 3 is about 23 px, so the top left cannot see this
+    before, after = (model.decoder(model.encoder(i))[..., :24, :24] for i in (x, changed))
+    assert torch.allclose(before, after, atol=1e-5) is not leaks
+
+
+def test_another_norm_is_not_silently_dropped():
+    with pytest.raises(ValueError, match="norm"):
+        build_backbone(stride=4, skip=True, norm="position")
