@@ -1227,3 +1227,15 @@ they are only out of learning rate.
 we tested. Below 1 px, it is wrong.
 
 **Result:** open.
+
+## 46. The stuck network with four times the parameters, trained four times as long
+
+**Written:** December 24, 2026, after two of the three trainings of 45 had ended (0.98 and 1.02 px) and before these started. Known: the bigger one is 2.4 to 2.9
+px off after 1,500 epochs.
+
+**Test.** 33.7 million parameters instead of 8.5, 6,000 epochs from the start, three trainings.
+
+**Prediction.** 0.6 to 1.1 px, so a little better than the small one, like at the normal length. Neither reaches the 0.2 px that the right error
+has after 1,500 epochs.
+
+**Result:** open.
