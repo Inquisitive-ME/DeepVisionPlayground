@@ -636,17 +636,13 @@ def _build_sweep_loader(
 
 
 def build_targets_multi(annotations, device):
-    centers, classes, sizes = [], [], []
-    for ann in annotations:
-        if ann:
-            centers.append(torch.tensor([o["center"] for o in ann], dtype=torch.float32, device=device))
-            classes.append(torch.tensor([o["shape"] for o in ann], dtype=torch.long, device=device))
-            sizes.append(torch.tensor([_ann_size_px(o) for o in ann], dtype=torch.float32, device=device))
-        else:
-            centers.append(torch.zeros((0, 2), dtype=torch.float32, device=device))
-            classes.append(torch.zeros((0,), dtype=torch.long, device=device))
-            sizes.append(torch.zeros((0,), dtype=torch.float32, device=device))
-    return centers, classes, sizes
+    """Centers, classes and sizes, one tensor per image. They go to the device together: a transfer per image is slow."""
+    counts = [len(ann) for ann in annotations]
+    objects = [o for ann in annotations for o in ann]
+    centers = torch.tensor([o["center"] for o in objects], dtype=torch.float32, device=device).view(-1, 2)
+    classes = torch.tensor([o["shape"] for o in objects], dtype=torch.long, device=device)
+    sizes = torch.tensor([_ann_size_px(o) for o in objects], dtype=torch.float32, device=device)
+    return tuple(list(t.split(counts)) for t in (centers, classes, sizes))
 
 
 def build_targets_single(annotations, device):
