@@ -63,6 +63,9 @@ from data.annotations import (
 from data.cup import cup
 
 LINE_CLASS = len(ShapeType) + 1  # in semantic masks, after the shapes and the background
+# With color_tells_shape: rectangles are reddish, circles greenish, triangles bluish.
+SHAPE_COLORS: tuple[ColorRange, ...] = tuple(
+    tuple((170, 255) if channel == shape else (0, 85) for channel in range(3)) for shape in range(3))
 
 
 @dataclass
@@ -215,6 +218,11 @@ def plan_batch(
     unmarked_cups: tuple[int, int] = (0, 0),
     line_chance: float = 0.0,
     line_width: tuple[float, float] = (3.0, 3.0),
+    color_tells_shape: float = 0.0,
+    color_shift: int = 0,
+    center_jitter: float = 0.0,
+    center_shift: float = 0.0,
+    wrong_names: float = 0.0,
     with_noise: bool = False,
 ) -> _ShapeBatchPlan:
     """Sample annotations on CPU and pack into fixed-size tensors.
@@ -273,7 +281,9 @@ def plan_batch(
         slot = 0
         for _ in range(n):
             shape = rng.choice(shape_types)
-            color = _sample_color_avoiding(rng, bg, color_threshold, shape_color_range, max_color_distance)
+            told = bool(color_tells_shape) and rng.random() < color_tells_shape
+            colors_of = SHAPE_COLORS[(shape.value + color_shift) % 3] if told else shape_color_range
+            color = _sample_color_avoiding(rng, bg, color_threshold, colors_of, max_color_distance)
             min_size, max_size = shape_size_range
             sw = rng.randint(min_size, min(max_size, int(w * largest)))
             sh = rng.randint(min_size, min(max_size, int(h * largest)))
@@ -347,8 +357,15 @@ def plan_batch(
                 raise ValueError(f"unsupported shape: {shape}")
 
             boxes[b, i] = bbox
+            # Wrong labels, always the same ones for the same image; the image itself stays right.
+            name = shape.value
+            if wrong_names and rng.random() < wrong_names:
+                name = (name + rng.randint(1, len(ShapeType) - 1)) % len(ShapeType)
+            cx_px += center_shift
+            if center_jitter:
+                cx_px, cy_px = rng.gauss(cx_px, center_jitter), rng.gauss(cy_px, center_jitter)
             anns.append({
-                "shape": shape.value,
+                "shape": name,
                 "bbox": bbox,
                 "center": (cx_px / w, cy_px / h),
                 "color": color,
@@ -610,6 +627,11 @@ class GpuShapeLoader(Iterable):
         unmarked_cups: tuple[int, int] = (0, 0),
         line_chance: float = 0.0,
         line_width: tuple[float, float] = (3.0, 3.0),
+        color_tells_shape: float = 0.0,
+        color_shift: int = 0,
+        center_jitter: float = 0.0,
+        center_shift: float = 0.0,
+        wrong_names: float = 0.0,
     ):
         if num_shapes_range[0] < 0 or num_shapes_range[1] < num_shapes_range[0]:
             raise ValueError(f"bad num_shapes_range={num_shapes_range}")
@@ -643,6 +665,11 @@ class GpuShapeLoader(Iterable):
         self.unmarked_cups = unmarked_cups
         self.line_chance = line_chance
         self.line_width = line_width
+        self.color_tells_shape = color_tells_shape
+        self.color_shift = color_shift
+        self.center_jitter = center_jitter
+        self.center_shift = center_shift
+        self.wrong_names = wrong_names
         self.with_masks = with_masks
         self.with_instances = with_instances
         self.device = torch.device(device)
@@ -694,6 +721,8 @@ class GpuShapeLoader(Iterable):
                 max_color_distance=self.max_color_distance, center_x_range=self.center_x_range, largest=self.largest,
                 multicolor_chance=self.multicolor_chance, unmarked_cups=self.unmarked_cups,
                 line_chance=self.line_chance, line_width=self.line_width,
+                color_tells_shape=self.color_tells_shape, color_shift=self.color_shift,
+                center_jitter=self.center_jitter, center_shift=self.center_shift, wrong_names=self.wrong_names,
                 with_noise=self.noise_std > 0,
             )
             images, masks = render_batch(

@@ -344,3 +344,42 @@ def test_lines_are_as_wide_as_asked_and_have_their_own_class():
 
     with_shapes = first(num_shapes_range=(3, 3), line_chance=1.0, line_width=(10, 10))[2]
     assert with_shapes.unique().tolist() == [0, 1, 2, 3, 4]
+
+
+def _one_shape(**changes):
+    config = DatasetConfig.default_for_task("single").merged(changes)
+    loader = build_gpu_loader(config, batch_size=300, num_images=300, image_size=(256, 256), seed=4, device="cpu")
+    return next(iter(loader))
+
+
+def test_colors_that_tell_the_shape_and_colors_that_lie():
+    for shift in (0, 1):
+        _, annotations = _one_shape(color_tells_shape=1.0, color_shift=shift)
+        for (a,) in annotations:
+            color = list(a["color"])
+            assert color.index(max(color)) == (a["shape"] + shift) % 3  # red, green and blue
+            assert max(color) >= 170 and sorted(color)[1] <= 85
+    told = [a["color"] for (a,) in _one_shape(color_tells_shape=0.5)[1]]
+    pure = sum(max(c) >= 170 and sorted(c)[1] <= 85 for c in told)
+    assert 130 < pure < 190  # half of them, and one random color in 27 by chance
+
+
+def test_wrong_labels_leave_the_images_alone():
+    images, right = _one_shape()
+    shifted_images, shifted = _one_shape(center_shift=8.0)
+    assert torch.equal(images, shifted_images)  # a constant error needs no chance, so the images stay the same
+    dx = [256 * (s["center"][0] - r["center"][0]) for (s,), (r,) in zip(shifted, right)]
+    assert min(dx) == pytest.approx(8) and max(dx) == pytest.approx(8)
+
+    def off(annotations):  # from the middle of the box, which is the center of rectangles and circles
+        return [256 * a["center"][0] - (a["bbox"].x_min + a["bbox"].x_max) / 2
+                for (a,) in annotations if a["shape"] < 2]
+
+    assert np.std(off(_one_shape(center_jitter=8.0)[1])) == pytest.approx(8, rel=0.2)
+    assert abs(np.mean(off(_one_shape(center_jitter=8.0)[1]))) < 2
+
+
+def test_wrong_names_hit_the_given_share():
+    config = dict(shape_types=("RECTANGLE",), wrong_names=0.3)
+    names = [a["shape"] for (a,) in _one_shape(**config)[1]]
+    assert 0.6 < names.count(0) / 300 < 0.8 and min(names.count(1), names.count(2)) > 20

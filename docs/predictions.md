@@ -320,3 +320,103 @@ in every image.
 **Refuted if** it stays below 0.87.
 
 **Result:** open.
+
+# Back to the shapes
+
+The first road results came before some basic questions about shapes were answered. A review of all reports on December 23,
+2026 found the gaps below. Networks: *dense* is report 1's network with dense layers, *vote* its averaging network, *map*
+the network that draws a small map with a peak. Three trainings per arm unless noted.
+
+## 16. What does a network get for free?
+
+**Written:** December 23, 2026, before the new trainings started. Already known, from one training each: with shapes only in
+the left half, the smallest shapes in the right half are missed by 96 px (dense), 4.9 px (map) and 0.12 px (vote).
+
+**Question.** A network is trained on part of what can happen. Where does it still work, and does that depend on its design?
+
+**Test.** Dense, vote and map, trained with (a) shapes only in the left half, (b) only small shapes, 20 to 64 px, (c) only
+upright shapes. Tested on the other half, on shapes of 96 to 128 px, and on turned ones.
+
+**Prediction.** (a) The one training each repeats: dense is off by more than 40 px on the unseen half at every size, the vote
+by less than 0.3. (b) On large shapes the vote stays under 3 px, the map and the dense network are off by more than 10. (c)
+All three still find turned shapes within 2 px on average, but name fewer than half of the turned rectangles.
+
+**Refuted if** the dense network gets under 10 px on the unseen half in any training, or if the order of the three designs
+differs between trainings.
+
+**Result:** open.
+
+## 17. What do skip connections do?
+
+**Written:** December 23, 2026, before the trainings started. Already known: on real roads they took lane markings from 0.061
+to 0.537 IoU (experiment 9). Without them, the same kind of network gets 0.82 on drawn 3 px lines, so thin alone does not
+explain it.
+
+**Test.** Lines of 1, 3 and 10 px in every image, output at half resolution, with and without skips. The 3 px line also in
+heavy noise.
+
+**Prediction.** Skips are worth more the thinner the line is: less than 3 points of line IoU at 10 px, at least 5 at 3 px, at
+least 10 at 1 px. In noise they are worth less than on clean images, because fine detail then carries the noise along. And
+they make learning faster: with skips the network reaches nine tenths of its final line IoU in less than half the epochs.
+
+**Refuted if** the gain does not grow from 10 to 3 to 1 px.
+
+**Result:** open.
+
+## 18. Does the network look at the shape, or at the color?
+
+**Written:** December 23, 2026, before the trainings started.
+
+**Test.** The vote network. In 90, 99, 99.9 or 100% of the training images the color gives the name away: reddish rectangles,
+greenish circles, bluish triangles. The other images have random colors. 1,500 epochs of 1,000 new images. Tested with
+matching colors, with random colors, and with swapped colors, where every shape has another one's color.
+
+**Prediction.** What counts is not the share but the number of images without the hint. Report 9 found that 5,000 different
+images are too few to learn the names and 10,000 are enough. At 99% the network sees 15,000 without the hint, at 99.9% only
+1,500. So:
+- 100%: at most 45% right with random colors, at most 5% with swapped ones.
+- 99.9%: under 70% with random colors, under 20% with swapped ones.
+- 99%: at least 95% with random colors, at least 80% with swapped ones.
+- 90%: at least 99% and at least 95%.
+With matching colors all of them look perfect.
+
+**Refuted if** 99.9% reaches 90% with random colors, or 99% stays under 80%.
+
+**Result:** open.
+
+## 19. Can the network learn by itself how much the center should count?
+
+**Written:** December 23, 2026, before the trainings started.
+
+**Question.** In report 12 we choose by hand how much the position counts against the name. Kendall et al. (2018) let the
+network learn it, with one number per output.
+
+**Test.** The stuck network (dense, squared error, 3.2 px off on average) with learned weights.
+
+**Prediction.** It comes unstuck: less than 1 px off on average, and at least 97% of the smallest shapes named correctly. The
+position ends up counting more than 500 times as much as it did, more than the 64 times we found best by hand.
+
+**Refuted if** it stays above 2 px, or names fewer than 90% of the smallest shapes.
+
+**Result:** open.
+
+## 20. How much do wrong labels hurt?
+
+**Written:** December 23, 2026, before the trainings started.
+
+**Test.** The vote network. Three kinds of wrong labels, on right images: every center off by a random amount (8 px standard
+deviation in each direction, so about 10 px), every center off by the same 8 px to the right, and 20% of the names wrong.
+With endless new images, and the two random kinds also with a fixed set of 10,000 images, where the same image always has the
+same wrong label.
+
+**Prediction.**
+- Endless images, random centers: the errors cancel out. The network misses by less than 0.5 px, twenty times less than its
+  labels.
+- The same 8 px everywhere: it learns the mistake and is 8 px off.
+- Endless images, 20% wrong names: at least 99% right, because the right name is still the most common one.
+- 10,000 images: random errors no longer cancel out. More than 1 px off, and at least 3 points fewer names than with right
+  labels.
+
+**Refuted if** random center errors cost more than 1 px with endless images, or less than 0.3 px with 10,000.
+
+**Result:** open.

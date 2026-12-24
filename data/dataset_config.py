@@ -84,6 +84,14 @@ class DatasetConfig:
     unmarked_cups: tuple[int, int] = (0, 0)  # cups per image that are in no label; GPU images only
     line_chance: float = 0.0  # chance of one curved line from top to bottom, behind the shapes; GPU images only
     line_width: tuple[float, float] = (3.0, 3.0)  # px
+    # GPU images only, like the lines. Chance that a shape's color gives its name away: reddish rectangles,
+    # greenish circles, bluish triangles. A color_shift of 1 gives each shape the next one's color.
+    color_tells_shape: float = 0.0
+    color_shift: int = 0
+    # Wrong labels on right images, for training; set them back to 0 for val.
+    center_jitter: float = 0.0  # random error of the labelled center, standard deviation in px
+    center_shift: float = 0.0  # the same error in every image, px to the right
+    wrong_names: float = 0.0  # chance that a shape is labelled as one of the other two
     max_overlap: float = 0.6
     # Where shapes are placed, from 0 (left) to 1 (right); GPU images only. Turning a
     # triangle moves its center a little, so it can end up slightly outside.
@@ -143,8 +151,9 @@ def build_cpu_dataset(
     from data.synthetic_shapes_dataset import ShapeDataset
 
     if (cfg.center_x_range != (0.0, 1.0) or cfg.largest != 0.5 or cfg.multicolor_chance or cfg.unmarked_cups[1]
-            or cfg.line_chance):
-        raise ValueError("center_x_range, largest, multicolor_chance, unmarked_cups and line_chance need gpu_data")
+            or cfg.line_chance or cfg.color_tells_shape or cfg.center_jitter or cfg.center_shift or cfg.wrong_names):
+        raise ValueError("center_x_range, largest, multicolor_chance, unmarked_cups, lines, telling colors and wrong "
+                         "labels need gpu_data")
     return ShapeDataset(
         num_images=num_images,
         seed=seed,
@@ -212,6 +221,11 @@ def build_gpu_loader(
         unmarked_cups=cfg.unmarked_cups,
         line_chance=cfg.line_chance,
         line_width=cfg.line_width,
+        color_tells_shape=cfg.color_tells_shape,
+        color_shift=cfg.color_shift,
+        center_jitter=cfg.center_jitter,
+        center_shift=cfg.center_shift,
+        wrong_names=cfg.wrong_names,
         device=device,
         reseed_each_epoch=reseed_each_epoch,
         with_masks=with_masks,

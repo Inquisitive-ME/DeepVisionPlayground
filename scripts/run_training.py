@@ -95,6 +95,8 @@ class RunConfig:
     coord_head: str = "dense"
     second_look: bool = False
     coord_loss: str = "mse"
+    learned_weights: bool = False
+    line_weight: float = 1.0
     start_from: str = ""  # a trained run to continue from, with fresh optimizer and settings
     # Combine small models into one: sizes as "WIDTHxDEPTH", or trained runs to start
     # from (their sizes are then filled in here), optionally kept frozen.
@@ -242,6 +244,14 @@ def parse_args() -> RunConfig:
         ),
     )
     p.add_argument(
+        "--learned-weights", action="store_true",
+        help="Task single: learn how much position and name count, one number each (Kendall et al., 2018).",
+    )
+    p.add_argument(
+        "--line-weight", type=float, default=1.0,
+        help="Task segmentation with lines: how many times an error on a line pixel counts.",
+    )
+    p.add_argument(
         "--start-from", default="", metavar="RUN",
         help="Start from the weights of a trained run of the same model instead of random ones.",
     )
@@ -368,6 +378,8 @@ def parse_args() -> RunConfig:
         coord_head=args.coord_head,
         second_look=args.second_look,
         coord_loss=args.coord_loss,
+        learned_weights=args.learned_weights,
+        line_weight=args.line_weight,
         start_from=args.start_from,
         depth=args.depth,
         branches=tuple(b for b in args.branches.split(",") if b),
@@ -441,6 +453,10 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
     if cfg.coord_head == "average_attention" and cfg.task != "multi":
         raise ValueError("coord_head 'average_attention' is for task 'multi'")
     check_coord_loss(cfg.coord_loss)
+    if cfg.learned_weights and (cfg.task != "single" or cfg.lambda_class != 1):
+        raise ValueError("learned_weights needs task 'single', and replaces lambda_class")
+    if cfg.line_weight != 1 and (cfg.task != "segmentation" or not cfg.train.line_chance):
+        raise ValueError("line_weight needs task 'segmentation' and lines in the training images")
     if cfg.head_norm and cfg.coord_head != "dense":
         raise ValueError("head_norm normalizes the dense layer, which coord_head 'average' does not have")
     if cfg.split_jobs and (cfg.task != "heatmap" or len(cfg.branches) != 2):
@@ -947,7 +963,9 @@ def main() -> None:
         model.encoder.load_branch(i, state, freeze=cfg.freeze_branches)
     model = model.to(device)
 
-    optimizer = optim.Adam(model.parameters(), lr=cfg.lr)
+    log_variances = torch.nn.Parameter(torch.zeros(2, device=device))  # of position and name, if learned
+    learned = [log_variances] if cfg.learned_weights else []
+    optimizer = optim.Adam([*model.parameters(), *learned], lr=cfg.lr)
     lr_schedule = make_lr_schedule(optimizer, cfg.lr_decay, steps=cfg.epochs * len(train_loader))
     mse = torch.nn.MSELoss()
     multi_loss = CenterPredictionLoss(
@@ -960,7 +978,7 @@ def main() -> None:
     )
     heatmap_loss_fn = HeatmapLoss(lambda_class=cfg.lambda_class)
     multi_heatmap_loss_fn = MultiHeatmapLoss(lambda_class=cfg.lambda_class)
-    seg_loss_fn = SegLoss()
+    seg_loss_fn = SegLoss(last_class_weight=cfg.line_weight)
     instance_seg_loss_fn = InstanceSegLoss()
 
     n_params = sum(p.numel() for p in model.parameters())
@@ -1002,7 +1020,12 @@ def main() -> None:
                     out = model(images)
                     mse_term = mse(out[:, :2], centers)
                     ce_term = F.cross_entropy(out[:, 2:], classes)
-                    loss = coord_loss(cfg.coord_loss, out[:, :2], centers, img_size) + cfg.lambda_class * ce_term
+                    position_term = coord_loss(cfg.coord_loss, out[:, :2], centers, img_size)
+                    if cfg.learned_weights:
+                        for_position, for_name = (-log_variances).exp()
+                        loss = for_position / 2 * position_term + for_name * ce_term + log_variances.sum() / 2
+                    else:
+                        loss = position_term + cfg.lambda_class * ce_term
                     sums["mse_centers"] += float(mse_term.detach()) * images.size(0)
                     sums["ce_class"] += float(ce_term.detach()) * images.size(0)
                 elif cfg.task == "heatmap":
@@ -1113,6 +1136,9 @@ def main() -> None:
             if cfg.task == "single":
                 logger.log_scalar("train/mse_centers", sums["mse_centers"] / max(n_train, 1), step=epoch)
                 logger.log_scalar("train/ce_class", sums["ce_class"] / max(n_train, 1), step=epoch)
+                if cfg.learned_weights:  # how much more the position counts than the name
+                    position, name = (-log_variances.detach()).exp().tolist()
+                    logger.log_scalar("train/position_counts", position / 2 / name, step=epoch)
             elif cfg.task in ("heatmap", "multi_heatmap"):
                 logger.log_scalar("train/hm_heatmap", sums["hm_heatmap"] / max(n_train, 1), step=epoch)
                 logger.log_scalar("train/hm_offset", sums["hm_offset"] / max(n_train, 1), step=epoch)

@@ -18,9 +18,11 @@ from utils.heatmap_loss import focal_heatmap_loss, multi_gaussian_target
 
 
 class SegLoss(nn.Module):
-    def __init__(self, lambda_dice: float = 0.0) -> None:
+    def __init__(self, lambda_dice: float = 0.0, last_class_weight: float = 1.0) -> None:
+        """``last_class_weight``: how much more an error on a pixel of the last class counts (the lines)."""
         super().__init__()
         self.lambda_dice = lambda_dice
+        self.last_class_weight = last_class_weight
 
     def forward(self, logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
         """logits: (B, C, h, w) raw; target: (B, H, W) long. C includes background."""
@@ -28,7 +30,11 @@ class SegLoss(nn.Module):
             target = F.interpolate(
                 target.unsqueeze(1).float(), size=logits.shape[-2:], mode="nearest-exact",
             ).squeeze(1).long()
-        loss = F.cross_entropy(logits, target)
+        weight = None
+        if self.last_class_weight != 1:
+            weight = logits.new_ones(logits.shape[1])
+            weight[-1] = self.last_class_weight
+        loss = F.cross_entropy(logits, target, weight=weight)
         if self.lambda_dice > 0:
             num_classes = logits.shape[1]
             probs = logits.softmax(dim=1)
