@@ -62,6 +62,8 @@ from data.annotations import (
 )
 from data.cup import cup
 
+LINE_CLASS = len(ShapeType) + 1  # in semantic masks, after the shapes and the background
+
 
 @dataclass
 class _ShapeBatchPlan:
@@ -83,6 +85,7 @@ class _ShapeBatchPlan:
     boxes: torch.Tensor              # (B, N_max, 4) float — x_min, y_min, x_max, y_max
     outline_width: torch.Tensor      # (B, N_max) float — 0 = filled
     textured: torch.Tensor           # (B,) bool — background is per-pixel color noise
+    lines: torch.Tensor              # (B, 7) float — x at half height, slope, bend, width (0 = no line), color
     cups: torch.Tensor               # (B, C, 7) float — center x, y, half size (0 = no cup), angle, color
     noise_seeds: list[int]           # one per image, for texture and noise; empty if neither is on
     classes: torch.Tensor            # (B, N_max) long — ShapeType.value per slot (for seg masks)
@@ -210,6 +213,8 @@ def plan_batch(
     largest: float = 0.5,
     multicolor_chance: float = 0.0,
     unmarked_cups: tuple[int, int] = (0, 0),
+    line_chance: float = 0.0,
+    line_width: tuple[float, float] = (3.0, 3.0),
     with_noise: bool = False,
 ) -> _ShapeBatchPlan:
     """Sample annotations on CPU and pack into fixed-size tensors.
@@ -240,6 +245,7 @@ def plan_batch(
     outline_width = np.zeros((batch_size, n_max), dtype=np.float32)
     textured = np.zeros(batch_size, dtype=bool)
     cups = np.zeros((batch_size, unmarked_cups[1], 7), dtype=np.float32)
+    lines = np.zeros((batch_size, 7), dtype=np.float32)
     noise_seeds: list[int] = []
     annotations: list[list[dict]] = []
 
@@ -361,6 +367,10 @@ def plan_batch(
                     color = _sample_color_avoiding(rng, bg, color_threshold, shape_color_range, max_color_distance)
                     cups[b, c] = (x, y, half, rng.uniform(0, 2 * math.pi), *color)
                     break
+        if line_chance and rng.random() < line_chance:
+            color = _sample_color_avoiding(rng, bg, color_threshold, shape_color_range, max_color_distance)
+            lines[b] = (rng.uniform(0.1, 0.9) * w, rng.uniform(-0.5, 0.5) * w, rng.uniform(-0.5, 0.5) * w,
+                        rng.uniform(*line_width), *color)
 
     return _ShapeBatchPlan(
         bg_colors=torch.from_numpy(bg_colors),
@@ -377,6 +387,7 @@ def plan_batch(
         outline_width=torch.from_numpy(outline_width),
         textured=torch.from_numpy(textured),
         cups=torch.from_numpy(cups),
+        lines=torch.from_numpy(lines),
         noise_seeds=noise_seeds,
         annotations=annotations,
     )
@@ -419,7 +430,7 @@ def render_batch(
     The label map is composited in the same draw order as the image so it
     matches pixel-for-pixel (including overlaps):
     - ``with_masks``: (B, H, W) long SEMANTIC mask (pixel = ShapeType.value,
-      background = len(ShapeType)).
+      background = len(ShapeType), line = LINE_CLASS).
     - ``with_instances``: (B, H, W) long INSTANCE mask (pixel = slot index + 1,
       background = 0) — each shape gets its own id.
     Otherwise labels is None. At most one of the two flags should be set.
@@ -439,6 +450,7 @@ def render_batch(
         outline_width=plan.outline_width.to(device),
         textured=plan.textured.to(device),
         cups=plan.cups.to(device),
+        lines=plan.lines.to(device),
         noise_seeds=plan.noise_seeds,
         annotations=plan.annotations,
     )
@@ -466,6 +478,16 @@ def render_batch(
         dx, dy = (grid[..., 0] - cup_x) / half.clamp_min(1), (grid[..., 1] - cup_y) / half.clamp_min(1)
         on_cup = cup(dx * angle.cos() + dy * angle.sin(), dy * angle.cos() - dx * angle.sin()) & (half > 0)
         canvas = torch.where(on_cup[:, None], plan_d.cups[:, c, 4:, None, None] / 255.0, canvas)
+
+    if plan.lines.any():
+        middle, slope, bend, line_width = plan_d.lines[:, :4, None, None].unbind(dim=1)  # (B, 1, 1) each
+        down = (grid[..., 1] + 0.5) / h - 0.5  # -0.5 at the top, 0.5 at the bottom
+        across = grid[..., 0] + 0.5 - (middle + slope * down + bend * down ** 2)
+        steep = torch.hypot(torch.ones_like(down), (slope + 2 * bend * down) / h)  # so a slanted line stays as wide
+        on_line = across.abs() / steep < line_width / 2
+        canvas = torch.where(on_line[:, None], plan_d.lines[:, 4:, None, None] / 255.0, canvas)
+        if with_masks and labels is not None:
+            labels = labels.masked_fill(on_line, LINE_CLASS)
 
     # Compose shape by shape; later shapes paint over earlier ones, matching
     # the CPU dataset's draw order. N_max is small (typically 1-3), so this
@@ -586,6 +608,8 @@ class GpuShapeLoader(Iterable):
         largest: float = 0.5,
         multicolor_chance: float = 0.0,
         unmarked_cups: tuple[int, int] = (0, 0),
+        line_chance: float = 0.0,
+        line_width: tuple[float, float] = (3.0, 3.0),
     ):
         if num_shapes_range[0] < 0 or num_shapes_range[1] < num_shapes_range[0]:
             raise ValueError(f"bad num_shapes_range={num_shapes_range}")
@@ -617,6 +641,8 @@ class GpuShapeLoader(Iterable):
         self.largest = largest
         self.multicolor_chance = multicolor_chance
         self.unmarked_cups = unmarked_cups
+        self.line_chance = line_chance
+        self.line_width = line_width
         self.with_masks = with_masks
         self.with_instances = with_instances
         self.device = torch.device(device)
@@ -667,6 +693,7 @@ class GpuShapeLoader(Iterable):
                 shape_color_range=self.shape_color_range, background_color_range=self.background_color_range,
                 max_color_distance=self.max_color_distance, center_x_range=self.center_x_range, largest=self.largest,
                 multicolor_chance=self.multicolor_chance, unmarked_cups=self.unmarked_cups,
+                line_chance=self.line_chance, line_width=self.line_width,
                 with_noise=self.noise_std > 0,
             )
             images, masks = render_batch(

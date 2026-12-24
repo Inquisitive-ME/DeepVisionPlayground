@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from data.annotations import BackgroundType, ShapeOutline, ShapeType
 from data.dataset_config import DatasetConfig, build_gpu_loader
-from data.gpu_shapes import GpuShapeLoader, _bbox_overlap_ratio, gaussian_blur, plan_batch, render_batch
+from data.gpu_shapes import LINE_CLASS, GpuShapeLoader, _bbox_overlap_ratio, gaussian_blur, plan_batch, render_batch
 
 CUDA_AVAILABLE = torch.cuda.is_available()
 DEVICE = "cuda" if CUDA_AVAILABLE else "cpu"
@@ -319,3 +319,28 @@ def test_unmarked_cups_are_in_the_image_and_in_no_label():
     assert marked[0] == alone[0]
     changed = (with_cups[0] != without[0]).any(dim=0)
     assert changed.sum() > 100 and not (changed & (where[0] > 0)).any()
+
+
+def test_lines_are_as_wide_as_asked_and_have_their_own_class():
+    config = DatasetConfig.default_for_task("segmentation")
+
+    def first(**changes):
+        loader = build_gpu_loader(config.merged(changes), batch_size=40, num_images=40, image_size=(256, 256), seed=5,
+                                  device="cpu", with_masks=True)
+        return next(iter(loader))
+
+    plain, _, plain_masks = first(num_shapes_range=(0, 0))
+    assert (plain_masks == len(ShapeType)).all()  # only background
+    for width in (1, 3, 10):
+        images, _, masks = first(num_shapes_range=(0, 0), line_chance=1.0, line_width=(width, width))
+        line = masks == LINE_CLASS
+        for image, on in zip(images, line):  # one color on the line, one next to it
+            assert len(image[:, on].unique(dim=1)[0]) == len(image[:, ~on].unique(dim=1)[0]) == 1
+        middle_rows = line[:, 118:138].float().sum(dim=2)  # a slanted line covers more of a row
+        assert middle_rows[middle_rows > 0].min() >= width
+        assert middle_rows.mean() < 1.6 * width + 0.5
+    shares = first(num_shapes_range=(0, 0), line_chance=0.25)[2].eq(LINE_CLASS).flatten(1).any(dim=1)
+    assert 3 <= shares.sum() <= 18  # a quarter of 40 images
+
+    with_shapes = first(num_shapes_range=(3, 3), line_chance=1.0, line_width=(10, 10))[2]
+    assert with_shapes.unique().tolist() == [0, 1, 2, 3, 4]

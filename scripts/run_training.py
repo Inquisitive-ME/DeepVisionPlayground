@@ -779,7 +779,7 @@ def evaluate_seg(model, loader, device, num_classes, class_names):
     resolution regardless of the model's output stride.
     """
     model.eval()
-    k = num_classes + 1  # + background
+    k = num_classes + 1  # + background, which comes before the lines if there are any
     conf = torch.zeros((k, k), dtype=torch.long)
     with torch.no_grad():
         for batch in loader:
@@ -792,7 +792,8 @@ def evaluate_seg(model, loader, device, num_classes, class_names):
                     pred.unsqueeze(1).float(), size=masks.shape[-2:], mode="nearest",
                 ).squeeze(1).long()
             conf += segmentation_confusion(pred, masks.to(pred.device), k)
-    metrics = evaluate_segmentation(conf, class_names=class_names + ("background",))
+    names = (*class_names, "background", "line")[:k]
+    metrics = evaluate_segmentation(conf, class_names=names)
     return metrics.to_dict()
 
 
@@ -863,6 +864,8 @@ def main() -> None:
     # instance-id map. Both arrive as the loader's 3rd batch element.
     need_masks = cfg.task == "segmentation"
     need_instances = cfg.task == "instance_seg"
+    if need_masks and (train_dc.line_chance or val_dc.line_chance):
+        num_classes += 1  # lines are a class of their own, after the background
 
     if cfg.train_set_size and not (cfg.gpu_data and train_seed is not None):
         raise ValueError("train_set_size needs gpu_data and a non-zero seed")

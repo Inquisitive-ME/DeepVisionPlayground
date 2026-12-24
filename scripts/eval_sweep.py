@@ -107,6 +107,8 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     img_size = (int(cfg["image_size"]), int(cfg["image_size"]))
     num_classes = len(ShapeType)
+    if cfg["task"] == "segmentation" and (cfg.get("train") or {}).get("line_chance"):
+        num_classes += 1
     encoder_type = EncodeType[cfg["encoder"]]
     size: dict[str, Any] = {
         "width": int(cfg.get("width", DEFAULT_WIDTH)), "depth": int(cfg.get("depth", DEFAULT_DEPTH)),
