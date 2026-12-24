@@ -20,8 +20,10 @@ from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 
 from data.augment import augment
 from data.dataset_config import DatasetConfig, build_gpu_loader
+from scripts.confidence import KEPT, UNKNOWN, overall
 from scripts.forecast_data import METRICS, curve, gap_line
 from scripts.image_variations import example_images
+from scripts.what_names_a_shape import RULE, TESTS
 
 REPORTS = Path("docs/reports")
 INK, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
@@ -241,6 +243,120 @@ def small_shapes_look_alike(out: Path) -> None:
     ax.legend(frameon=False, labelcolor=INK, fontsize=10, loc="upper right")
     plain_axes(ax)
     fig.savefig(out / "03_small_shapes_look_alike.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+# The four networks of the two studies on names. The map keeps its color of report 1.
+NAMERS = (("Dense layers", "coord_l1_s", COLORS[0]), ("Average", "coord_avg_l1_s", "#a83280"),
+          ("Map", "decay_w16d6_e1500_s", COLORS[1]),
+          ("Average, trained on everything", "everything_average_look2_s", COLORS[2]))
+CHANGED = (("rounded", "A square with rounder corners", "Corner radius (% of half the side)"),
+           ("erased_corners", "A square losing its corners", "Outline that is gone (%)"),
+           ("erased_edges", "A square losing the same length in between", "Outline that is gone (%)"),
+           ("hole_square", "A square with a hole", "Width of the hole (%)"),
+           ("hole_circle", "A circle with a hole", "Width of the hole (%)"),
+           ("widened", "From triangle to rectangle", "Width of the top (% of the base)"))
+
+
+def what_names_a_shape(out: Path) -> None:
+    """How many of the changed shapes are called a rectangle, by four networks and by a rule."""
+    side = "80"
+    runs = load("03_what_names_a_shape.json")
+    fig = plt.figure(figsize=(14, 8.6))
+    grid = fig.add_gridspec(5, 3, height_ratios=(1, 5, 1.7, 1, 5), wspace=0.1, hspace=0.02)
+    y, x = torch.meshgrid(*[torch.linspace(-1.05, 1.05, 211)] * 2, indexing="ij")
+    for i, (test, title, label) in enumerate(CHANGED):
+        row, column = 3 * (i // 3), i % 3
+        top, ax = fig.add_subplot(grid[row, column]), fig.add_subplot(grid[row + 1, column])
+        steps = TESTS[test][0]
+        shown = steps if len(steps) <= 6 else steps[::2]
+        for a in (top, ax):
+            a.set_xlim(-0.08 * steps[-1], 1.08 * steps[-1])
+        for step in shown:
+            place = top.inset_axes((step - 0.09 * steps[-1], 0, 0.18 * steps[-1], 1), transform=top.transData)
+            place.imshow(TESTS[test][1](x, y, step / 100), cmap=ListedColormap(["white", "#8c8c8c"]))
+            place.axis("off")
+        top.axis("off")
+        top.set_title(title, loc="left", color=INK, fontsize=11)
+        for name, start, color in ((RULE, RULE, MUTED), *NAMERS):
+            shares = list(zip(*[[100 * c[0] / sum(c) for c in r["called"][test][side].values()]
+                                for r in runs if r["run"].startswith(start)]))
+            if name == RULE:
+                ax.plot(steps, [v[0] for v in shares], color=color, lw=1.5, ls=(0, (6, 4)), zorder=4,
+                        label="Rule: how much of its box it fills")
+                continue
+            ax.fill_between(steps, [min(v) for v in shares], [max(v) for v in shares], color=color, alpha=0.1, lw=0)
+            ax.plot(steps, [mean(v) for v in shares], "o-", color=color, lw=2, ms=7, mec="white", mew=1.2, label=name)
+        plain_axes(ax)
+        ax.set_xticks(shown, [f"{s}%" for s in shown])
+        ax.set_xlabel(label, color=MUTED)
+        ax.set_ylim(-4, 104)
+        ax.set_yticks(range(0, 101, 25), [f"{v}%" for v in range(0, 101, 25)] if column == 0 else [""] * 5)
+        if column == 0:
+            ax.set_ylabel('Called "rectangle"', color=MUTED)
+    fig.legend(*ax.get_legend_handles_labels(), frameon=False, labelcolor=INK, fontsize=10,
+               loc="upper center", bbox_to_anchor=(0.5, 0.05), ncols=5)
+    fig.suptitle("The networks do not go by how much of its box a shape fills: "
+                 "a circle with a hole becomes a rectangle, a plus stays one",
+                 x=0.125, y=0.965, ha="left", color=INK, fontsize=12)
+    fig.text(0.125, 0.92, "All shapes start with the area of an 80 px square. Lines: average of three trainings. "
+             "Bands: from the lowest to the highest of the three", color=MUTED, fontsize=10)
+    fig.savefig(out / "03_what_names_a_shape.png", dpi=120, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def how_sure(out: Path) -> None:
+    """Confidence against how often the name is right, and what a threshold on it lets through."""
+    runs = load("03_confidence.json")
+    fig = plt.figure(figsize=(14, 7.8))
+    grid = fig.add_gridspec(2, 4, top=0.84, height_ratios=(1, 0.95), hspace=0.62, wspace=0.1)
+    levels = list(runs[0]["normal"])
+    for column, (name, start, _) in enumerate(NAMERS):
+        ax = fig.add_subplot(grid[0, column])
+        both = [[overall(r["normal"][n]) for n in levels] for r in runs if r["run"].startswith(start)]
+        for which, label, color in ((0, "How sure it is", "#8c8c8c"), (1, "How often it is right", COLORS[0])):
+            values = [[100 * run[x][which] for run in both] for x in range(len(levels))]
+            ax.plot(range(len(levels)), [mean(v) for v in values], color=color, lw=2, label=label)
+            for x, vs in enumerate(values):
+                ax.plot([x] * len(vs), vs, "o", ms=8, color=color, mec="white", mew=1.5)
+        plain_axes(ax)
+        ax.set_xlim(-0.2, len(levels) - 0.8)
+        ax.set_xticks(range(len(levels)), ["none", *levels[1:]])
+        ax.set_ylim(20, 103)
+        ax.set_yticks(range(25, 101, 25), [f"{v}%" for v in range(25, 101, 25)] if column == 0 else [""] * 4)
+        ax.axhline(100 / 3, color=MUTED, lw=1.5, ls=(0, (6, 4)), zorder=1)
+        ax.set_xlabel("Noise in the test images (levels)", color=MUTED)
+        ax.set_title(name, loc="left", color=INK, fontsize=11)
+        if column == 0:
+            ax.annotate("guessing: 33%", (3, 100 / 3), xytext=(0, -14), textcoords="offset points", ha="right",
+                        color=MUTED, fontsize=9)
+            fig.legend(*ax.get_legend_handles_labels(), frameon=False, labelcolor=INK, fontsize=10,
+                       loc="upper left", bbox_to_anchor=(0.115, 0.95), ncols=2)
+    rows = [("passes_confidence", start) for _, start, _ in NAMERS] + [("passes_peak", NAMERS[2][1])]
+    passed = [[100 * mean(r["unknown"][kind][key] for r in runs if r["run"].startswith(start)) for kind in UNKNOWN]
+              for key, start in rows]
+    ax = fig.add_subplot(grid[1, :])
+    ax.pcolormesh(np.array(passed), cmap=LinearSegmentedColormap.from_list("blue", ["#ffffff", *RAMP]),
+                  vmin=0, vmax=130, edgecolors="white", linewidth=3)
+    for y, row in enumerate(passed):
+        for x, value in enumerate(row):
+            known = y == 3 and UNKNOWN[x] == "outline"
+            ax.annotate(f"{value:.0f}%" + " (had them in training)" * known, (x + 0.5, y + 0.5), ha="center",
+                        va="center", fontsize=11, color="white" if value > 55 else INK)
+    ax.set_xticks([x + 0.5 for x in range(len(UNKNOWN))],
+                  ["Hexagons", "Cups", "Outlines", "Random pixels", "Empty images"], color=INK)
+    ax.set_yticks([y + 0.5 for y in range(len(passed))],
+                  [*(name for name, *_ in NAMERS), "Map, by the height of its peak"], color=INK)
+    ax.tick_params(length=0)
+    ax.xaxis.tick_top()
+    ax.invert_yaxis()
+    for side in ax.spines.values():
+        side.set_visible(False)
+    ax.set_title(f"Things it never saw: how many reach the confidence that {KEPT:.0%} of the normal shapes reach",
+                 loc="left", color=INK, fontsize=11, pad=12)
+    fig.suptitle("Sure is not the same as right: in noise it never saw, the dense network is 99% sure and right "
+                 "37% of the time", x=0.125, y=0.975, ha="left", color=INK, fontsize=12)
+    fig.savefig(out / "03_how_sure.png", dpi=120, facecolor="white", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -701,8 +817,8 @@ def augment_or_vary(out: Path) -> None:
 
 
 FIGURES = (faint_shapes, faint_examples, three_ways, depth, where_before_what, small_shapes_look_alike,
-           steady_vs_shrinking, joined_vs_single, branch_roles, fixed_vs_unlimited, learning_then_memorizing,
-           stretching_a_small_set, how_much_data)
+           what_names_a_shape, how_sure, steady_vs_shrinking, joined_vs_single, branch_roles, fixed_vs_unlimited,
+           learning_then_memorizing, stretching_a_small_set, how_much_data)
 
 
 def main() -> None:
