@@ -40,7 +40,8 @@ Every network also names the shape: rectangle, circle or triangle.
 
 ## What was run
 
-One shape per 256 px image, 20 to 128 px in size, randomly placed, colored and turned. Each network trained for
+One shape per 256 px image, 20 to 128 px in size, randomly placed and colored. Rectangles and triangles are
+also turned at random, ellipses are not, which has a side effect ([report 3](03_naming_the_shape.md)). Each network trained for
 1,500 epochs of 1,000 newly generated images, with Adam and a learning rate that shrinks from 1e-3 to zero. Three
 seeds each. All were scored on the same 10,000 images per size group, generated after the last of them was
 trained.
