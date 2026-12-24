@@ -1044,3 +1044,82 @@ times as much.
 are.
 
 **Result:** open.
+
+# More data, or better data? (38 to 42)
+
+**Written:** December 24, 2026, before these trainings started. Seen before: 18 and 24 (color as a shortcut, endless images), 20 (wrong
+labels), and a smoke test of the trainer with a tenth of the training on four of the sets.
+
+**The same for all.** The averaging network with 98,436 parameters, one shape per image. 15,000 steps with 100 images, whatever the size
+of the set, so a small set is shown more often. Three trainings each, with other images and other starting weights. "Good" images have
+random colors. In "biased" ones the color gives the shape away. "Right" is the share of shapes named correctly on 3,000 new images
+with random colors, where guessing gives 33%. Also measured: 18 combinations of three shapes and six colors, 300 images each.
+
+## 38. Size against quality
+
+**Test.** 3,000, 10,000, 30,000, 100,000 and 300,000 images, of which 0.1, 1, 3, 10, 30 or 100% are good.
+
+**Prediction.**
+- 10,000 images that are all good beat 300,000 with 1% good: at least 98% against at most 50%.
+- With 1% good or less, no size gets above 60%. With 10% good, 30,000 images and more get 80 to 97%. With 30% good, at least 95%.
+- The share counts more than the number. The same 3,000 good images: alone 75 to 95%, among 100,000 at most 60%.
+
+**Refuted if** any set with 1% good gets above 75%.
+
+**Result:** open.
+
+## 39. Repairing a bad set
+
+**Test.** 100,000 images, 1,000 of them good. Add more of the same, add good ones, remove biased ones, do both, show the good ones in half
+of every batch, or change the colors at random. To see why: 15,000 good ones among 285,000 biased, shown in 1% or in half of every
+batch, and a network trained on biased images first, then only on good ones.
+
+**Prediction.**
+- Nothing done: 33 to 45%. 10,000 more of the same: within 3 points of that. 10,000 good ones added: 70 to 95%.
+- Removing biased ones down to 1,000 helps, but only to 45 to 75%, because 1,000 good ones are too few even alone.
+- Changing the colors at random: at least 97%, without a single new image.
+- 15,000 good ones in 1% of every batch: at most 50%. In half of every batch: at least 97%. So they were shown too rarely, and
+  nothing has to be thrown away.
+- Biased first, then 10,000 good ones: at least 97%. The shortcut can be unlearned.
+
+**Refuted if** the 15,000 good ones in half of every batch stay below 85%. Then the biased images do harm of their own.
+
+**Result:** open.
+
+## 40. Gaps and crowds: three shapes in six colors
+
+**Test.** 1,000, 10,000 and 100,000 images: balanced, slightly tilted (1 to 3 times as many), strongly tilted (1 to 100 times), no blue
+triangles, 90% red circles, and blue only ever as a triangle.
+
+**Prediction,** with 100,000 images:
+- No blue triangles: they are still right in at least 70%, because the color never gives a shape away by itself.
+- Blue is always a triangle: blue rectangles and blue circles are right in at most 20%.
+- 90% red circles: every combination at least 95%, because about 590 of each are left. With 10,000 images, about 60 of each, the
+  worst combination is below 80%.
+- How many images of a combination there were does not decide alone. What the other images teach counts, too.
+
+**Refuted if** blue triangles are right in fewer than 50% although all other combinations were there.
+
+**Result:** open.
+
+## 41. Too much of one shape
+
+**Test.** 100,000 images, 90% circles, and the same kinds of repair. Also 99% circles.
+
+**Prediction.** With 90% circles, rectangles and triangles are right in at least 97% without any repair, and no repair changes the total by
+more than 2 points. Removing circles does not help. With 99% circles, 60 to 95%, and balanced batches add at least 3 points.
+
+**Refuted if** removing circles beats leaving them in by more than 3 points.
+
+**Result:** open.
+
+## 42. Wrong names, few or many images
+
+**Test.** 3,000, 10,000, 30,000 and 100,000 images with 0, 5, 10, 20 or 40% wrong names.
+
+**Prediction.** 100,000 images with 20% wrong names: 96 to 99.7%, about as good as 10,000 without any mistake. 10,000 with 20% wrong: 60 to
+80%, as before. 100,000 with 40% wrong: 80 to 98%.
+
+**Refuted if** 10,000 right ones beat 100,000 with 20% wrong by more than 5 points.
+
+**Result:** open.
