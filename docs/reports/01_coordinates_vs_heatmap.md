@@ -191,9 +191,10 @@ The lesson we took from it: **when one approach loses badly, find out why before
 - **The changed images** show large differences, but some depend on the seed. With medium noise, one averaging network
   was typically 1.5 px off on the smallest shapes and another 12.
 - **None of them were trained for those changes, and that matters.** Trained on noise and textures instead (every image noisy,
-  half of them textured), the average is typically 0.1 to 0.3 px off on both, and closer than a map trained the same way. That
-  is one training each so far, scored in [`data/01_trained_on_noise.json`](data/01_trained_on_noise.json); repeats are running. It does not
-  help with changes that were not in the training: outlines stay as hard as before.
+  half of them textured), the average is typically 0.1 to 0.3 px off on both, and closer than a map (0.3 to 0.4 px) or
+  dense layers (0.2 to 0.7 px) trained the same way. The order is the same in all three trainings, scored in
+  [`data/01_trained_on_noise.json`](data/01_trained_on_noise.json). It does not help much with changes that were not in the
+  training: on outlines, all three still only guess the name.
 - **The average stops being the best when shapes are faint as well as noisy.** For [report 0](00_rules_or_network.md) we
   trained both on heavy noise and faint colors, three trainings each. The average was typically further off than the map
   in 19 of the 20 combinations of size and color we tested, and named fewer shapes correctly in 19 of 20. One example:
