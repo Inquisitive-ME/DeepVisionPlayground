@@ -564,7 +564,19 @@ them?
 
 **Refuted if** 98% for 7,500 epochs ends more than 15 points below 90% for 1,500. Then the share matters by itself.
 
-**Result:** open.
+**Result (December 24, 2026): held.** Names right on 4,000 new images, one training each:
+
+| Hint in | Epochs | Images without the hint | Same colors | Random colors | Swapped colors |
+|---:|---:|---:|---:|---:|---:|
+| 99% | 1,500 | 15,000 | 100.0% | 42.7% | 1.1% |
+| 95% | 1,500 | 75,000 | 99.8% | 84.4% | 45.0% |
+| 90% | 1,500 | 150,000 | 99.8% | 93.7% | 69.5% |
+| 95% | 3,000 | 150,000 | 100.0% | 98.3% | 88.0% |
+| 98% | 7,500 | 150,000 | 100.0% | 99.2% | 94.5% |
+
+The three with 150,000 are within 5.5 points of each other, and 75,000 ends 9 points below the lowest of them. If anything, the
+rarer the images without the hint, the better the network with the same number of them, because it also trains longer. With
+the same colors, all five look perfect.
 
 ## 25. Can you stop before the wrong labels are learned?
 
