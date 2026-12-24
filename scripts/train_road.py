@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 
@@ -51,6 +52,15 @@ def scores_on(loader: RoadLoader, model: RoadNet) -> dict[str, Any]:
     return result
 
 
+def keep_answers(model: RoadNet, loader: RoadLoader, count: int, path: Path) -> None:
+    """The class of every pixel for a few images spread over the tuning set, always the same ones."""
+    chosen = torch.linspace(0, len(loader.lines) - 1, count).round().long().unique()
+    with torch.no_grad():
+        answers = [model.decode(model(loader.images[i:i + 1].to(loader.device).float() / 255)) for i in chosen.tolist()]
+    np.savez_compressed(path, answers=torch.cat(answers).byte().cpu().numpy(),
+                        images=[loader.lines[i].image for i in chosen.tolist()])
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("list", type=Path)
@@ -67,6 +77,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--lane-weight", type=float, default=1.0, help="How much more an error on a lane pixel counts")
     p.add_argument("--test", action="store_true",
                    help="Score the test images at the end. Only once nothing is left to choose")
+    p.add_argument("--watch", type=int, default=0, metavar="N",
+                   help="Score the tuning images after every pass, and keep the answers to N of them")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--limit", type=int, default=0, help="Use only the first N images of each split, for a quick try")
     args = p.parse_args(argv)
@@ -94,6 +106,7 @@ def main(argv: list[str] | None = None) -> None:
     args.run_dir.mkdir(parents=True)
     (args.run_dir / "config.json").write_text(json.dumps(config, indent=1) + "\n")
 
+    history: list[dict[str, Any]] = []
     for epoch in range(1, args.epochs + 1):
         started, total = time.time(), 0.0
         for images, _, masks in train:
@@ -106,10 +119,14 @@ def main(argv: list[str] | None = None) -> None:
             schedule.step()
             total += float(loss.detach())
         print(f"epoch {epoch}/{args.epochs} loss={total / len(train):.4f} dt={time.time() - started:.1f}s", flush=True)
-        if epoch % 5 == 0 or epoch == args.epochs:
+        if args.watch:
+            keep_answers(model, tune, args.watch, args.run_dir / f"watch_{epoch:03d}.npz")
+        if args.watch or epoch % 5 == 0 or epoch == args.epochs:
             scores = scores_on(tune, model)
             by_class = "  ".join(f"{name} {iou:.3f}" for name, iou in scores["iou"].items())
             print(f"  tuning images: mIoU {scores['miou']:.4f}  {by_class}", flush=True)
+            history.append({"epoch": epoch, "loss": total / len(train), **scores})
+            (args.run_dir / "history.json").write_text(json.dumps(history, indent=1) + "\n")
             torch.save(model.state_dict(), args.run_dir / "model.pth")
             (args.run_dir / "results.json").write_text(json.dumps({"epoch": epoch, "tune": scores}, indent=1) + "\n")
     if args.test:
