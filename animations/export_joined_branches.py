@@ -1,12 +1,14 @@
-"""Save what a joined model's two branches compute, and what happens when one is silenced, for joined_branches.py.
+"""Save what a joined model's two branches compute, and what each is for, for joined_branches.py: with a different
+shape for each branch, with the names read from one branch alone, and with one branch silenced.
 
     python -m animations.export_joined_branches runs/<joined run>
 
-Silencing works as in ``scripts/branch_roles.py``, whose saved scores the animation quotes.
+The tests are those of ``scripts/branch_roles.py``, whose saved scores the animation quotes.
 """
 from __future__ import annotations
 
 import argparse
+from itertools import combinations, permutations
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +18,7 @@ import torch
 from animations.export_activations import feature_maps, to_uint8
 from animations.export_coordinates_vs_map import typical
 from data.annotations import ShapeType
-from scripts.branch_roles import average_features, images_of
+from scripts.branch_roles import average_features, features_at_center, images_of, name_reader
 from scripts.eval_by_size import SIZES
 from scripts.eval_sweep import _load_run
 
@@ -43,6 +45,54 @@ def answers(model: Any, features: torch.Tensor, centers: np.ndarray) -> dict[str
         "scores": names[every, :, y, x].numpy(), "name": names[every, :, y, x].argmax(dim=1).numpy(),
         "name_at_true_center": names[every, :, true[:, 1], true[:, 0]].argmax(dim=1).numpy(),
     }
+
+
+def swapped(model: Any) -> dict[str, np.ndarray]:
+    """Three pictures with their shapes moved to the same place, and the answers when each branch sees another one."""
+    shallow, deep = model.encoder.branches
+    batches = list(images_of(SIZES[2], (256, 256), PER_SIZE, SEED, torch.device("cpu")))
+    x = torch.cat([b for b, _ in batches])
+    centers = np.array([a[0]["center"] for _, anns in batches for a in anns]) * 256
+    shapes = np.array([a[0]["shape"] for _, anns in batches for a in anns])
+    points = np.concatenate([answers(model, model.encoder(x[i:i + 100]), centers[i:i + 100])["point"]
+                             for i in range(0, PER_SIZE, 100)])
+    # typical ones near the middle, so that moving the whole picture there wraps only background
+    order = [i for i in typical((points - centers)[None], to_uint8(x), centers, MARKERS)
+             if abs(centers[i] - 128).max() < 50]
+    which = [next(i for i in order if shapes[i] == s.value) for s in ShapeType]
+    moves = [np.round(128 - centers[i]).astype(int) for i in which]
+    pictures = torch.stack([torch.roll(x[i], (int(m[1]), int(m[0])), (1, 2)) for i, m in zip(which, moves)])
+    middles = np.stack([centers[i] + m for i, m in zip(which, moves)])
+    a, b = shallow(pictures), deep(pictures)
+    pairs = [(0, 0), (1, 1), (2, 2), *permutations(range(3), 2)]  # what the shallow, and the deep one sees
+    found = answers(model, torch.stack([torch.cat([a[i], b[j]]) for i, j in pairs]), middles[[j for _, j in pairs]])
+    for pair, name, point in zip(pairs, found["name"], found["point"]):
+        print("shallow and deep see", pair, "name", name, "px off", np.linalg.norm(point - middles[pair[1]]).round(2))
+    data = {"swap_pictures": to_uint8(pictures), "swap_centers": middles, "swap_pairs": np.array(pairs),
+            "swap_names": found["name"], "swap_points": found["point"]}
+    for name, branch in (("shallow", shallow), ("deep", deep)):
+        keep: list[list[int]] = []  # filled in by the first picture, so that all show the same maps
+        maps = [feature_maps((*branch.encoder, *branch.decoder), p, keep) for p in pictures]
+        data |= {f"swap_{name}_{k}": np.stack([m[k][:3] for m in maps]) for k in maps[0]}
+    return data
+
+
+def names_inside(model: Any) -> dict[str, np.ndarray]:
+    """The numbers of each branch at the center of a shape: the two that tell its name best, for many images."""
+    data: dict[str, np.ndarray] = {}
+    for b, branch in enumerate(("shallow", "deep")):
+        cpu, both = torch.device("cpu"), (20, 128)
+        learn, kinds = features_at_center(model, b, images_of(both, (256, 256), 1500, SEED + 2, cpu))
+        test, truth = features_at_center(model, b, images_of(both, (256, 256), 600, SEED, cpu))
+        right = {}
+        with torch.enable_grad():
+            for pair in map(list, combinations(range(8), 2)):
+                right[tuple(pair)] = (name_reader(learn[:, pair], kinds)(test[:, pair]) == truth).float().mean().item()
+        best = list(max(right, key=lambda pair: right[pair]))
+        print(branch, "names from its best two numbers", best, right[tuple(best)])
+        data |= {f"inside_{branch}": test[:, best].numpy(), f"inside_{branch}_which": np.array(best),
+                 f"inside_{branch}_right": np.array(right[tuple(best)]), "inside_shapes": truth.numpy()}
+    return data
 
 
 @torch.no_grad()
@@ -88,6 +138,7 @@ def main() -> None:
     image = torch.from_numpy(data["pictures"][FOLLOWED]).permute(2, 0, 1).float() / 255
     for name, branch in (("shallow", shallow), ("deep", deep)):
         data |= {f"{name}_{k}": v for k, v in feature_maps((*branch.encoder, *branch.decoder), image, []).items()}
+    data |= swapped(model) | names_inside(model)
     np.savez_compressed(OUT, **data)
     print(f"wrote {OUT}")
 
