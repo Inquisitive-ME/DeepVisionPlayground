@@ -351,7 +351,21 @@ All three still find turned shapes within 2 px on average, but name fewer than h
 **Refuted if** the dense network gets under 10 px on the unseen half in any training, or if the order of the three designs
 differs between trainings.
 
-**Result:** open.
+**Result (December 24, 2026): mixed, not refuted.** Average miss in px by size, 20 to 128 px, three trainings each:
+
+| Trained on, tested on | Dense | Map | Vote |
+|---|---:|---:|---:|
+| Left half, right half | 55 / 36 / 24 / 16 | 4.1 / 2.1 / 1.1 / 0.6 | 0.19 / 0.08 / 0.06 / 0.06 |
+| Left half, right 30% | 88 / 71 / 51 / 42 | 6.3 / 4.0 / 1.9 / 1.0 | 0.19 / 0.09 / 0.07 / 0.08 |
+| 20 to 64 px, 96 to 128 px | **0.85** | 39.6 | 4.7 |
+| Upright shapes, turned ones | 0.24 to 0.37 | 0.36 to 0.84 | 0.15 to 0.24 |
+
+- *Half of the image:* the order held in every training, and so did the vote, with at most 0.2 px. The dense network is off by more than 40 px
+  only near the right edge, not in the whole right half at every size, as I had said.
+- *Large shapes:* wrong about the dense network and the vote. The dense network, which cannot move what it learned to
+  another place, carries it over to larger shapes best of all. The vote is 4.7 px off, not under 3. The map held.
+- *Turned shapes:* held. All find them within 1 px, and name 34 to 40% of the turned rectangles correctly.
+- So no design gets everything for free. What carries over depends on what changes.
 
 ## 17. What do skip connections do?
 
@@ -368,7 +382,18 @@ they make learning faster: with skips the network reaches nine tenths of its fin
 
 **Refuted if** the gain does not grow from 10 to 3 to 1 px.
 
-**Result:** open.
+**Result (December 24, 2026): held, one number just missed.** Line IoU, mean of three trainings:
+
+| Line | Without skips | With skips | Gain | Nine tenths of the end at epoch |
+|---|---:|---:|---:|---:|
+| 1 px | 0.192 | 0.317 | +12.5 points | 351 and 91 |
+| 3 px | 0.639 | 0.688 | +4.9 | 142 and 43 |
+| 10 px | 0.874 | 0.890 | +1.6 | 52 and 19 |
+| 3 px, heavy noise | 0.623 | 0.665 | +4.2 | 154 and 72 |
+
+I had said at least 5 points at 3 px. The rest held: the thinner the line, the larger the gain, a little less in noise, and less
+than half the epochs everywhere. Not predicted: with one of the three seeds, none of the four networks without skips learned
+circles and triangles (IoU 0). With skips, all twelve did. The four share a seed, so this may be one accident and not four.
 
 ## 18. Does the network look at the shape, or at the color?
 
@@ -389,7 +414,18 @@ With matching colors all of them look perfect.
 
 **Refuted if** 99.9% reaches 90% with random colors, or 99% stays under 80%.
 
-**Result:** open.
+**Result (December 24, 2026): refuted at 99%, as the criterion says.** Names right, mean of three trainings, in %:
+
+| Hint in | Same colors | Random colors | Swapped colors |
+|---:|---:|---:|---:|
+| 90% | 99.9 | 94.1 | 72.6 |
+| 99% | 100.0 | **43.0** | **1.1** |
+| 99.9% | 100.0 | 34.4 | 0.1 |
+| 100% | 100.0 | 33.4 | 0.0 |
+
+The predictions for 99.9 and 100% held. For 99% I had said at least 95 and 80%, for 90% at least 99 and 95%. 15,000 images without
+the hint are far from enough, and even 150,000 leave a gap. Experiment 24 shows what closes it. The trainings agree within 2 points,
+except for swapped colors at 90% (70 to 78%).
 
 ## 19. Can the network learn by itself how much the center should count?
 
@@ -405,7 +441,9 @@ position ends up counting more than 500 times as much as it did, more than the 6
 
 **Refuted if** it stays above 2 px, or names fewer than 90% of the smallest shapes.
 
-**Result:** open.
+**Result (December 24, 2026): failed, but not refuted.** It comes partly unstuck: 1.8, 1.5 and 1.6 px off in three trainings, against 2.8 to 3.5
+with fixed weights, and all names are right. I had said less than 1 px. The position ends up counting 5, 13 and 11 times as much,
+not more than 500 times. Choosing the weight by looking at both errors does better: 1.1 px at 64 times (report 12).
 
 ## 20. How much do wrong labels hurt?
 
@@ -426,7 +464,16 @@ same wrong label.
 
 **Refuted if** random center errors cost more than 1 px with endless images, or less than 0.3 px with 10,000.
 
-**Result:** open.
+**Result (December 24, 2026): held, one number just missed.** Mean over all sizes, three trainings each:
+
+| Labels | Endless images | 10,000 images |
+|---|---:|---:|
+| Right | 0.09 px, 100.0% of the names | 0.13 px, 99.2% |
+| Every center off at random, 10 px on average | **0.54 px** (0.47 to 0.61) | **7.3 px** (7.25 to 7.31) |
+| Every center 8 px to the right | **8.0 px** | not tested |
+| 20% of the names wrong | 99.7% | 69.9% (68 to 72) |
+
+I had said less than 0.5 px for random centers with endless images. The rest held.
 
 ## 21. What does the network name a shape by?
 
