@@ -144,3 +144,85 @@ more than it misses.
 outputs sharing one error. Whether being rare or being thin is to blame here is what prediction 1 tests.
 
 **Result:** open.
+
+## 7. Rare or thin, when the image leaves doubt
+
+**Written:** December 23, 2026, before the first training started and before any score of experiment 1 was seen.
+
+**Question.** On clean images I expect rarity to cost little (prediction 1). What if the image is noisy, so that a pixel can
+look like line and background at once?
+
+**Test.** The seven arms of experiment 1, with noise of 50 levels in training and test. Three trainings each.
+
+**Prediction.** Now rarity costs score, because "background" is the safe answer in doubt. The 10 px line in 5% of the
+images ends at least 10 points of IoU below the one in every image, and it loses found pixels rather than inventing more:
+the found share falls further than the real share. Being thin still costs more than being rare: in both pairs the 10 px
+line has the higher IoU.
+
+**Refuted if** the 10 px line in 5% of the images stays within 5 points of the one in every image.
+
+**Result:** open.
+
+## 8. How coarse may the output be, for lines of a given width?
+
+**Written:** December 23, 2026, before the first training started.
+
+**Test.** Lines of 3 and 10 px in every image, output at full, half and quarter resolution, with the corrected loss of
+experiment 2. Three trainings each. Coarse answers are enlarged as blocks before they are scored.
+
+**Prediction.** Half resolution costs the 10 px line less than 5 points of IoU and the 3 px line more than 10. At a quarter
+the 3 px line falls below 0.5. The lines are still found: at half resolution at least 90% of the 3 px line lies within 2 px
+of a drawn pixel.
+
+**Refuted if** the 3 px line loses less than 5 points at half resolution. Then output size is not what limits thin lines.
+
+**Result:** open.
+
+## 9. Real roads: does the small network need more parameters, or more detail?
+
+**Written:** December 23, 2026, before these trainings started and before the final score of experiment 6 was seen.
+
+**Test.** Three changes to the network of experiment 6, one training each, all scored on the tuning images:
+- *Skips:* half-size images, output at half of that, fine detail passed from the encoder to the decoder. 193,061 parameters.
+- *Full size:* the same, but fed full-size images, so that it answers at half size.
+- *Wider:* no other change, twice the width. 766,597 parameters.
+
+**Prediction.** Detail helps lanes more than parameters do. Against the network of experiment 6, skips gain at least 5
+points of lane IoU although a perfect answer at that size could only reach 86, full size at least 10, and four times the
+parameters less than 5. Full size pays for it: the network then sees only half as much of the scene around each pixel, and
+road gets worse by at least a point.
+
+**Refuted if** the wider network gains more on lanes than the one with skips.
+
+**Result:** open.
+
+## 10. Real roads: what does it bring to count lane pixels ten times?
+
+**Written:** December 23, 2026, before the training started.
+
+**Test.** The network of experiment 6 with the error on lane pixels weighted ten times. One training.
+
+**Prediction.** It draws thicker rather than better. Within 2 px, it finds at least 10 points more of the lane pixels, and
+at least 10 points less of what it draws is real. Lane IoU changes by less than 3 points.
+
+**Refuted if** lane IoU rises by more than 3 points.
+
+**Result:** open.
+
+## 11. What did human correction of a network's drafts bring?
+
+**Written:** December 23, 2026, before the trainings started.
+
+**Question.** comma10k's masks were drafted by comma's own network and then corrected by people. The drafts agree with today's
+masks at 0.72 IoU on lanes and 0.93 on road.
+
+**Test.** The network of experiment 6 trained on the drafts of the same 6,612 images, and scored on today's masks of the
+tuning images. Two trainings against two on today's masks.
+
+**Prediction.** Trained on the drafts, it scores 5 to 15 points lower on lanes and less than 2 points lower on road.
+
+**Refuted if** the lane scores of the two pairs overlap.
+
+**What this cannot say.** Few people start from a network's drafts, so this is not what cleaning up a normal dataset brings.
+
+**Result:** open.
