@@ -68,7 +68,21 @@ there.
 **Refuted if** a network locates shapes of 20 to 40 px with a color difference of 15 to 30 more closely on average than
 the rule (2.2 px), or if neither passes the rule at naming.
 
-**Result:** open.
+**Result (December 23, 2026): it held, with two exceptions.** 300 images per case, average miss and names right:
+
+| Size, color difference | Rule | Network as before | Wider, 4,500 epochs | 6,000 epochs |
+|---|---:|---:|---:|---:|
+| 20-40 px, 8-15 | 32.7 px, 36% | 35.8 px, 37% | 30.7 px, 39% | **29.6 px**, 40% |
+| 20-40 px, 15-30 | **2.2 px**, 63% | 3.4 px, 53% | 3.2 px, 65% | 3.2 px, **70%** |
+| 20-40 px, 30-60 | **0.54 px**, 89% | 1.25 px, 82% | 0.80 px, 91% | 0.88 px, **95%** |
+| 64-96 px, 8-15 | **2.6 px**, 76% | 3.4 px, 65% | 3.0 px, 81% | 3.1 px, 81% |
+| 64-96 px, 15-30 | **0.94 px**, 99% | 1.39 px, 97% | 1.15 px, 99% | 1.10 px, 99% |
+| 64-96 px, 30-60 | 0.49 px, 99% | 0.64 px, 100% | **0.45 px**, 100% | 0.47 px, 100% |
+
+Both networks got closer, and both name more shapes than the rule. On small shapes with a difference of 15 to 30 the rule is
+still ahead by about a pixel. The exceptions: on larger, clearer shapes the networks are now as close as the rule, and on
+the smallest, faintest ones they find slightly more (76 to 78% against 75%). One training each, and with 300 images
+differences of a few points in the names are not certain. A test with more images follows in the report.
 
 ## 4. What does it cost to have one model for everything?
 
