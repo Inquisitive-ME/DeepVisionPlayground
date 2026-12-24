@@ -18,16 +18,19 @@ background. Where is its center, and which shape is it? We generate the images, 
 
 ## What was run
 
-**Rules.** Each marks the pixels of the shape and answers with their average position. The name comes from how
-much of its tightest box the shape fills: a triangle half, a circle 79%, a rectangle all of it.
+**Rules.** Each marks the pixels of the shape and answers with their centroid, the average position. The name comes
+from how much of its minimum area rectangle, the tightest box around it, the shape fills: a triangle half, a circle
+79%, a rectangle all of it.
 
-- **Same color:** the most common color along the border is background. Everything else is the shape.
-- **Blur and split** (the first rule in the graph): blur, split the pixels into two groups by their distance from the
-  background color, keep the largest piece.
-- **Sum over areas** (the better rule): blur the image six times, from a little to a lot. Take the point that stands
-  out most, allowing for the noise each blur leaves. Cut the shape out around it, halfway between its color and the
-  background.
-- **Peeling,** for several shapes: cut out the largest piece of the most common color that is left, and repeat.
+- **Same color:** the most common color along the border is background. Everything else is the shape. This is simple
+  background subtraction.
+- **Blur and split** (the first rule in the graph): a Gaussian blur, then Otsu's method, which splits the pixels into
+  two groups by their distance from the background color. Keep the largest connected component.
+- **Sum over areas** (the better rule): blob detection at six scales. Blur the image six times, from a little to a
+  lot. Take the point that stands out most, allowing for the noise each blur leaves. Cut the shape out around it,
+  halfway between its color and the background.
+- **Peeling,** for several shapes: cut out the largest connected component of the most common color that is left, and
+  repeat.
 
 **The network** has 184,086 parameters and draws a small map that is bright where a center is. Unless we say
 otherwise, it was trained on the kind of images it is tested on, for 1,500 epochs of 1,000 new images, three times

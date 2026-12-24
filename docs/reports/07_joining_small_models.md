@@ -18,9 +18,9 @@ can. So instead of one bigger network, why not two small ones, each suited to on
 
 ## How the joining works
 
-Both networks ("branches") look at the whole image on their own, and each produces a small
-map with 8 values per position. The two maps are stacked into one with 16 values per position,
-and a tiny layer (390 parameters, including the final outputs) mixes them into one answer:
+Both networks ("branches") look at the whole image on their own, and each produces a small map with 8 values per
+position. The two maps are stacked (concatenated) into one with 16 values per position, and a tiny layer (390
+parameters, including the final outputs) mixes them into one answer:
 
 ```text
             ┌─ shallow branch: 8 wide, depth 4 (sees 47-63 px) ──┐
@@ -28,7 +28,8 @@ and a tiny layer (390 parameters, including the final outputs) mixes them into o
             └─ deep branch: 8 wide, depth 6 (sees 191-255 px) ───┘
 ```
 
-There is no vote and no switch. The mixing layer learns what to take from each branch.
+There is no vote, as in an *ensemble*, and no switch, as in a *mixture of experts*. The mixing layer learns what to
+take from each branch.
 
 ## What was run
 
@@ -36,10 +37,9 @@ The joined model against two single ones: its own deep branch alone (46,350 para
 network twice as wide (184,086). We could not make a single model of exactly 72,342 parameters,
 because widths come in steps of 8, so the two singles sit on either side.
 
-Each was trained from scratch on 1,000 newly generated images per epoch, with Adam at 1e-3, for
-500 or 1,500 epochs. The learning rate was either kept steady or shrunk smoothly to zero. Three
-seeds each. Everything is scored on the same 10,000 images per size group, generated after the
-last of these models was trained.
+Each was trained from scratch on 1,000 newly generated images per epoch, with Adam at 1e-3, for 500 or 1,500 epochs.
+The learning rate was either kept steady or shrunk smoothly to zero (cosine decay). Three seeds each. Everything is
+scored on the same 10,000 images per size group, generated after the last of these models was trained.
 
 "Solved" means a median error of 2 px or less **and** at least 99% named correctly, in all four
 size groups.
@@ -68,10 +68,10 @@ All nine name at least 99.7% of the smallest shapes correctly, and practically a
 
 We tested three things in the finished models.
 
-**1. Where: silence one branch.** We replace its output with its own average, so that it says the same
-thing for every image, and see where the point lands. **2. What: read the names from one branch.** We
-take the 8 numbers a branch gives at the shape's true center and fit the simplest possible reader, a
-single linear layer, to turn them into a name. If it fails, the name is not in there.
+**1. Where: silence one branch.** This is an *ablation*. We replace its output with its own average, so that it says
+the same thing for every image, and see where the point lands. **2. What: read the names from one branch.** We take
+the 8 numbers a branch gives at the shape's true center and fit the simplest possible reader, a single linear layer (a
+*linear probe*), to turn them into a name. If it fails, the name is not in there.
 
 ![Left: the deep branch alone finds shapes to within 1 px, while the shallow branch alone is 4 to 63 px off. Right: names can be read from the shallow branch almost perfectly, and from the deep branch hardly better than guessing](images/07_branch_roles.png)
 
@@ -122,10 +122,10 @@ use different branches, but we have not tested whether it is the cause.
 
 ### Does it matter how they are joined?
 
-We also trained the branches separately first, in two ways: as **generalists** (both on all
-sizes) or as **specialists** (the shallow one on shapes of 20-64 px, the deep one on 64-128 px).
-Then we either kept them **frozen** and trained only the mixing layer, or **tuned** everything
-together. These runs used 500 epochs per stage and a steady learning rate.
+We also trained the branches separately first, in two ways: as **generalists** (both on all sizes) or as
+**specialists** (the shallow one on shapes of 20-64 px, the deep one on 64-128 px). Then we either kept them
+**frozen** and trained only the mixing layer, or **tuned** everything together (fine-tuning). These runs used 500
+epochs per stage and a steady learning rate.
 
 | | Solved | Smallest shapes named correctly | Median center error, all sizes |
 |---|:---:|---:|---:|

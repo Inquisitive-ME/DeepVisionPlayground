@@ -69,14 +69,14 @@ a learning rate that shrinks to zero.
 | | Epochs | Smallest shapes named correctly | Median error, all sizes |
 |---|---:|---:|---:|
 | As it is | 500 | 97.5% to 98.9% | 0.38 to 0.54 px |
-| Side connections that carry fine detail past the deep layers | 500 | 95.9% to 99.1% | 0.36 to 0.49 px |
+| Skip connections, which carry fine detail past the deep layers | 500 | 95.9% to 99.1% | 0.36 to 0.49 px |
 | Naming counts five times more in training | 500 | 97.3% to 98.9% | 0.96 to 1.28 px |
 | Both of these | 500 | 98.0% to 98.9% | 0.70 to 0.95 px |
 | A map twice as fine | 500 | 40% to 63% | 1.16 to 1.45 px |
 | **Three times more training** | 1,500 | **99.9% to 100%** | **0.19 to 0.26 px** |
-| More training and side connections | 1,500 | 99.8% to 100% | 0.20 to 0.26 px |
+| More training and skip connections | 1,500 | 99.8% to 100% | 0.20 to 0.26 px |
 
-- **More training was the only thing that worked,** and it made side connections unnecessary.
+- **More training was the only thing that worked,** and it made skip connections unnecessary.
 - **Making the name count more did not improve the names,** and it more than doubled the position error.
   ([Report 5](05_training_settings.md) saw better names in 10 of 12 comparisons, but with one training each and a
   steady learning rate.)
@@ -105,10 +105,11 @@ surprised us most, at 80 px:
 - **Whether corners matter depends on the size.** Take away 30% of a square's outline. At 80 px, 80% are still rectangles
   without their corners, and 92% without the middle of their edges. At 40 px it is 15% and 65%.
 
-**A turned ellipse is a rectangle too, and that is our fault.** Our generator turns rectangles and triangles, but never
-ellipses. Three times as long as wide and upright, all of them are circles to all four networks. Turned by 45 degrees,
-92% to 100% are rectangles. Networks of [report 9](09_fixed_vs_unlimited_data.md) whose training images were also turned
-at random call all of them circles. So a network uses any hint in the images, also one we did not know about.
+**A turned ellipse is a rectangle too, and that is our fault.** Our generator turns rectangles and triangles, but
+never ellipses. Three times as long as wide and upright, all of them are circles to all four networks. Turned by 45
+degrees, 92% to 100% are rectangles. Networks of [report 9](09_fixed_vs_unlimited_data.md) whose training images were
+also turned at random call all of them circles. So a network uses any hint in the images, also one we did not know
+about. This is known as *shortcut learning* ([Geirhos et al., 2020](https://arxiv.org/abs/2004.07780)).
 
 **Do they look for right angles? We guessed so, and that was wrong.** We made the edge of a circle rougher step by step, at
 the same area. With a staircase edge, in steps of 8 px on a circle as large as an 80 px square, the dense, average and map

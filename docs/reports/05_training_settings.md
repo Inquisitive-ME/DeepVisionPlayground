@@ -1,12 +1,12 @@
 # 5. How much of "a better model" is just better training settings?
 
-**Short answer: a lot. Here it was worth more than four times the parameters.** Trained three times
-longer, with a learning rate that shrinks, the same 184,086-parameter network went from solving the
-task in none of three runs to all three, with its error cut by more than 60%. A network a quarter of
-that size, trained this way, beats it easily when it is trained the simple way.
+**Short answer: a lot. Here it was worth more than four times the parameters.** Trained three times longer, with
+learning rate decay, the same 184,086-parameter network went from solving the task in none of three runs to all three,
+with its error cut by more than 60%. A network a quarter of that size, trained this way, beats it easily when it is
+trained the simple way.
 
-**Longer training helped most, but it was not enough alone.** It also took the less obvious setting:
-shrinking the learning rate towards the end. Without it, one model went from naming 99.9% of shapes
+**Longer training helped most, but it was not enough alone.** It also took the less obvious setting: *learning rate
+decay*, which shrinks the learning rate towards the end. Without it, one model went from naming 99.9% of shapes
 correctly to 46% in a single epoch, after more than 1,000 epochs of training.
 
 ![Accuracy and error during training for three seeds. With a steady learning rate, accuracy keeps dropping suddenly, even after 1,400 epochs. With a shrinking one the drops stop after about 760 epochs and the error keeps falling smoothly](images/05_steady_vs_shrinking.png)
@@ -23,9 +23,8 @@ otherwise: we had to correct it.
 The map network from report 1, finding and naming one shape in a 256 px image. Each epoch is 1,000
 newly generated images, and the optimizer is Adam. Two studies:
 
-1. **How long, and how to finish.** 500 or 1,500 epochs, with a learning rate that stays at 1e-3 or
-   shrinks smoothly from 1e-3 to zero (a cosine curve). Three seeds each, scored on 10,000 new
-   images per size group.
+1. **How long, and how to finish.** 500 or 1,500 epochs, with a learning rate that stays at 1e-3 or shrinks smoothly
+   from 1e-3 to zero (cosine decay). Three seeds each, scored on 10,000 new images per size group.
 2. **Learning rate and class weight.** Four network sizes, each with three learning rates and two
    weights on the naming part of the loss. That is 24 runs of 500 epochs, one seed each, scored on
    2,000 images per size group.
@@ -102,7 +101,7 @@ about three quarters of the gain they got from an older network.
 
 ## The recipe we use now
 
-1. Adam with a learning rate of 1e-3, shrinking along a cosine curve to zero.
+1. Adam with a learning rate of 1e-3 and cosine decay to zero.
 2. 1,500 epochs of 1,000 new images when the question is "can it solve this?"
 3. Equal weight on finding and naming.
 4. Three seeds, scored on images nobody has looked at.
@@ -116,8 +115,8 @@ about three quarters of the gain they got from an older network.
 - **Learning rate and class weight:** one seed each and a steady rate, so single results there may
   themselves be a bad epoch. The 51% above may be one. We trust the pattern across runs, not any one
   number.
-- We tried one way of shrinking the rate. Averaging the weights over the last epochs, or keeping
-  the best epoch, might work as well. We have not tested them.
+- We tried one way of shrinking the rate. Averaging the weights over the last epochs (*stochastic weight averaging*),
+  or keeping the epoch that does best on a validation set, might work as well. We have not tested them.
 - The recipe is the best we found for these small networks and this task, not a general rule.
 
 ## Reproduce it
