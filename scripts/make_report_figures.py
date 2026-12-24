@@ -816,9 +816,80 @@ def augment_or_vary(out: Path) -> None:
     plt.close(fig)
 
 
+def over_sizes(run: Run, metric: str) -> float:
+    """The plain mean of the four size groups."""
+    return mean(group[metric] for group in run["by_size"].values())
+
+
+def what_unsticks(out: Path) -> None:
+    runs = load("12_unstuck.json") + [r for r in load("12_bigger_network.json") if r["run"].startswith("dense_big")]
+    rows = (("After the first 1,500 epochs", "coord_headnorm_decay", MUTED),
+            ("Four times the parameters\n(1,500 epochs of its own)", "dense_big", MUTED),
+            ("500 more epochs, nothing changed", "unstuck_mse_s", MUTED),
+            ("500 more, both errors count 4,096 times", "unstuck_bothscaled", MUTED),
+            ("500 more, only the center counts 4,096 times", "unstuck_mse_cells", COLORS[0]),
+            ("500 more, the name does not count at all", "unstuck_mse_noname", COLORS[1]))
+    fig, ax = plt.subplots(figsize=(9.6, 4.2))
+    for y, (_, start, color) in enumerate(rows):
+        group = [r for r in runs if r["run"].startswith(start)]
+        misses = [over_sizes(r, "mean_px") for r in group]
+        ax.plot(misses, [y] * len(misses), "o", ms=10, color=color, mec="white", mew=1.5, zorder=3)
+        ax.text(4.0, y, f"{100 * mean(over_sizes(r, 'accuracy') for r in group):.1f}%", ha="right", va="center",
+                color=INK, fontsize=10)
+    ax.text(4.0, -0.75, "named correctly", ha="right", va="center", color=MUTED, fontsize=9.5)
+    ax.set_yticks(range(len(rows)), [r[0] for r in rows])
+    ax.set_ylim(len(rows) - 0.5, -1)
+    ax.set_xlim(0, 4.05)
+    ax.set_xticks([0, 1, 2, 3], ["0", "1", "2", "3 px"])
+    ax.set_xlabel("Average center miss, one dot per training", color=MUTED)
+    plain_axes(ax)
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", color=GRID, lw=1)
+    ax.tick_params(axis="y", colors=INK)
+    ax.set_title("Only changing how the two errors compare gets the network unstuck", loc="left", color=INK,
+                 fontsize=12, pad=12)
+    fig.savefig(out / "12_what_unsticks.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def weighting(out: Path) -> None:
+    runs = load("12_error_functions.json")
+    steps = ((1, "coord_headnorm_decay"), (8, "coordloss_balance_512"), (64, "coordloss_balance_64"),
+             (512, "coordloss_balance_8_"), (4096, "coord_msec"), (32768, "coordloss_balance_0.125"))
+    groups = [[r for r in runs if r["run"].startswith(start)] for _, start in steps]
+    fig, axes = plt.subplots(2, 1, figsize=(8.6, 5.6), sharex=True)
+    for ax, value, color in (
+        (axes[0], lambda r: over_sizes(r, "mean_px"), COLORS[0]),
+        (axes[1], lambda r: 100 * r["by_size"]["20-40"]["accuracy"], COLORS[1]),
+    ):
+        values = [[value(r) for r in group] for group in groups]
+        ax.plot(range(len(steps)), [mean(v) for v in values], color=color, lw=2)
+        for x, v in enumerate(values):
+            ax.plot([x] * len(v), v, "o", ms=8, color=color, mec="white", mew=1.5)
+            number = f"{mean(v):.2f}" if ax is axes[0] else f"{mean(v):.0f}%" if mean(v) < 99 else f"{mean(v):.1f}%"
+            ax.annotate(number, (x, max(v)), xytext=(0, 8), textcoords="offset points", ha="center", color=INK,
+                        fontsize=10)
+        plain_axes(ax)
+    axes[0].set_ylim(0, 4.2)
+    axes[0].set_title("Average center miss (px)", loc="left", color=INK, fontsize=11)
+    axes[1].axhline(100 / 3, color=MUTED, lw=1.2, ls=(0, (5, 4)))
+    axes[1].annotate("guessing", (0, 100 / 3), xytext=(0, 5), textcoords="offset points", color=MUTED, fontsize=9.5)
+    axes[1].set_ylim(0, 118)
+    axes[1].set_yticks([0, 50, 100])
+    axes[1].set_title("Smallest shapes named correctly (%)", loc="left", color=INK, fontsize=11)
+    axes[1].set_xticks(range(len(steps)), [f"\u00d7{weight:,}" for weight, _ in steps])
+    axes[1].set_xlabel("How much the center counts in training", color=MUTED)
+    fig.suptitle("The more the center counts, the closer it gets, until the names are lost", x=0.07, ha="left",
+                 color=INK, fontsize=12)
+    fig.tight_layout()
+    fig.savefig(out / "12_weighting.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
 FIGURES = (faint_shapes, faint_examples, three_ways, depth, where_before_what, small_shapes_look_alike,
            what_names_a_shape, how_sure, steady_vs_shrinking, joined_vs_single, branch_roles, fixed_vs_unlimited,
-           learning_then_memorizing, stretching_a_small_set, how_much_data)
+           learning_then_memorizing, stretching_a_small_set, how_much_data, what_unsticks,
+           weighting)
 
 
 def main() -> None:

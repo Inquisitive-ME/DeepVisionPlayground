@@ -30,7 +30,7 @@ The numbers behind each graph are in [`data/`](data/).
 | | **Learn from the big models** | |
 | 11 | What sets the well-known architectures apart, and can we measure it? | Planned |
 | | **When it does not work** | |
-| 12 | Are you training on the wrong error? | Running |
+| 12 | [Are you training on the wrong error?](12_wrong_error.md) | Done |
 | 13 | My model is not good enough. What do I fix? | Running |
 | 14 | [Does a network know when it is wrong?](14_does_it_know.md) | Done |
 

@@ -5,7 +5,7 @@ import torch
 
 from data.annotations import ShapeType
 from scripts.classical_finder import name_of
-from scripts.what_names_a_shape import TESTS, TURNS, draw, flip
+from scripts.what_names_a_shape import ROUGH, TESTS, TURNS, bumpy_square, draw, flip, rough_circle
 
 
 def _areas_and_names(test, step, side=60):
@@ -56,6 +56,42 @@ def test_an_ellipse_is_turned_and_keeps_its_area_and_the_rule_calls_it_a_circle(
             y, x = (c.float() - c.float().mean() for c in mask.nonzero(as_tuple=True))
             turned = math.degrees(0.5 * math.atan2(2 * (x * y).mean(), (x * x - y * y).mean()))
             assert min(abs(turned) % 90, 90 - abs(turned) % 90) == pytest.approx(step, abs=1.5)
+
+
+def _fine(test, height):
+    """The form on a fine grid, 1,000 points to the side of a square with the same area."""
+    y, x = torch.meshgrid(*[torch.linspace(-1, 1, 2001)] * 2, indexing="ij")
+    return x, y, TESTS[test][1](x, y, height)
+
+
+@pytest.mark.parametrize("test", ["circle_steps", "circle_cogs", "circle_teeth", "circle_bumps",
+                                  "square_bumps", "square_bumps_corners"])
+def test_a_rough_edge_keeps_the_area_and_the_form(test):
+    for step in ROUGH:
+        x, y, on = _fine(test, step / 100)
+        assert on.float().mean().item() * 4 == pytest.approx(1, abs=0.005)
+        smooth = _fine("rounded", 1.0 if test.startswith("circle") else 0.0)[2]
+        # Nothing strays further from the smooth form than the edge is high. Corners stick out diagonally.
+        rough = torch.maximum(x.abs(), y.abs())[on != smooth] if "square" in test else torch.hypot(x, y)[on != smooth]
+        middle = 0.5 if "square" in test else 1 / math.sqrt(math.pi)
+        assert step == 0 or (rough - middle).abs().max() <= 1.1 * step / 100
+
+
+def test_cogs_teeth_and_bumps_are_as_many_and_cogs_and_teeth_stray_as_much():
+    turn = torch.linspace(-3.14, 3.14, 5001)[:, None]
+    far = torch.linspace(0.3, 0.9, 1201)
+    edges = {edge: (far * rough_circle(far * turn.cos(), far * turn.sin(), 0.1, edge)).amax(dim=1)
+             for edge in ("cogs", "teeth", "bumps")}
+    assert edges["cogs"].std() == pytest.approx(edges["teeth"].std().item(), rel=0.02)
+    for edge in edges.values():
+        out = edge > edge.min() + 0.02
+        assert int((out[1:] & ~out[:-1]).sum()) == 18
+
+
+def test_only_the_ends_of_the_edges_differ_between_the_two_bumpy_squares():
+    y, x = torch.meshgrid(*[torch.linspace(-1, 1, 1001)] * 2, indexing="ij")
+    differs = bumpy_square(x, y, 0.08, corners=False) != bumpy_square(x, y, 0.08, corners=True)
+    assert differs.any() and torch.minimum(x.abs(), y.abs())[differs].min() >= 0.3
 
 
 def test_flip_is_read_off_a_straight_line_between_the_steps():
