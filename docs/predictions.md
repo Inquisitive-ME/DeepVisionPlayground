@@ -977,7 +977,27 @@ So I expect the first step to be the main problem, and the number of images to m
 **Refuted if** the network with convolutions names fewer than 90%, or if the plain one names at least 98% after 6,000 epochs. In the
 second case it only needed more training.
 
-**Result:** open.
+**Result so far (December 24, 2026): refuted by my own limit, just barely.** One training each, repeats are queued.
+
+| Network | Images | Training | Named correctly | Off on average | 95% of the names after |
+|---|---|---|---:|---:|---:|
+| Patches of 16 px (from 30) | endless | 1,500 epochs | 49% | 0.21 px | never |
+| Patches of 16 px (from 30) | 10,000 | 1,500 epochs | 52% | 0.36 px | never |
+| Patches of 16 px | endless | 6,000 epochs | **98.0%** | 0.18 px | 2,853 epochs |
+| Patches of 16 px | 10,000 | 6,000 epochs | **68%** | 0.26 px | never |
+| Patches of 8 px | endless | 1,500 epochs | 79% | 0.92 px | never |
+| Four convolutions first | endless | 1,500 epochs | **100%** | 0.07 px | 87 epochs |
+| Four convolutions first | 10,000 | 1,500 epochs | **99.4%** | 0.12 px | 90 epochs |
+
+The odd one out: with the convolutions first, 100% found with five shapes and 99.8% with ten. Without them, chance.
+
+- **Transformers do need more data, if they start with patches.** I had set the limit at 98% for "it only needed more training", and it got
+  98.0%. But it needed both: the same training on 10,000 images stops at 68%, because it learns those images by heart. At the short
+  length, more images alone had changed nothing.
+- **The first step decides how much it needs.** With four small convolutions instead of the patches, and just as many parameters, it
+  learns the names about 30 times as fast, and 10,000 images are enough.
+- **What I got right:** the numbers for the convolutions, the odd one out and the patches of 8 px. **What I got wrong:** I had said 60 to 90%
+  for the longer training with endless images, and at most 60% with 10,000.
 
 ## 36. What does a ready-made vision-language model see in our images?
 
