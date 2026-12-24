@@ -1022,3 +1022,25 @@ training on our shapes:
   count from the middle of a pixel, which made Florence-2 look 1.1 px off.
 - Florence-2 always enlarges to 768 px by itself, so the two sizes gave the same answers. Other questions might get better answers
   from Qwen3.5 and SmolVLM2. We tried one wording each.
+
+## 37. Hollow shapes in the training: are dense layers bad at them, or just not finished?
+
+**Written:** December 24, 2026, before these trainings started. Known: with half of the training images hollow, the network with
+dense layers names 80, 47 and 52% of the hollow shapes and 98, 50 and 69% of the solid ones (three trainings of 1,500 epochs). The
+vote, on the same images, names all of them. The curves show that the dense networks only started to learn the names after 40 to 60%
+of the training, and that the loss on their own training images was still high at the end.
+
+**Question.** Is it the dense layers, the length of the training, or how much the name counts next to the center?
+
+**Test.** The same network and images, three trainings each: 6,000 epochs instead of 1,500, and 1,500 epochs with the name counting ten
+times as much.
+
+**Prediction,** hollow shapes named correctly:
+
+- Four times as long: at least 95% in at least two of three trainings, and solid ones back to at least 99% in those.
+- The name counting ten times as much: at least 90% in all three, with the center less than twice as far off as before (0.7 px).
+
+**Refuted if** the average of the three long trainings stays below 80%. Then training longer is not the answer, and the dense layers
+are.
+
+**Result:** open.
