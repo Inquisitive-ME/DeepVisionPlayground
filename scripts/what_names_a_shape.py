@@ -221,7 +221,10 @@ def score_runs(
     run_dirs: Sequence[Path], tests: Sequence[str], sides: Sequence[int], num_images: int, seed: int,
 ) -> list[dict[str, Any]]:
     """Per run: how many shapes got each name, in the order of ``ShapeType``, and how many got the rule's name."""
-    models = {d.name: _load_run(d)[:2] for d in run_dirs}
+    models = {}
+    for d in run_dirs:
+        model, cfg, *_ = _load_run(d)
+        models[d.name] = (model.cpu(), cfg)  # where the shapes are drawn
     rows: list[dict[str, Any]] = [
         {"run": name, "params": sum(p.numel() for p in model.parameters()) if model else 0, "seed": seed,
          "shapes_per_step": num_images, "called": {}, "same_as_rule": {}}

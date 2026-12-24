@@ -144,6 +144,7 @@ def report(known: dict[int, dict[str, Answers]], others: dict[str, Answers]) -> 
 @torch.no_grad()
 def score_run(run_dir: Path, num_images: int, seed: int) -> dict[str, Any]:
     model, cfg = _load_run(run_dir)[:2]
+    model = model.cpu()  # where the images are drawn
     model = model.to(CPU)
     known = {noise: {f"{size[0]}-{size[1]}": answer(model, cfg["task"], normal(size, noise, num_images, seed))
                      for size in SIZES} for noise in NOISE}
