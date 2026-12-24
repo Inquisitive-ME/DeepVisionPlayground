@@ -5,8 +5,10 @@
 new ones. With 10,000 different images it nearly solves the task. With 100,000 it does as well as with
 an endless supply.
 
-**How many images it takes depends on the question.** About 3,000 were enough to learn *where* a new
-shape is to within 2 px. Learning *what* it is took about 10,000.
+**How many images it takes depends on the question, and on the network.** For the network tested here, about 3,000
+were enough to learn *where* a new shape is to within 2 px. Learning *what* it is took about 10,000. The averaging
+network of [report 1](01_coordinates_vs_heatmap.md) was typically 1.7 px off after only 100 images, though it could
+hardly name them (one training).
 
 **A small set can be stretched a very long way.** Zoomed, turned, moved and recolored at random each
 time they were shown, just 100 images did as well as 10,000 plain ones.
@@ -15,7 +17,7 @@ time they were shown, just 100 images did as well as 10,000 plain ones.
 
 **Watch it happen** (70 seconds, with the models' real answers at every stage of training):
 
-![Animation: two trainings of the same small network. One sees the same 1,000 images 500 times each, the other 500,000 different ones. The first finds the centers of its own images to a thousandth of a pixel, but on new images it is 9 to 10 px off and little better than guessing at names. A chart shows its error on new images falling to about 7 px in 20 rounds, then climbing to 9, while the error on its own images goes to zero](images/09_fixed_vs_unlimited_data.gif)
+![Animation: two trainings of the same small network. One sees the same 1,000 images 500 times each, the other 500,000 different ones. The first finds the centers of its own images to a thousandth of a pixel, but on new images it is 9 to 10 px off and little better than guessing at names. A chart shows its error on new images falling to about 7 px in 20 epochs, then climbing to 9, while the error on its own images goes to zero](images/09_fixed_vs_unlimited_data.gif)
 
 ## The question
 
@@ -90,12 +92,15 @@ Eleven set sizes, three trainings each:
 From 50,000 images on, the error on new images stays between 0.39 and 0.46 px, which is no more than three trainings on
 the same set differ. Only the names still improve a little.
 
-**The gap between the two errors is what more images can remove.** It is the part that comes from memorizing. Once it is
-closed, more images of the same kind cannot help, and the remaining error has another cause.
+**The gap between the two errors is the part that comes from memorizing.** Once it is closed, more images of the same
+kind cannot help, and the remaining error has another cause. Here much of it was training time (see [below](#how-sure-we-are)).
+While the gap is open, more images can remove even more than the gap: at 5,000 images it is 0.53 px, and going to
+100,000 took off 0.72 px, because the error on the trained images fell too.
 
 **Can you foresee how many images you need?** Train on parts of what you have, and extend the gap as a straight line on
-log scales. For the position this works once the model has begun to generalize: with 10,000 images, the line expects 0.37
-px at 100,000, and the truth is 0.39. With only 2,000 it expects 0.85. For names it fails completely before that point.
+log scales. For the position this came close only from 10,000 images on, when most of the gap was gone: the line then
+expects 0.37 px at 100,000, and the truth is 0.39. From fewer images it misses in both directions: it expects 0.85 px
+from 2,000 images, 0.30 from 3,000 and 0.58 from 5,000. For names it fails completely before 10,000.
 From 5,000 images the line expects 27% wrong names at 10,000, and the truth is 2.5%, because the model learns the names all
 at once somewhere in between.
 
@@ -132,11 +137,11 @@ simple change can imitate. Which changes help, and what they cannot do, is the s
 
 - **Change your images before you collect more.** For this task, random changes were worth a hundred times
   more images.
-- **A fixed set is fine if it is large enough.** For this task, that is about 50,000 images. Beyond that, new images
-  bought no position error we could measure, and only a few hundredths of a percent in names.
+- **A fixed set is fine if it is large enough.** For this task, network and training time, that is about 50,000 images.
+  Beyond that, new images bought no position error we could measure, and only a few hundredths of a percent in names.
 - **Look at the gap before you collect more.** If a model does as well on new images as on its own, more of the same will
-  not help. If the gap is large, more will help, but nobody can tell you how much until the model has begun to
-  generalize.
+  not help. If the gap is large, more will help, but our forecast of how much was only close once most of the gap was
+  gone.
 - **"Enough data" depends on what you ask.** The same images taught the model *where* long before
   *what*. The order is the same when a model learns: it finds shapes long before it can name them.
 - **A perfect training score means nothing by itself.** Only new images can tell learning from
@@ -156,10 +161,14 @@ simple change can imitate. Which changes help, and what they cannot do, is the s
   its 100 or 1,000 training images, and guessing names on new ones. It was better at finding new shapes
   after 1,000 images (2.7 px). It learns names more slowly, and had not finished after 500 epochs even
   with unlimited data (87%), so we do not compare its larger sets.
-- **The exact set sizes are for this task.** Three plain shapes on plain backgrounds are about as simple as
+- **The exact set sizes are for this task and this network.** Three plain shapes on plain backgrounds are about as simple as
   images get. Photographs would need far more.
-- All sets were trained for the same time. Training longer would give the model more chances to
-  memorize the larger sets.
+- **All sets were trained for the same 500 epochs, and that is part of the remaining error.** With 1,500 epochs,
+  the same 100,000 images gave 0.23 px on new images instead of 0.39. With 10,000 images it was 0.38 px instead of 0.53,
+  and 99.2% of the names instead of 97.5%. The longer runs are one training each, in
+  [`data/09_longer_training.json`](data/09_longer_training.json), the shorter ones the average of three.
+- **The averaging network with 100 images** is one training too, with 500 epochs like the others. It named 38% correctly.
+  The scores are in [`data/09_averaging_network_100_images.json`](data/09_averaging_network_100_images.json).
 - **Augmentation:** three seeds per set size, all far ahead of the same set without it. We tried one
   combination of changes, and do not know yet which of them matters most.
 
@@ -176,6 +185,8 @@ python -m scripts.eval_by_size runs/<each run> --num-images 10000 --test-seed 20
 # the curve: --train-set-size 1000, 2000, 5000 and so on up to 500000, scored to 09_learning_curve.json, then:
 python -m scripts.forecast_data docs/reports/data/09_learning_curve.json --params 72342
 # the changed images: add --augment zoom,rotate,color_mix, and score to 09_augmented.json
+# longer training: --epochs 1500, scored to 09_longer_training.json
+# the averaging network: --task single --encoder simple_gn --coord-head average --coord-loss l1 --train-set-size 100
 python -m scripts.export_curves runs/<each run> --every 5 --out docs/reports/data/09_learning_curves.json
 python -m scripts.make_report_figures
 ```

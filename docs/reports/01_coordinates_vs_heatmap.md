@@ -1,9 +1,10 @@
 # 1. How should a network say where something is?
 
-**Short answer: keep the picture a picture, and make sure position counts.** The best network we found
-turns the image into a small grid, colors in the cells that lie on the shape, and answers with their
+**Short answer: keep the picture a picture, and make sure position counts.** On clean images, the best
+network we found turns the image into a small grid, colors in the cells that lie on the shape, and answers with their
 average position. It is typically 0.04 to 0.12 px off, with 98,436 parameters. A network that gives up the
-grid and works the position out with dense layers needs 86 times as many, and is less precise.
+grid and works the position out with dense layers needs 86 times as many, and is less precise. On faint shapes in
+heavy noise the average is no longer the best: a map finds them more precisely and names more of them.
 
 ![Median center error by shape size for four networks. Dense layers trained our first way: 2 to 4 px. A map: about 0.2 px. Dense layers with position counting more: 0.14 to 0.34 px. The average: 0.04 to 0.12 px](images/01_three_ways.png)
 
@@ -70,7 +71,7 @@ Two things made the difference, one after the other:
   first was trained with squared error on positions from 0 to 1, where a 2.5 px miss costs 0.0001. Next to the
   naming part of the grade, position counted for almost nothing, and the network treated it that way. In
   the second, the plain distance counts instead of its square, in units of 4 px, so a small miss costs far more. The price is in the names: the smallest shapes
-  drop from 99.9% to about 98%. Report 12 takes this apart.
+  drop from 99.9% to about 98%, and in noise the loss is far bigger (below). Report 12 takes this apart.
 - **Keeping the grid: another 3 times, with 86 times fewer parameters.**
 
 Neither is enough alone. The averaging network trained with the old grading is 8 to 9 px off (one run).
@@ -92,14 +93,33 @@ size group (median error in px, 20-40 / 40-64 / 64-96 / 96-128 px shapes, mean o
 | Outlines only | 1.3 / 3.4 / 5.5 / 6.4 | 0.46 / 0.98 / 2.7 / 36 | **0.59 / 0.66 / 0.82 / 1.0** |
 | Shapes blended from four colors | 1.4 / 2.4 / 4.3 / 7.8 | 1.2 / 2.3 / 4.1 / 8.1 | **1.0 / 1.7 / 2.7 / 4.9** |
 
-- **The average is the most precise on clean, blurred and faint images,** and the only one that copes with large
-  outlines. Its answer comes from all around the shape, so an empty middle does not matter. The map has to find a middle
+Shapes named correctly on the same images, in % (33% is guessing):
+
+| | Dense layers | Map | Average |
+|---|---:|---:|---:|
+| Unchanged | 98 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| Blurred | 91 / 99 / 100 / 99 | 99 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| Faint colors | 89 / 96 / 98 / 95 | 99 / 100 / 100 / 100 | 97 / 99 / 99 / 97 |
+| Light noise | 42 / 53 / 65 / 67 | 99 / 100 / 100 / 100 | 100 / 100 / 100 / 99 |
+| Medium noise | 33 / 34 / 40 / 39 | 92 / 99 / 100 / 100 | 93 / 98 / 98 / 87 |
+| Heavy noise | 33 / 32 / 34 / 33 | 75 / 91 / 98 / 98 | 70 / 81 / 82 / 66 |
+| Textured background | 32 / 35 / 31 / 34 | 53 / 71 / 80 / 80 | 39 / 53 / 57 / 48 |
+| Outlines only | 35 / 35 / 34 / 35 | 48 / 35 / 41 / 43 | 34 / 35 / 34 / 35 |
+| Shapes blended from four colors | 87 / 82 / 73 / 63 | 98 / 99 / 99 / 93 | 95 / 95 / 95 / 85 |
+
+- **The average is the most precise on clean, blurred and faint images,** and the only one that still finds the center of
+  large outlines. Its answer comes from all around the shape, so an empty middle does not matter. The map has to find a middle
   that looks just like the background.
 - **On noise and textures it has never seen, trust the map.** In an average every cell has a vote, and in a noisy image
   hundreds of background cells each get a tiny one. Together they pull the answer away. The map only looks at its
   highest point.
-- **These are typical misses.** With light noise and faint colors the average now and then goes far wrong on a
-  small shape, so its *mean* error there is larger than the map's (1.2 against 0.3 px with light noise).
+- **Finding is not naming.** The average finds outlines to within about 1 px, but only guesses what they are. So do the
+  dense layers, and the map does only a little better.
+- **Making position count more costs names in noise.** With light noise, the dense network in the table names 34 to 91%,
+  depending on size and seed. Trained our first way, it names 82 to 99%.
+- **These are typical misses.** Now and then the average goes far wrong, with light noise on small shapes and with faint
+  colors on shapes of any size. So its *mean* error there is larger than the map's (on the smallest shapes 1.2 against
+  0.3 px with light noise, and 3.0 against 0.9 px with faint colors).
 - **All of them find shapes they never saw.** On hexagons they are as precise as on their own shapes. On cups they
   land close to the center of mass, handle included: 0.2 to 0.5 px away, and up to 2 px for the map on large cups. Report 10 will have more on this.
 
@@ -170,9 +190,14 @@ The lesson we took from it: **when one approach loses badly, find out why before
 - **The changed images** show large differences, but some depend on the seed. With medium noise, one averaging network
   was typically 1.5 px off on the smallest shapes and another 12.
 - **None of them were trained for those changes, and that matters.** Trained on noise and textures instead (every image noisy,
-  half of them textured), the average is typically 0.1 to 0.3 px off on both, and ahead of a map trained the same way. That
+  half of them textured), the average is typically 0.1 to 0.3 px off on both, and closer than a map trained the same way. That
   is one training each so far, scored in [`data/01_trained_on_noise.json`](data/01_trained_on_noise.json); repeats are running. It does not
   help with changes that were not in the training: outlines stay as hard as before.
+- **The average stops being the best when shapes are faint as well as noisy.** For [report 0](00_rules_or_network.md) we
+  trained both on heavy noise and faint colors, three trainings each. The average was typically further off than the map
+  in 19 of the 20 combinations of size and color we tested, and named fewer shapes correctly in 19 of 20. One example:
+  of shapes of 64 to 96 px with a color difference of 15 to 30, it named 63 to 65%, and the map 96%. The scores are in
+  [`data/00_faint.json`](data/00_faint.json).
 - The map network is deeper than the other two. We compared the best version of each approach we have, not
   one single change.
 - These are plain shapes on plain backgrounds.
