@@ -182,10 +182,10 @@ class StillOff(Story):
 
 
 def ideas() -> list[tuple[Any, Any, Drawn]]:
-    """What one would try first, what it already had, and a line to cross it off."""
+    """What one would try first, why that is not it, and a line to cross it off."""
     rows = []
     for idea, had, y in (("more data", "1.5 million images, all different", 2.2),
-                         ("a bigger network", "8.5 million parameters, for three shapes", 0.7),
+                         ("a bigger network", "4 times the parameters: still 2.7 px off", 0.7),
                          ("longer training", "500 more rounds, and back at 3 px", -0.8)):
         word = text(idea, 44, INK).move_to([-6.2, y, 0], LEFT)
         rows.append((word, text(had, 30, QUIET).move_to([-1.0, y, 0], LEFT), strike(word)))
@@ -193,7 +193,7 @@ def ideas() -> list[tuple[Any, Any, Drawn]]:
 
 
 class UsualFixes(Story):
-    """More data, a bigger network, longer training: what it already had."""
+    """More data, a bigger network, longer training, and what came of it (12_bigger_network.json)."""
 
     def construct(self) -> None:
         (data, seen, no_data), (bigger, size, no_bigger), (longer, _, _) = ideas()
@@ -209,7 +209,7 @@ class UsualFixes(Story):
         self.say("A bigger network?")
         self.play(FadeIn(bigger), run_time=0.4)
         self.hold(2.4)
-        self.say("This one already has 8.5 million parameters, for three shapes.")
+        self.say("And with four times as many parameters, it's still almost three pixels off.")
         self.play(FadeIn(size), run_time=0.4)
         self.hold(2.4)
         self.play(*self.fade(1, no_bigger), run_time=0.3)
