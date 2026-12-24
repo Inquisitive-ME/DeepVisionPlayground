@@ -760,7 +760,7 @@ class Worth(Explainer):
             ("Solved: typically within 2 px, and at least 99% of names right, at every shape size.", -2.3),
             ("Three trainings each, with a shrinking learning rate and 1,000 new images per epoch.", -2.65))]
         self.add(*bars)
-        self.say(f"Joined, they match one network {biggest / joined:.1f} times their size.")
+        self.say(f"Joined, they come within 0.03 px of one network {biggest / joined:.1f} times their size.")
         self.play(*self.fade(1, bars), *map(FadeIn, names), run_time=0.6)
         self.play(*map(FadeIn, [*heads[0], *cells[0]]), run_time=0.4)
         self.hold(2.8)
