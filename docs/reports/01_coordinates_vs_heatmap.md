@@ -1,10 +1,10 @@
 # 1. How should a network say where something is?
 
-**Short answer: keep the picture a picture, and make sure position counts.** On clean images, the best
-network we found turns the image into a small grid, colors in the cells that lie on the shape, and answers with their
-average position. It is typically 0.04 to 0.12 px off, with 98,436 parameters. A network that gives up the
+**Short answer: keep the picture a picture, and make sure position counts.** On clean images, the best network we
+found turns the image into a small grid, colors in the cells that lie on the shape, and answers with their average
+position, a *soft-argmax*. It is typically 0.04 to 0.12 px off, with 98,436 parameters. A network that gives up the
 grid and works the position out with dense layers needs 86 times as many, and is less precise. On faint shapes in
-heavy noise the average is no longer the best: a map finds them more precisely and names more of them.
+heavy noise the average is no longer the best: a map (a *heatmap*) finds them more precisely and names more of them.
 
 ![Median center error by shape size for four networks. Dense layers trained our first way: 2 to 4 px. A map: about 0.2 px. Dense layers with position counting more: 0.14 to 0.34 px. The average: 0.04 to 0.12 px](images/01_three_ways.png)
 
@@ -14,37 +14,38 @@ heavy noise the average is no longer the best: a map finds them more precisely a
 
 ## The question
 
-There is one shape in the image. Where is its center? All our networks start the same way: a few layers
-shrink the image step by step, until a small grid is left in which each cell describes one patch of the
-picture. They differ in how they get from that grid to a position.
+There is one shape in the image. Where is its center? All our networks start the same way: a few convolutional layers
+downsample the image step by step, until a small grid is left, the *feature map*, in which each cell describes one
+patch of the picture. They differ in how they get from that grid to a position.
 
-**1. Dense layers.** Lay the grid's 32,768 numbers out in one long list, and let every unit of the next layer look
-at all of them. A last layer adds the results up to x and y. Adding can give a position: if cell 3 has weight 3
-and cell 6 has weight 6, then the sum tells you which one is lit. But nobody tells the network those
-weights. It has to find 8.4 million of them from examples, and in the list it can no longer see which cells
-were neighbors.
+**1. Dense layers.** Flatten the grid's 32,768 numbers into one long vector, and let every unit of the next layer look
+at all of them. A last layer adds the results up to x and y. Adding can give a position: if cell 3 has weight 3 and
+cell 6 has weight 6, then the sum tells you which one is lit. But nobody tells the network those weights. It has to
+find 8.4 million of them from examples, and in the vector it can no longer see which cells were neighbors.
 
 **2. A map.** Scale the grid back up into a small picture that is bright where the center is, and read off the
 brightest point. A second output corrects for the map being coarser than the image.
 
-**3. The average.** Keep the grid. One small layer (128 weights plus 1, the same for every cell) gives each cell a
-score: does this look like part of the shape? A softmax turns the 256 scores into shares that add up to 1. Then
-comes a dense layer whose weights are written in by hand and locked: the position of each cell, 8, 24,
-40 and so on. Multiply and add, and out comes the average position of everything on the shape, which is its
-center. We know where the cells are, so there is nothing to learn about that.
+**3. The average.** Keep the grid. One small layer (a 1x1 convolution: 128 weights plus 1, the same for every cell)
+gives each cell a score: does this look like part of the shape? A softmax turns the 256 scores into shares that add up
+to 1. Then comes a dense layer whose weights are written in by hand and locked: the position of each cell, 8, 24, 40
+and so on. Multiply and add, and out comes the average position of everything on the shape, which is its center. We
+know where the cells are, so there is nothing to learn about that. Building such knowledge into a network is called an
+*inductive bias*.
 
 The third way is not our invention. It is known as a *soft-argmax*, and has been used to find people's joints in photos
 ([Sun et al., 2018](https://arxiv.org/abs/1711.08229), [Nibali et al., 2018](https://arxiv.org/abs/1801.07372)).
 
-Every network also names the shape: rectangle, circle or triangle.
+Every network also names the shape: rectangle, circle or triangle. The averaging network reads the name from the
+features of the cells, averaged with the same shares. That is known as *attention pooling*.
 
 ## What was run
 
-One shape per 256 px image, 20 to 128 px in size, randomly placed and colored. Rectangles and triangles are
-also turned at random, ellipses are not, which has a side effect ([report 3](03_naming_the_shape.md)). Each network trained for
-1,500 epochs of 1,000 newly generated images, with Adam and a learning rate that shrinks from 1e-3 to zero. Three
-seeds each. All were scored on the same 10,000 images per size group, generated after the last of them was
-trained.
+One shape per 256 px image, 20 to 128 px in size, randomly placed and colored. Rectangles and triangles are also
+turned at random, ellipses are not, which has a side effect ([report 3](03_naming_the_shape.md)). Each network trained
+for 1,500 epochs of 1,000 newly generated images, with Adam and a learning rate that shrinks from 1e-3 to zero (cosine
+decay). Three seeds each. All were scored on the same 10,000 images per size group, generated after the last of them
+was trained.
 
 ## Results
 
@@ -111,9 +112,9 @@ Shapes named correctly on the same images, in % (33% is guessing):
 - **The average is the most precise on clean, blurred and faint images,** and the only one that still finds the center of
   large outlines. Its answer comes from all around the shape, so an empty middle does not matter. The map has to find a middle
   that looks just like the background.
-- **On noise and textures it has never seen, trust the map.** In an average every cell has a vote, and in a noisy image
-  hundreds of background cells each get a tiny one. Together they pull the answer away. The map only looks at its
-  highest point.
+- **On noise and textures it has never seen, trust the map.** This is a *distribution shift*. In an average every cell
+  has a vote, and in a noisy image hundreds of background cells each get a tiny one. Together they pull the answer
+  away. The map only looks at its highest point.
 - **Finding is not naming.** The average finds outlines to within about 1 px, but only guesses what they are. So do the
   dense layers, and the map does only a little better.
 - **Making position count more costs names in noise.** With light noise, the dense network in the table names 34 to 91%,
@@ -133,10 +134,10 @@ handle of a cup.
 
 ## Does this need a network at all?
 
-**Not on these images.** Here is a hand-written finder with no training at all: blur the image a little, split the pixels
-into two groups by how far they are from the background color, keep the largest piece, fill its holes, and take the
-average position. Its median error in px on the same kinds of images, next to the best of our networks (the larger
-shapes come last, as above; 0 means less than 0.005):
+**Not on these images.** Here is a hand-written finder with no training at all: blur the image a little, split the
+pixels into two groups by how far they are from the background color (Otsu's method), keep the largest connected
+component, fill its holes, and take the average position. Its median error in px on the same kinds of images, next to
+the best of our networks (the larger shapes come last, as above; 0 means less than 0.005):
 
 | | Hand-written | Best network |
 |---|---:|---:|

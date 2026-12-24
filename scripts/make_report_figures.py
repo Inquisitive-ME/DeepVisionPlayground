@@ -524,7 +524,7 @@ def stretching_a_small_set(out: Path) -> None:
     fig, (where, what) = plt.subplots(1, 2, figsize=(11, 4.4), gridspec_kw={"wspace": 0.2})
     for ax, metric, scale in ((where, "median_px", 1), (what, "accuracy", 100)):
         for runs, label, color in ((plain, "The images as they are", COLORS[1]),
-                                   (changed, "Zoomed, turned, moved and recolored at random", COLORS[2])):
+                                   (changed, "Augmented: zoomed, turned, moved, recolored", COLORS[2])):
             points = [[scale * r["memorization"]["new"][metric] for r in runs if r["config"]["train_set_size"] == n]
                       for n in SET_NAMES]
             points = [vs for vs in points if vs]
@@ -544,7 +544,7 @@ def stretching_a_small_set(out: Path) -> None:
     what.set_title("What: new images named correctly", loc="left", color=INK, fontsize=11)
     fig.legend(*where.get_legend_handles_labels(), frameon=False, labelcolor=INK, fontsize=10,
                loc="upper center", bbox_to_anchor=(0.5, 0.0), ncols=2)
-    fig.suptitle("Changed at random, a hundred images do the work of ten thousand",
+    fig.suptitle("With augmentation, a hundred images do the work of ten thousand",
                  x=0.125, y=1.0, ha="left", color=INK, fontsize=12)
     fig.savefig(out / "09_stretching_a_small_set.png", dpi=130, facecolor="white", bbox_inches="tight")
     plt.close(fig)

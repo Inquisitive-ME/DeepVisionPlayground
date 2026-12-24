@@ -13,7 +13,8 @@ could not show it. See [Was it really stuck?](#was-it-really-stuck)*
 
 ## The question
 
-A network that says what something is and where it is learns from two errors, added up. It only ever sees the sum. What
+A network that says what something is and where it is learns from two errors, its *losses*, added up. This is called
+*multi-task learning*, and how much each loss counts is the *loss weighting*. The network only ever sees the sum. What
 happens if one of the two is much larger than the other, and how would you notice?
 
 ## What was run
@@ -55,9 +56,10 @@ No. The center's error is almost nothing, but it is not nothing, so the network 
 | Learning rate 1e-2 | 2.9 to 3.4 px | 99.98% |
 | Learning rate 1e-3, not shrinking | 4.5 to 6.2 px | 99.4% |
 
-**Why we missed this at first.** We had tested "longer" by training the finished networks for 500 more epochs. That starts again at the
-full learning rate. It threw them back to 9 to 13 px, and as the rate shrank, they came back to where they had been. It looked as
-if nothing had changed. To test whether longer training helps, train longer from the start.
+**Why we missed this at first.** We had tested "longer" by training the finished networks for 500 more epochs. That
+starts again at the full learning rate, a *warm restart*. It threw them back to 9 to 13 px, and as the rate shrank,
+they came back to where they had been. It looked as if nothing had changed. To test whether longer training helps,
+train longer from the start.
 
 ### What makes it fast
 
@@ -91,23 +93,24 @@ Yes. All of these measure the miss in steps of 4 px and count as they are:
 
 | Error for the center | Average miss | All names | Smallest shapes |
 |---|---:|---:|---:|
-| Squared | 0.65 px | 94.3% | 83.1% |
+| Squared (MSE) | 0.65 px | 94.3% | 83.1% |
 | Squared up to 4 px, plain beyond (Huber) | 0.37 px | 99.8% | 99.2% |
-| Plain, along x and y (three trainings) | 0.25 px | 99.5% | 98.3% |
+| Plain, along x and y (L1, three trainings) | 0.25 px | 99.5% | 98.3% |
 | Square root of the miss | 0.25 px | 99.7% | 98.9% |
-| **Plain, straight-line distance** | **0.19 px** | **99.8%** | **99.1%** |
+| **Plain, straight-line distance (Euclidean)** | **0.19 px** | **99.8%** | **99.1%** |
 | Logarithm of the miss | 0.30 px | 42.7% | 34.0% |
 | Squared and plain, added | 0.28 px | 44.7% | 35.2% |
 
-Squared error stops pushing when the answer gets close: half the miss, a quarter of the cost. A plain distance keeps pushing
-just as hard at half a pixel as at ten. Two of the choices lost the names for good, which is the same trade as above.
+The gradient of a squared error shrinks when the answer gets close: half the miss, a quarter of the cost. A plain
+distance keeps pushing just as hard at half a pixel as at ten. Two of the choices lost the names for good, which is
+the same trade as above.
 
 ### Can the network learn the weighting by itself?
 
-Partly. [Kendall et al. (2018)](https://arxiv.org/abs/1705.07115) add one number per job that the network learns along with
-everything else. Trained like this from the start, with the first, badly scaled error, our network ends 1.5 to 1.8 px off in
-three trainings, instead of 2.8 to 3.5, and names everything correctly. It ends up counting the center 5 to 13 times as much. A
-weight of 64, chosen by hand, gives 1.2 px, and 512 gives 1.0.
+Partly. [Kendall et al. (2018)](https://arxiv.org/abs/1705.07115) add one number per job that the network learns along
+with everything else (*uncertainty weighting*). Trained like this from the start, with the first, badly scaled error,
+our network ends 1.5 to 1.8 px off in three trainings, instead of 2.8 to 3.5, and names everything correctly. It ends
+up counting the center 5 to 13 times as much. A weight of 64, chosen by hand, gives 1.2 px, and 512 gives 1.0.
 
 Our explanation, not tested: the method gives more weight to an error that has become small. The center's error starts out tiny,
 so its weight grows. But when the names are nearly perfect, their error is tiny as well, and their weight grows too.
