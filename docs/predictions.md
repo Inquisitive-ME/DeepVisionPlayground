@@ -1498,3 +1498,21 @@ where guessing gives 33%. After the whole wheel, all hues are about equally freq
 **Refuted if** the whole wheel stays below 90% on random colors, or if the small shift gets above 80%.
 
 **Result:** open.
+
+## 53. Many objects: do networks with fixed outputs only need more training?
+
+**Written:** December 24, 2026, before these trainings started. Known from the first round of 43 (one training each, 15,000 steps), share of images in which
+everything is right, with up to 3, 10, 30 and 100 objects: grid 99, 99, 98 and 97%, map always 100%, queries 96, 76, 44 and 29%, dense layers 77, 30, 13
+and 2%. The curves of the last two were still rising at the end.
+
+**Test.** Dense layers and queries with 60,000 steps instead of 15,000, for up to 3, 10, 30 and 100 objects. One training each at first. Same
+100,000 images, so each is seen 60 times instead of 15.
+
+**Prediction.**
+- Dense layers find at least 90% with up to 3 objects, 65 to 85% with 10, and at most 75% with 30 and 100. All right with 10: at most 60%.
+- Queries find at least 98% with up to 10 and at least 96% with 30 and 100. All right with 100: 40 to 75%.
+- Neither reaches the grid after its 15,000 steps, in all right, from 10 objects on.
+
+**Refuted if** dense layers get everything right in more than 90% of the images with up to 10 objects. Then they only needed more training.
+
+**Result:** open.
