@@ -1,8 +1,9 @@
+import numpy as np
 import pytest
 import torch
 
 from data.dataset_config import DatasetConfig, build_gpu_loader
-from scripts.classical_finder import FINDERS, answers
+from scripts.classical_finder import FINDERS, answers, name_of, peel_colors, without_dents
 from scripts.eval_by_size import score_images
 
 
@@ -23,6 +24,25 @@ def test_only_the_one_that_smooths_survives_noise():
     noise = {"add_noise": True, "noise_std": 25.0}
     assert _score("smooth_and_split", **noise)["median_px"] < 0.5
     assert _score("same_color", **noise)["median_px"] > 20
+
+
+def test_only_the_one_that_sums_over_areas_finds_faint_shapes_in_noise():
+    faint = {"add_noise": True, "noise_std": 50.0, "color_threshold": 15, "max_color_distance": 30,
+             "shape_size_range": (24, 40)}
+    assert _score("sum_over_areas", **faint)["median_px"] < 3
+    assert _score("smooth_and_split", **faint)["median_px"] > 5
+
+
+@pytest.mark.parametrize("noise", (0.0, 25.0))
+def test_peeling_finds_a_shape_behind_another(noise):
+    image = np.full((200, 200, 3), 30, np.float32)
+    image[40:120, 40:120] = (200, 60, 60)
+    image[90:150, 90:150] = (60, 60, 220)  # covers a corner of the first
+    image += np.random.default_rng(1).normal(0, 1, image.shape) * noise
+    red, blue = sorted(peel_colors(image.clip(0, 255).astype(np.uint8), noise), key=lambda m: m.nonzero()[0].mean())
+    assert np.allclose([blue.nonzero()[i].mean() for i in (0, 1)], 119.5, atol=0.7)
+    assert red.nonzero()[0].mean() < 78  # only what is visible counts, so it is pulled away from the true 79.5
+    assert name_of(without_dents(blue)).name == "RECTANGLE"
 
 
 @pytest.mark.parametrize("finder", FINDERS)
