@@ -12,13 +12,15 @@ from data.road_images import (
     CLASSES,
     NO_CLASS,
     RoadLoader,
+    car_of,
+    drive_of,
     fingerprint,
-    for_tuning,
     list_comma10k,
     padded,
     read_list,
     read_mask,
     shrunk_mask,
+    split_comma10k,
     write_list,
 )
 
@@ -49,22 +51,24 @@ def root(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def test_the_official_split_and_drives_that_are_in_both(root: Path):
-    assert not any(for_tuning(i.drive) for i in list_comma10k(root))
-    images = list_comma10k(root)
+def test_whole_cars_are_held_out_and_the_official_test_stays_as_it_is():
+    names = [f"{i:04d}_car{i % 40}_day{i % 160}_0_{i}.png" for i in range(1600)]
+    splits = split_comma10k(names, held_out=300, tune=150)
+    of = {split: [n for n in names if splits[n] == split] for split in ("train", "tune", "test", "test_cars", "aside")}
+    assert of["test"] == [n for n in names if n.endswith("9.png")]
+    assert len(of["test_cars"] + of["aside"]) >= 300 and len(of["tune"]) >= 150
+    assert 0.2 < len(of["aside"]) / len(of["test_cars"] + of["aside"]) < 0.4  # whole drives, so about a third
+    cars = {split: {car_of(drive_of(n)) for n in images} for split, images in of.items()}
+    assert cars["aside"] <= cars["test_cars"]
+    assert not cars["test_cars"] & cars["tune"] and not (cars["test_cars"] | cars["tune"]) & cars["train"]
+    assert not {drive_of(n) for n in of["aside"]} & {drive_of(n) for n in of["test_cars"]}
+    assert splits == split_comma10k(names[::-1], held_out=300, tune=150)  # always the same draw
+
+
+def test_the_list_says_what_training_already_knows(root: Path):
+    images = list_comma10k(root, held_out=0, tune=0)
     assert [i.split for i in images] == ["train", "test", "train", "test"]
-    assert [i.shares_drive for i in images] == [0, 1, 0, 0]  # only the second comes from a training drive
-
-
-def test_whole_drives_are_kept_for_tuning(root: Path):
-    drive = next(d for d in (f"car{i}_2020-01-01--00-00-00" for i in range(200)) if for_tuning(d))
-    for frame in (2, 3, 9):
-        for folder in ("imgs", "masks"):
-            (root / folder / f"0010_{drive}_0_{frame}.png").write_bytes((root / folder / NAMES[0]).read_bytes())
-    mine = [i for i in list_comma10k(root) if i.drive == drive]
-    assert [i.split for i in mine] == ["tune", "tune", "test"]
-    assert mine[2].shares_drive == 0  # its drive is only used for tuning
-    assert 70 < sum(for_tuning(f"drive {i}") for i in range(2000)) < 130  # one in twenty
+    assert [i.known for i in images] == ["", "drive", "", ""]
 
 
 def test_a_list_survives_and_is_never_overwritten(root: Path):

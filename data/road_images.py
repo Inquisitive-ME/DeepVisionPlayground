@@ -34,9 +34,9 @@ NO_CLASS = 255  # a color that stands for nothing: in no loss and in no score
 class RoadImage:
     image: str
     mask: str
-    split: str  # train, tune (for every choice we make) or test (scored once the choices are made)
+    split: str  # train, tune, test, test_cars or aside; see split_comma10k
     drive: str
-    shares_drive: int  # test images: 1 if images of the same drive are in train
+    known: str  # outside of train: "drive" or "car" if train has images of the same one
     fingerprint: str
     note: str = ""  # what was changed since the last version, and why
 
@@ -58,23 +58,66 @@ def fingerprint(mask: np.ndarray) -> str:
     return hashlib.sha256(str(mask.shape).encode() + mask.tobytes()).hexdigest()[:16]
 
 
-def for_tuning(drive: str) -> bool:
-    return int(hashlib.sha256(drive.encode()).hexdigest(), 16) % 20 == 0
+def by_lot(name: str) -> str:
+    """A fixed random order: the same cars are drawn every time, on every computer."""
+    return hashlib.sha256(name.encode()).hexdigest()
 
 
-def list_comma10k(root: Path) -> list[RoadImage]:
-    """Every image of the original set. The official test images are those whose name ends in 9.
+def drawn_cars(images: dict[str, list[str]], at_least: int, start: int = 0) -> tuple[list[str], int]:
+    """Whole cars, by lot, until they hold enough images. Returns the images and where the next draw starts."""
+    cars = sorted(images, key=by_lot)
+    drawn: list[str] = []
+    while len(drawn) < at_least and start < len(cars):
+        drawn += images[cars[start]]
+        start += 1
+    return drawn, start
 
-    About one drive in twenty of the others is for tuning, as a whole: neighboring images look alike."""
+
+def split_comma10k(names: list[str], held_out: int = 1500, tune: int = 750) -> dict[str, str]:
+    """``test`` is the official test set: names that end in 9. Nearly all of its cars are in training, too, so:
+
+    - ``test_cars``: images of cars that are in no training. The honest test.
+    - ``aside``: a third of the images of each of those cars. A training that includes them shows whether
+      knowing the car helps, or whether these images are just easier or harder than the others.
+    - ``tune``: other whole cars, for every choice we make."""
+    splits = {name: "test" if name.endswith("9.png") else "train" for name in names}
+    images: dict[str, list[str]] = {}
+    for name in names:
+        if splits[name] == "train":
+            images.setdefault(car_of(drive_of(name)), []).append(name)
+    unseen, start = drawn_cars(images, held_out)
+    tuning, _ = drawn_cars(images, tune, start)
+    splits.update(dict.fromkeys(tuning, "tune"))
+    splits.update(dict.fromkeys(unseen, "test_cars"))
+    for car in {car_of(drive_of(name)) for name in unseen}:
+        mine = sorted(images[car], key=lambda name: (by_lot(drive_of(name)), name))
+        tested = -(-2 * len(mine) // 3)
+        for name in mine[tested:]:
+            if drive_of(name) != drive_of(mine[tested - 1]):  # a drive that would be cut in two stays whole
+                splits[name] = "aside"
+    return splits
+
+
+def drive_of(name: str) -> str:
+    return "_".join(name.split("_")[1:3])
+
+
+def car_of(drive: str) -> str:
+    return drive.split("_")[0]
+
+
+def list_comma10k(root: Path, **sizes: int) -> list[RoadImage]:
+    """Every image of the original set."""
     names = sorted(p.name for p in (root / "masks").glob("*.png") if (root / "imgs" / p.name).exists())
-    drives = {name: "_".join(name.split("_")[1:3]) for name in names}
-    splits = {name: "test" if name.endswith("9.png") else "tune" if for_tuning(drives[name]) else "train"
-              for name in names}
-    training = {drives[name] for name in names if splits[name] == "train"}
+    splits = split_comma10k(names, **sizes)
+    drives = {drive_of(name) for name in names if splits[name] == "train"}
+    cars = {car_of(drive) for drive in drives}
 
     def line(name: str) -> RoadImage:
-        return RoadImage(f"imgs/{name}", f"masks/{name}", splits[name], drives[name],
-                         int(splits[name] == "test" and drives[name] in training),
+        drive = drive_of(name)
+        known = "drive" if drive in drives else "car" if car_of(drive) in cars else ""
+        return RoadImage(f"imgs/{name}", f"masks/{name}", splits[name], drive,
+                         "" if splits[name] == "train" else known,
                          fingerprint(read_mask(root / "masks" / name)))
 
     with ThreadPoolExecutor(8) as pool:
@@ -91,8 +134,8 @@ def write_list(path: Path, images: list[RoadImage]) -> None:
 def read_list(path: Path) -> list[RoadImage]:
     with path.open(newline="") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
-    return [RoadImage(row["image"], row["mask"], row["split"], row["drive"], int(row["shares_drive"]),
-                      row["fingerprint"], row["note"]) for row in rows]
+    return [RoadImage(row["image"], row["mask"], row["split"], row["drive"], row["known"], row["fingerprint"],
+                      row["note"]) for row in rows]
 
 
 class RoadLoader:
@@ -159,8 +202,11 @@ def main() -> None:
     args = p.parse_args()
     images = list_comma10k(args.root.expanduser())
     write_list(args.out, images)
-    counts = {split: sum(i.split == split for i in images) for split in ("train", "tune", "test")}
-    print(counts, "test images from a training drive:", sum(i.shares_drive for i in images))
+    for split in ("train", "tune", "test", "test_cars", "aside"):
+        mine = [i for i in images if i.split == split]
+        print(f"{split:10} {len(mine):5} images, {len({car_of(i.drive) for i in mine}):4} cars, of these images "
+              f"{sum(i.known == 'drive' for i in mine)} from a training drive, "
+              f"{sum(i.known == 'car' for i in mine)} from another drive of a training car")
 
 
 if __name__ == "__main__":

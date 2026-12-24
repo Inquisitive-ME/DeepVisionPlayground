@@ -76,7 +76,7 @@ def main(argv: list[str] | None = None) -> None:
 
     lines = read_list(args.list)
     split = {name: [line for line in lines if line.split == name][:args.limit or None]
-             for name in ("train", "tune", "test")}
+             for name in ("train", "tune", "test", "test_cars")}
     common: dict[str, Any] = {"root": args.root.expanduser(), "shrink": args.shrink, "full_masks": True}
     train = RoadLoader(split["train"], batch_size=args.batch_size, seed=args.seed, **common)
     tune = RoadLoader(split["tune"], batch_size=args.batch_size, **common)
@@ -113,8 +113,9 @@ def main(argv: list[str] | None = None) -> None:
             torch.save(model.state_dict(), args.run_dir / "model.pth")
             (args.run_dir / "results.json").write_text(json.dumps({"epoch": epoch, "tune": scores}, indent=1) + "\n")
     if args.test:
-        test = RoadLoader(split["test"], batch_size=args.batch_size, **common)
-        results = {"epoch": args.epochs, "tune": scores, "test": scores_on(test, model, device)}
+        results = {"epoch": args.epochs, "tune": scores}
+        for name in ("test", "test_cars"):
+            results[name] = scores_on(RoadLoader(split[name], batch_size=args.batch_size, **common), model, device)
         (args.run_dir / "results.json").write_text(json.dumps(results, indent=1) + "\n")
 
 

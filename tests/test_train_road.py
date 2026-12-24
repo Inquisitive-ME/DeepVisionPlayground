@@ -32,12 +32,12 @@ def test_a_run_learns_and_says_which_data_it_used(tmp_path: Path):
         cv2.imwrite(str(tmp_path / "masks" / name), mask)
         cv2.imwrite(str(tmp_path / "imgs" / name), image)
     images = [replace(image, split=split) for image, split in
-              zip(list_comma10k(tmp_path), ["tune", *["train"] * 6, "test"], strict=True)]
+              zip(list_comma10k(tmp_path), ["tune", "test_cars", *["train"] * 5, "test"], strict=True)]
     write_list(tmp_path / "v1.tsv", images)
     main([str(tmp_path / "v1.tsv"), "--root", str(tmp_path), "--run-dir", str(tmp_path / "run"), "--epochs", "25",
           "--batch-size", "4", "--width", "4", "--depth", "3", "--lr", "0.01", "--test"])
     results = json.loads((tmp_path / "run" / "results.json").read_text())
-    assert results["tune"]["images"] == results["test"]["images"] == 1  # the name that ends in 9 is for testing
+    assert [results[split]["images"] for split in ("tune", "test", "test_cars")] == [1, 1, 1]
     assert results["test"]["iou"]["road"] > 0.8
     config = json.loads((tmp_path / "run" / "config.json").read_text())
-    assert (config["train_images"], len(config["list_sha256"])) == (6, 64)
+    assert (config["train_images"], len(config["list_sha256"])) == (5, 64)
