@@ -1422,7 +1422,42 @@ Known: with 1,000 good images among 99,000 biased ones, 46% are right (one train
 
 **Refuted if** oversampling 1,000 images gets as good as adding 10,000 new ones, within 3 points.
 
-**Result:** open.
+**Result** (December 24, 2026, three trainings each; shapes correct on images with random colors, then blue rectangles and red circles, which are missing among the similar images):
+
+| 1,000 diverse among 99,000 similar | Correct | Blue rectangles | Red circles |
+|---|---:|---:|---:|
+| as they are | 44.2% | 0% | 0% |
+| 3 times as often | 56.8% | 6% | 0% |
+| **10 times as often** | **63.1%** | 10% | 7% |
+| 30 times as often | 59.8% | 8% | 6% |
+| 100 times as often | 56.0% | 6% | 3% |
+| 1,000 times as often | 49.0% | 10% | 2% |
+| 100 new diverse ones | 48.4% | 1% | 0% |
+| 300 new | 47.2% | 2% | 0% |
+| 1,000 new | 55.6% | 8% | 0% |
+| 3,000 new | 67.0% | 10% | 1% |
+| **10,000 new** | **95.3%** | 55% | 76% |
+
+The map, different diverse images (rows) and their share of every batch (columns), next to 97,000 similar ones:
+
+| | 1% | 3% | 10% | 30% | 50% |
+|---|---:|---:|---:|---:|---:|
+| 100 | 36 | 36 | 35 | 35 | 36 |
+| 300 | 41 | 43 | 41 | 39 | 39 |
+| 1,000 | 45 | 56 | 63 | 58 | 53 |
+| 3,000 | 44 | 63 | 87 | 95 | 97 |
+| 10,000 | 46 | 64 | 94 | 99.6 | 99.8 |
+| 30,000 | 44 | 65 | 95 | 99.9 | 99.9 |
+
+- *100 new ones change nothing, showing the old ones 10 times as often beats that by at least 10 points:* yes, 4 and 19 points more than nothing.
+- *The best point is between 30 and 100 times, at 60 to 80%:* no, at 10 times, 63%. After that it gets worse, and at 1,000 times it is back at 49%, as expected.
+- *Oversampling never replaces variety:* yes. No amount of it gets past 63%, 10,000 new ones get 95%.
+- *The map:* 100 different ones never get past 36%. With 10,000 and 10% of every batch, 94% instead of the 95% I expected; with 30% and more, over 99%. Both are needed: enough different images, and a large enough share.
+- *3,000 diverse ones alone with four times the training:* not trained yet.
+
+Not refuted. So 100 new images are about as good as 1,000 times oversampling (48 and 49%), and showing the old ones 10 times as often beats both.
+
+
 
 ## 50. Is a higher weight the same as showing an image more often?
 
@@ -1444,7 +1479,25 @@ every batch is diverse, 50 different images. With a weight of 100, it is still o
 
 **Refuted if** both are within 2 points of each other at 100 times.
 
-**Result:** open.
+**Result** (December 24, 2026, three trainings each, shapes correct on images with random colors):
+
+| The 1,000 diverse images | Shown more often | Weighted more | Center, shown more often | Center, weighted more |
+|---|---:|---:|---:|---:|
+| 3 times | 56.8% | 46.9% | 0.18 px | 0.21 px |
+| 10 times | **63.1%** | 48.2% | 0.20 px | 0.23 px |
+| 30 times | 59.8% | 44.1% | 0.22 px | 0.28 px |
+| 100 times | 56.0% | 48.3% | 0.27 px | 0.33 px |
+| 1,000 times | 49.0% | 49.3% | 0.41 px | 0.36 px |
+
+Without either: 44.2% and 0.17 px.
+- *Up to 10 times the same, within 5 points:* no. The weight is already 10 points behind at 3 times, and 15 at 10 times.
+- *At 100 times the weight is at least 5 points worse, also in the center:* yes, 8 points and 0.06 px.
+- *At 1,000 times it is at least 15 points worse:* no, both are equally bad there.
+
+Not refuted: they are not the same. Weighting brought between 0 and 5 points at any weight, oversampling up to 19. At 1,000 times, the weight gets the missing combinations a bit better (35% of the blue
+rectangles and 30% of the red circles, against 10 and 2%), but not the rest.
+
+
 
 ## 51. Both repairs together: shown more often, and turned, zoomed and moved
 
