@@ -34,7 +34,7 @@ NO_CLASS = 255  # a color that stands for nothing: in no loss and in no score
 class RoadImage:
     image: str
     mask: str
-    split: str  # train or test
+    split: str  # train, tune (for every choice we make) or test (scored once the choices are made)
     drive: str
     shares_drive: int  # test images: 1 if images of the same drive are in train
     fingerprint: str
@@ -58,16 +58,24 @@ def fingerprint(mask: np.ndarray) -> str:
     return hashlib.sha256(str(mask.shape).encode() + mask.tobytes()).hexdigest()[:16]
 
 
+def for_tuning(drive: str) -> bool:
+    return int(hashlib.sha256(drive.encode()).hexdigest(), 16) % 20 == 0
+
+
 def list_comma10k(root: Path) -> list[RoadImage]:
-    """Every image of the original set. The official test images are those whose name ends in 9."""
+    """Every image of the original set. The official test images are those whose name ends in 9.
+
+    About one drive in twenty of the others is for tuning, as a whole: neighboring images look alike."""
     names = sorted(p.name for p in (root / "masks").glob("*.png") if (root / "imgs" / p.name).exists())
     drives = {name: "_".join(name.split("_")[1:3]) for name in names}
-    training = {drives[name] for name in names if not name.endswith("9.png")}
+    splits = {name: "test" if name.endswith("9.png") else "tune" if for_tuning(drives[name]) else "train"
+              for name in names}
+    training = {drives[name] for name in names if splits[name] == "train"}
 
     def line(name: str) -> RoadImage:
-        test = name.endswith("9.png")
-        return RoadImage(f"imgs/{name}", f"masks/{name}", "test" if test else "train", drives[name],
-                         int(test and drives[name] in training), fingerprint(read_mask(root / "masks" / name)))
+        return RoadImage(f"imgs/{name}", f"masks/{name}", splits[name], drives[name],
+                         int(splits[name] == "test" and drives[name] in training),
+                         fingerprint(read_mask(root / "masks" / name)))
 
     with ThreadPoolExecutor(8) as pool:
         return list(pool.map(line, names))
@@ -151,9 +159,8 @@ def main() -> None:
     args = p.parse_args()
     images = list_comma10k(args.root.expanduser())
     write_list(args.out, images)
-    test = [i for i in images if i.split == "test"]
-    print(f"{len(images)} images, {len(test)} to test, "
-          f"{sum(i.shares_drive for i in test)} of them from a training drive")
+    counts = {split: sum(i.split == split for i in images) for split in ("train", "tune", "test")}
+    print(counts, "test images from a training drive:", sum(i.shares_drive for i in images))
 
 
 if __name__ == "__main__":

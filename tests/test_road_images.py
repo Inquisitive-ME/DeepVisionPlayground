@@ -13,6 +13,7 @@ from data.road_images import (
     NO_CLASS,
     RoadLoader,
     fingerprint,
+    for_tuning,
     list_comma10k,
     padded,
     read_list,
@@ -49,9 +50,21 @@ def root(tmp_path: Path) -> Path:
 
 
 def test_the_official_split_and_drives_that_are_in_both(root: Path):
+    assert not any(for_tuning(i.drive) for i in list_comma10k(root))
     images = list_comma10k(root)
     assert [i.split for i in images] == ["train", "test", "train", "test"]
     assert [i.shares_drive for i in images] == [0, 1, 0, 0]  # only the second comes from a training drive
+
+
+def test_whole_drives_are_kept_for_tuning(root: Path):
+    drive = next(d for d in (f"car{i}_2020-01-01--00-00-00" for i in range(200)) if for_tuning(d))
+    for frame in (2, 3, 9):
+        for folder in ("imgs", "masks"):
+            (root / folder / f"0010_{drive}_0_{frame}.png").write_bytes((root / folder / NAMES[0]).read_bytes())
+    mine = [i for i in list_comma10k(root) if i.drive == drive]
+    assert [i.split for i in mine] == ["tune", "tune", "test"]
+    assert mine[2].shares_drive == 0  # its drive is only used for tuning
+    assert 70 < sum(for_tuning(f"drive {i}") for i in range(2000)) < 130  # one in twenty
 
 
 def test_a_list_survives_and_is_never_overwritten(root: Path):

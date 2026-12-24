@@ -44,7 +44,7 @@ class RoadNet(torch.nn.Module):
         return scores.argmax(dim=1)
 
 
-def test_scores(model: RoadNet, loader: RoadLoader, device: torch.device) -> dict[str, Any]:
+def scores_on(loader: RoadLoader, model: RoadNet, device: torch.device) -> dict[str, Any]:
     model.eval()
     batches = ((images.to(device), lines, masks.to(device)) for images, lines, masks in loader)
     result = score_masks(model, batches, tuple(CLASSES), thin=list(CLASSES).index("lane"))
@@ -66,6 +66,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--skip", action="store_true", help="Pass fine detail from the encoder to the decoder")
     p.add_argument("--shrink", type=int, default=2, help="How many times smaller the network sees the images")
     p.add_argument("--lane-weight", type=float, default=1.0, help="How much more an error on a lane pixel counts")
+    p.add_argument("--test", action="store_true", 
+                   help="Score the test images at the end. Only once nothing is left to choose")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--limit", type=int, default=0, help="Use only the first N images of each split, for a quick try")
     args = p.parse_args(argv)
@@ -73,10 +75,11 @@ def main(argv: list[str] | None = None) -> None:
     torch.manual_seed(args.seed)
 
     lines = read_list(args.list)
-    split = {name: [line for line in lines if line.split == name][:args.limit or None] for name in ("train", "test")}
+    split = {name: [line for line in lines if line.split == name][:args.limit or None]
+             for name in ("train", "tune", "test")}
     common: dict[str, Any] = {"root": args.root.expanduser(), "shrink": args.shrink, "full_masks": True}
     train = RoadLoader(split["train"], batch_size=args.batch_size, seed=args.seed, **common)
-    test = RoadLoader(split["test"], batch_size=args.batch_size, **common)
+    tune = RoadLoader(split["tune"], batch_size=args.batch_size, **common)
 
     model = RoadNet(args.width, args.depth, args.stride, args.skip, args.shrink).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
@@ -104,11 +107,15 @@ def main(argv: list[str] | None = None) -> None:
             total += float(loss.detach())
         print(f"epoch {epoch}/{args.epochs} loss={total / len(train):.4f} dt={time.time() - started:.1f}s", flush=True)
         if epoch % 5 == 0 or epoch == args.epochs:
-            scores = test_scores(model, test, device)
+            scores = scores_on(tune, model, device)
             by_class = "  ".join(f"{name} {iou:.3f}" for name, iou in scores["iou"].items())
-            print(f"  test mIoU {scores['miou']:.4f}  {by_class}", flush=True)
+            print(f"  tuning images: mIoU {scores['miou']:.4f}  {by_class}", flush=True)
             torch.save(model.state_dict(), args.run_dir / "model.pth")
-            (args.run_dir / "results.json").write_text(json.dumps({"epoch": epoch, **scores}, indent=1) + "\n")
+            (args.run_dir / "results.json").write_text(json.dumps({"epoch": epoch, "tune": scores}, indent=1) + "\n")
+    if args.test:
+        test = RoadLoader(split["test"], batch_size=args.batch_size, **common)
+        results = {"epoch": args.epochs, "tune": scores, "test": scores_on(test, model, device)}
+        (args.run_dir / "results.json").write_text(json.dumps(results, indent=1) + "\n")
 
 
 if __name__ == "__main__":
