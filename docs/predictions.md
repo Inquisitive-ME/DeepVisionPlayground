@@ -1063,7 +1063,17 @@ times as much.
 **Refuted if** the average of the three long trainings stays below 80%. Then training longer is not the answer, and the dense layers
 are.
 
-**Result:** open.
+**Result (December 24, 2026): held. They were just not finished.** Three trainings each, 1,000 new images per size group:
+
+| Network, half of the training images hollow | Hollow (thick) named correctly | Solid named correctly | Off on hollow ones |
+|---|---:|---:|---:|
+| Dense layers, 1,500 epochs | 81, 48, 52% | 98, 50, 71% | 0.7 px |
+| **Dense layers, 6,000 epochs** | **100, 100, 100%** | **100, 100, 100%** | **0.23 px** |
+| Dense layers, 1,500 epochs, name counts ten times | 99.7, 99.4, 99.6% | 100, 99.7, 99.8% | 0.8 to 1.2 px |
+| Vote, 1,500 epochs | 100, 100, 100% | 100, 100, 100% | 0.4 px |
+
+On the test images of the training, half of them hollow, the long ones reach 95% after 895 to 1,049 epochs, the vote after 199 to 237. So dense layers
+take four to five times as long, but they get there. Counting the name more is a shortcut that costs the center about a third.
 
 # More data, or better data? (38 to 42)
 
