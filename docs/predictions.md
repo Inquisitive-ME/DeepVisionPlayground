@@ -645,7 +645,18 @@ smallest costs less than 0.5 px compared with the best epoch.
 **Refuted if** the best epoch lies after 500 in any training, or if the wrong labels point to an epoch that is more than 1 px
 worse.
 
-**Result:** open.
+**Result (December 24, 2026): held.** Averages over ten epochs, three trainings:
+
+| Training | Best epoch, miss there | Epoch the wrong labels point to, miss there | At the end |
+|---:|---:|---:|---:|
+| 1 | 53, 1.72 px | 46, 1.86 px | 7.71 px |
+| 2 | 64, 1.73 px | 68, 1.79 px | 7.67 px |
+| 3 | 50, 1.54 px | 36, 1.68 px | 7.70 px |
+
+The end is 4.4 to 5 times as far off as the best epoch. Stopping where the miss against the wrong labels of 1,000 other images is
+smallest costs 0.06 to 0.15 px. That miss itself looks harmless, 10.1 px at its best and 12.4 to 12.8 at the end, because the labels
+themselves are 10 px off. The score against the wrong labels comes from a second training with the same settings and the same seed.
+This is for mistakes that are random. If they all go the same way, the wrong labels would point to the wrong place.
 
 ## 26. How many examples does it take to close a hole in the data?
 
