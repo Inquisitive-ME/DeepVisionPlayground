@@ -9,6 +9,8 @@ The numbers behind each graph are in [`data/`](data/).
 
 | # | Question | Status |
 |---|---|---|
+| | **Before you start** | |
+| 0 | [When do you need a neural network at all?](00_rules_or_network.md) | Done |
 | | **Find one shape** | |
 | 1 | [How should a network say where something is?](01_coordinates_vs_heatmap.md) | Done, rewritten |
 | 2 | [How much of the image does a pixel need to see?](02_how_far_a_model_sees.md) | Done |
