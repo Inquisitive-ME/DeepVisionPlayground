@@ -881,7 +881,29 @@ Three trainings each. Scored by the overlap with the true box (IoU), averaged ov
 **Refuted if** random weights come within .05 of the continued network after 30 epochs, for the dense network or for the sides. Or,
 for the second part, if *vote, size* reaches .90 on the largest shapes.
 
-**Result:** open.
+**Result (December 24, 2026): refuted in both parts.** Overlap with the true box, mean of the four size groups, three trainings each:
+
+| Design | Epochs | Random weights | Continued | Only the new layer |
+|---|---:|---:|---:|---:|
+| Dense, size | 30 | .65 | **.89** | .56 |
+| | 100 | .77 | .93 | .68 |
+| | 300 | .88 | .95 | .70 |
+| | 1,500 | .96 | | |
+| Vote, size | 30 | .60 | **.77** | .55 |
+| | 100 | .78 | .85 | .69 |
+| | 300 | .86 | .91 | .76 |
+| | 1,500 | .94 | | |
+| Vote, sides | 30 | .59 | **.64** | .40 |
+| | 100 | .71 | .78 | .60 |
+| | 300 | .86 | .87 | .74 |
+| | 1,500 | .955 | | |
+
+- **Knowing the center helps with width and height, but hardly with the sides.** After 30 epochs the dense network is .24 ahead, the vote .17, the
+  sides only .05. My limit for "refuted" was .05, and the sides are just below it (.047). Finding four sides is a new job.
+- **Width and height do not fail on large shapes.** The vote reaches .95 at 96 to 128 px. I had said below .80, because its cells only see 31 px
+  directly. They also get averages over the whole image (see 27).
+- **Random weights learn boxes much faster than I thought:** .65 instead of at most .35 after 30 epochs.
+- **With 300 images,** continuing is ahead by .16 (dense), .13 (vote, size) and .04 (sides), not by .20.
 
 ## 32. Boxes: is it the design, or how much the box counts?
 
@@ -900,7 +922,19 @@ ten times.
 
 **Refuted if** the best weighting of *vote, size* reaches the worst one of *vote, sides* on the largest shapes.
 
-**Result:** open.
+**Result (December 24, 2026): not refuted, by a hair, but mostly wrong.** Overlap with the true box, one training each (three for the weight 1):
+
+| Design | The box counts 0.1 | 1 | 10 |
+|---|---:|---:|---:|
+| Dense, size | .952 | .960 | .948 |
+| Vote, size | **.952** | .937 | .835 |
+| Vote, sides | .942 | .955 | **.957** |
+
+- **The weighting matters a lot for one design.** *Vote, size* changes by .12, not by less than .03. With a weight of 10, its center is 4.4 px off instead of 1.4.
+- **It decides which design looks better.** With the box counting 1, the sides win. With 0.1, width and height win. With the best weighting for each, they are .005
+  apart, which one training cannot tell from chance.
+- On the largest shapes, the best *vote, size* gets .973 and the worst *vote, sides* .976. I had said they stay at least .05 apart.
+- CenterNet's tenth is the best of these three weights for *vote, size* here, too.
 
 ## 33. Does it look for local signs?
 
@@ -969,10 +1003,10 @@ has taught it nothing about the size.
 | One fixed size for every image (82 px) | 0.48 |
 | Untrained dense network, 514 numbers learned | 0.55 (0.54 to 0.56, three networks) |
 | Untrained vote, 258 numbers learned | 0.59 (0.58 to 0.60, three networks) |
-| Dense network that had learned the center | 0.70 (one training so far) |
-| Vote that had learned the center | 0.78 (one training so far) |
+| Dense network that had learned the center | 0.70 (0.67 to 0.72, three trainings) |
+| Vote that had learned the center | 0.76 (0.75 to 0.78, three trainings) |
 
-So learning the center did teach the networks something about the size, 0.15 and 0.19 more than random weights. But part of what we had
+So learning the center did teach the networks something about the size, 0.15 and 0.17 more than random weights. But part of what we had
 credited them with comes for free: random features beat a fixed size by 0.07 and 0.12. After only 30 epochs the vote's lead is just
 0.08.
 
