@@ -1536,4 +1536,8 @@ groups. "Solved" as always: at most 2 px off (median) and at least 99% named, in
 
 **Refuted if** any of them solves it from scratch with 1,000 images, or if pretraining makes no difference of more than 5 points with 100 images for YOLO.
 
+**Correction (December 24, 2026), after four short trainings had finished, before any score was looked at.** The two backbones only name the shape in this
+comparison, as they are made to. They give no center. So the prediction that they stay more than 2 px off cannot be tested, and "solved" for them means the
+names alone.
+
 **Result:** open.
