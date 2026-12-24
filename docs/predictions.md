@@ -727,3 +727,22 @@ Three trainings each. Scored by the overlap with the true box (IoU), averaged ov
 for the second part, if *vote, size* reaches .90 on the largest shapes.
 
 **Result:** open.
+
+## 32. Boxes: is it the design, or how much the box counts?
+
+**Written:** December 23, 2026, before any training of experiment 31 with a box had started. Experiment 31 uses one weighting: a pixel of
+box error counts as much as a pixel of center error. CenterNet found that its box size may only count a tenth of its default
+error, and got clearly worse with twice that (Zhou et al., 2019, Table 5b). So a comparison with one weighting could measure
+the weighting.
+
+**Test.** The three designs of experiment 31 from random weights, 1,500 epochs, with the box counting 0.1 and 10 times as much. One
+training each.
+
+**Prediction.** The weighting matters little here, because the error is in the same unit for both and grows with the miss, not
+with its square. Within a design, the average IoU changes by less than .03. *Vote, size* stays at least .05 below *vote,
+sides* on the largest shapes, whatever the weighting. The center gets worse by at most 0.2 px on average when the box counts
+ten times.
+
+**Refuted if** the best weighting of *vote, size* reaches the worst one of *vote, sides* on the largest shapes.
+
+**Result:** open.

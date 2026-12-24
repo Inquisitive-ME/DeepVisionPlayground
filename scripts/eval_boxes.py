@@ -55,7 +55,7 @@ def score_run(run_dir: Path, num_images: int, test_seed: int = TEST_SEED) -> dic
             "size_px": round(torch.cat(size_misses).mean().item(), 3),
             "accuracy": round(torch.cat(names).float().mean().item(), 4),
         }
-    keys = ("encoder", "coord_head", "coord_loss", "box", "freeze_features", "train_set_size", "epochs",
+    keys = ("encoder", "coord_head", "coord_loss", "box", "box_weight", "freeze_features", "train_set_size", "epochs",
             "lr", "lr_decay", "seed")
     return {
         "run": run_dir.name, "test_seed": test_seed,

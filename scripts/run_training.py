@@ -96,6 +96,7 @@ class RunConfig:
     second_look: bool = False
     coord_loss: str = "mse"
     box: str = ""  # or "size" or "sides", task single: also answer with the box around the shape
+    box_weight: float = 1.0  # how much a px of box error counts against a px of center error
     learned_weights: bool = False
     line_weight: float = 1.0
     start_from: str = ""  # a trained run to continue from, with fresh optimizer and settings
@@ -253,6 +254,7 @@ def parse_args() -> RunConfig:
             "'sides' lets each side vote for its place (--coord-head average). Can continue from a center network."
         ),
     )
+    p.add_argument("--box-weight", type=float, default=1.0, help="With --box: how many times the box error counts.")
     p.add_argument(
         "--learned-weights", action="store_true",
         help="Task single: learn how much position and name count, one number each (Kendall et al., 2018).",
@@ -403,6 +405,7 @@ def parse_args() -> RunConfig:
         second_look=args.second_look,
         coord_loss=args.coord_loss,
         box=args.box,
+        box_weight=args.box_weight,
         learned_weights=args.learned_weights,
         line_weight=args.line_weight,
         start_from=args.start_from,
@@ -480,6 +483,8 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
     check_coord_loss(cfg.coord_loss)
     if cfg.box and (cfg.task != "single" or cfg.second_look or not cfg.train.boxes):
         raise ValueError("box needs task 'single', no second_look, and boxes in the training images")
+    if cfg.box_weight != 1 and not cfg.box:
+        raise ValueError("box_weight needs box")
     if cfg.learned_weights and (cfg.task != "single" or cfg.lambda_class != 1):
         raise ValueError("learned_weights needs task 'single', and replaces lambda_class")
     if cfg.line_weight != 1 and (cfg.task != "segmentation" or not cfg.train.line_chance):
@@ -1075,7 +1080,7 @@ def main() -> None:
                         wanted = sides if box.shape[1] == 4 else sides[:, 2:] - sides[:, :2]
                         pairs = zip(box.split(2, dim=1), wanted.split(2, dim=1))  # x and y, or width and height
                         box_terms = [coord_loss(cfg.coord_loss, got, true, img_size) for got, true in pairs]
-                        loss = loss + torch.stack(box_terms).mean()
+                        loss = loss + cfg.box_weight * torch.stack(box_terms).mean()
                     sums["mse_centers"] += float(mse_term.detach()) * images.size(0)
                     sums["ce_class"] += float(ce_term.detach()) * images.size(0)
                 elif cfg.task == "heatmap":
