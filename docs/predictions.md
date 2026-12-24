@@ -1592,3 +1592,21 @@ images in which the number of shapes is right, on 3,000 new images.
 **Refuted if** any other change brings more AP50 than the convolution at the end.
 
 **Result:** open.
+
+## 57. Does the design of the network protect it from similar images?
+
+**Written:** December 24, 2026, before these trainings started. All of the data study (38 to 52) used the averaging network. Known for it: 10,000 diverse images 99.8%
+(one training), 3,000 diverse among 97,000 similar ones 59%, 10% diverse in a large set 93 to 96%, shapes right on random colors.
+
+**Test.** The dense network, once with both errors as they are and once with the name counting ten times, and the heatmap network (184,086 parameters), on four sets: 10,000
+diverse images, 3,000 diverse among 97,000 similar ones, 10,000 diverse among 90,000 similar ones, and the second set with a random hue. 15,000 steps, three trainings each.
+
+**Prediction.**
+- All designs take the shortcut: with 3% diverse images, every one of them is below 70%, and below 15% on blue rectangles.
+- With 10% diverse images, the dense network stays at least 10 points below the averaging one, the heatmap within 5 points of it.
+- With the random hue, the averaging network and the heatmap get at least 98%, the dense one at least 95%.
+- With 10,000 diverse images only, the dense network is the worst, below 97%, because it learns every place separately.
+
+**Refuted if** one of the designs gets more than 80% with 3% diverse images and no random hue. Then the design does protect.
+
+**Result:** open.
