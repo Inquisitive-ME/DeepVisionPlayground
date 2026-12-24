@@ -1416,3 +1416,31 @@ away the hint of its color.
   wrong hint about the color.
 - **Moving alone does not help at all** if the diverse ones are shown rarely: 45%, even less than the 59% without moving. The hint is in the
   color, and moving a shape does not change its color.
+
+## 52. Taking the wrong hint away: a random hue
+
+**Written:** December 24, 2026, before these trainings started. Known from 48 and 51: 3,000 diverse images among 97,000 similar ones give 59% as they
+come, 45% if every image is turned, zoomed and moved, and 0 to 10% for blue rectangles. In the similar images, the color tells the shape.
+
+**Test.** The hue of every image is shifted at random, newly in every batch. Brightness and saturation stay. Three trainings each:
+- the 3,000 among 97,000 as they come, with the hue shifted over the whole color wheel
+- the same with a small shift, a tenth of the wheel in both directions, like a usual default
+- the whole wheel, plus turned, zoomed and moved
+- 100,000 similar images and not a single diverse one, with the whole wheel
+- the 3,000 diverse ones alone, with the whole wheel
+
+**Checked before.** The backgrounds have random colors, so the shift changes them, too. On 6,000 similar images, a small network that only sees the color of
+the shape and the color of the background names 100% of the shapes without a shift, 99.9% with the small one, and 35% with the whole wheel,
+where guessing gives 33%. After the whole wheel, all hues are about equally frequent for every shape.
+
+**Prediction.** Right on random colors:
+- Whole wheel: at least 99%, and blue rectangles at least 97%.
+- Small shift: at most 65%, and blue rectangles at most 20%. Red stays reddish, so the hint is still there.
+- Whole wheel, turned, zoomed and moved: at least 99.5%.
+- Not a single diverse image: at least 95%, but below the first one, because the similar images only have strong colors, and most of the
+  test images have pale or dark ones. Blue rectangles at least 97%.
+- The 3,000 alone: 80 to 92%. Their colors were never the problem.
+
+**Refuted if** the whole wheel stays below 90% on random colors, or if the small shift gets above 80%.
+
+**Result:** open.
