@@ -49,6 +49,15 @@ class TestSegLoss:
         wrong[:, 1] = 20.0  # confidently predicts the wrong class everywhere
         assert float(SegLoss()(wrong, target)) > float(SegLoss()(right, target))
 
+    def test_a_coarse_pixel_learns_the_class_in_its_middle(self):
+        """Taking its corner instead would shift every label by 1.5 px at stride 4."""
+        target = torch.zeros(1, 16, 16, dtype=torch.long)
+        target[:, :, 6] = 1  # the middle of the second coarse column (4 to 7), not its corner
+        logits = torch.zeros(1, 2, 4, 4)
+        logits[:, 0] = 9.0
+        logits[:, :, :, 1] = torch.tensor([0.0, 9.0])[None, :, None]
+        assert SegLoss()(logits, target) < 0.01
+
     def test_downsamples_target_for_strided_logits(self):
         # Logits at half resolution; loss must resize the (B,H,W) target, not crash.
         target = torch.randint(0, 4, (2, 32, 32))

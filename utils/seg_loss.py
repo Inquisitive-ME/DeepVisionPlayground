@@ -2,7 +2,7 @@
 
 The target is a ``(B, H, W)`` long class map (background = ``num_classes``).
 When the model runs at an output stride > 1 its logits are smaller than the
-target; we downsample the target by nearest-neighbour so labels stay integral.
+target; we downsample the target to the label in the middle of each output pixel, so labels stay integral.
 Cross-entropy alone solves this clean task; Dice is available (lambda_dice > 0)
 for the imbalanced-foreground regime.
 """
@@ -26,7 +26,7 @@ class SegLoss(nn.Module):
         """logits: (B, C, h, w) raw; target: (B, H, W) long. C includes background."""
         if target.shape[-2:] != logits.shape[-2:]:
             target = F.interpolate(
-                target.unsqueeze(1).float(), size=logits.shape[-2:], mode="nearest",
+                target.unsqueeze(1).float(), size=logits.shape[-2:], mode="nearest-exact",
             ).squeeze(1).long()
         loss = F.cross_entropy(logits, target)
         if self.lambda_dice > 0:
