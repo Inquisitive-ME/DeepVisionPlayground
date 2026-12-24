@@ -1123,3 +1123,36 @@ more than 2 points. Removing circles does not help. With 99% circles, 60 to 95%,
 **Refuted if** 10,000 right ones beat 100,000 with 20% wrong by more than 5 points.
 
 **Result:** open.
+
+## 43. Many objects: what makes it hard?
+
+**Written:** December 24, 2026, before the real trainings started. Seen before: a smoke test with 600 steps, a 25th of the training. There, grid
+and map found 97 to 99.9% of the objects, with up to 10 and up to 100 per image. The two with fixed outputs found 0 to 5% with up to 10.
+
+**Question.** With one shape per image, a network with a few outputs works. Does it still learn when there are 3, 10, 30 or 100, and what
+decides that?
+
+**Test.** Four ways to answer on the same first layers (0.54 million parameters), 100,000 images, shapes of 12 to 20 px that never overlap,
+and from none up to the given number per image, drawn evenly. 15,000 steps with 100 images, three trainings each.
+
+| | How it answers | Which answer is responsible for an object |
+|---|---|---|
+| Dense layers | as many outputs as there can be objects | the cheapest pairing, again in every step (Hungarian matching) |
+| Queries | the same number of outputs, each looks at the image with attention | the same |
+| Grid | every cell of 32 x 32 | the cell with its center |
+| Map | a peak on 64 x 64 | the place of its center |
+
+An object counts as found if an answer is within 6 px of its center. The learning rate is chosen for each of the four from two values,
+with one training at up to 10 objects.
+
+**Prediction.**
+- Grid and map find at least 99.5% at every number, up to 100. All right in at least 90% of the images with up to 10 objects.
+- Dense layers: at least 95% found with one object, 50 to 90% with 3, under 40% with 10, under 10% with 30 and 100.
+- Queries: at least 95% with 1 and 3, 70 to 98% with 10, under 70% with 100.
+- With the two fixed ones, an object keeps changing its output during the first half of the training: at least 30% of the objects from one
+  check to the next (500 steps) with 10 objects, and more with more objects. With one object, there is only one output, so nothing can
+  change.
+
+**Refuted if** dense layers find more than 90% with 30 objects, or if the grid falls below 95% with 100.
+
+**Result:** open.
