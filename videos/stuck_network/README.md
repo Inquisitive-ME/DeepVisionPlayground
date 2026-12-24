@@ -1,6 +1,7 @@
 # The network that got stuck
 
-It names every shape correctly, but its centers are still 3 px off after a normal training. It looks stuck. One line fixes it.
+It names every shape correctly, but its centers are still 3 px off after a normal training. It looks stuck. Making the center count more in
+training fixes most of it.
 
 ## Run it
 
