@@ -1212,3 +1212,18 @@ sides as an average over 16 bins, and the same with its extra error (DFL). Measu
 **Refuted if** the best and the worst differ by more than 0.05 in the end.
 
 **Result:** open.
+
+## 45. The stuck network: would four times the training have helped?
+
+**Written:** December 24, 2026, before these trainings started. Known (report 12): after 1,500 epochs, this network is 3.2 px off on average
+(2.8 to 3.5 in three trainings), and 500 more epochs changed nothing. But 34 and 37 showed that dense networks can look finished when
+they are only out of learning rate.
+
+**Test.** The same network and error, 6,000 epochs from the start instead of 1,500, three trainings.
+
+**Prediction.** It gets better, but stays far from the 0.2 px of the right error: 1.5 to 3.0 px on average, all names right.
+
+**What it means.** If it stays above 2.5 px, "longer training doesn't help" is right. Between 1 and 2.5 px, the sentence only holds for the 500 more epochs
+we tested. Below 1 px, it is wrong.
+
+**Result:** open.
