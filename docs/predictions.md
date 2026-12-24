@@ -1248,7 +1248,8 @@ px off after 1,500 epochs.
 **Prediction.** 0.6 to 1.1 px, so a little better than the small one, like at the normal length. Neither reaches the 0.2 px that the right error
 has after 1,500 epochs.
 
-**Result:** open.
+**Result (December 24, 2026): held.** 1.22, 1.13 and 1.03 px, against 1.03, 1.11 and 1.34 px for the small one with the same training. After the long training, four times
+the parameters make no difference. (40,000 new images per network. On those, the small one of 45 is 1.2 px off, not 1.1.)
 
 ## 47. The stuck network: what does the learning rate change?
 
@@ -1263,7 +1264,18 @@ without shrinking. Known: 1e-3 with shrinking, 3.2 px.
 - Without shrinking, it ends at 4 to 6 px. The shrinking rate does not only stop the learning, it also calms the shaking, which is worth
   about 1.5 px.
 
-**Result:** open.
+**Result (December 24, 2026): the main point held, one guess was wrong.** Average miss, three trainings each, 40,000 new images:
+
+| Learning rate | Average miss | The three trainings |
+|---|---:|---|
+| 3e-4, shrinking | 4.2 px | 4.0, 4.2, 4.3 |
+| 1e-3, shrinking (as before) | 3.2 px | 3.3, 2.8, 3.5 |
+| 3e-3, shrinking | 3.0 px | 3.3, 2.9, 2.9 |
+| 1e-2, shrinking | 3.1 px | 3.4, 3.1, 2.9 |
+| 1e-3, not shrinking | 5.6 px | 6.2, 4.5, 6.2 |
+
+None of them gets near 2 px. I had said that 1e-2 is worse, and it is not: ten times the learning rate changes nothing. Counting the center
+more from the start gives 1.2 px (64 times) and 1.0 px (512 times) in the same time.
 
 ## 48. Do biased images do harm, or do they only push the good ones aside?
 
