@@ -858,12 +858,14 @@ def not_stuck(out: Path) -> None:
     fixed = [over_sizes(r, "mean_px") for r in load("12_unstuck.json") if r["run"].startswith("unstuck_mse_cells")]
     fig, ax = plt.subplots(figsize=(9.6, 4.4))
     for start, color, label, place in (
-        ("coord_headnorm_decay", MUTED, "1,500 epochs", (1400, 2.2)), ("stuck_long", COLORS[0], "6,000 epochs", (3300, 3.3)),
+        ("coord_headnorm_decay", MUTED, "1,500 epochs", (1400, 2.2)),
+        ("stuck_long", COLORS[0], "6,000 epochs", (3300, 3.3)),
     ):
         group = [c for run, c in curves.items() if run.startswith(start)]
         for c in group:
             ax.plot(*zip(*c), color=color, lw=1, alpha=0.3)
-        ax.plot([x for x, _ in group[0]], [mean(c[k][1] for c in group) for k in range(len(group[0]))], color=color, lw=2.5)
+        average = [mean(c[k][1] for c in group) for k in range(len(group[0]))]
+        ax.plot([x for x, _ in group[0]], average, color=color, lw=2.5)
         ax.annotate(label, place, color=INK, fontsize=10.5)
     ax.plot([2000] * len(fixed), fixed, "o", ms=9, color=COLORS[1], mec="white", mew=1.5, zorder=3)
     ax.annotate("1,500 epochs, then 500 with the\ncenter counting 4,096 times", (2100, 0.12), color=INK, fontsize=10.5)
