@@ -52,6 +52,7 @@ from utils.metrics import (
     segmentation_confusion,
 )
 from utils.perf import configure_for_speed, pick_device
+from utils.saved_answers import SavedAnswers
 from utils.seg_loss import InstanceSegLoss, SegLoss
 from utils.training_logger import TrainingLogger
 
@@ -99,6 +100,7 @@ class RunConfig:
     box_weight: float = 1.0  # how much a px of box error counts against a px of center error
     learned_weights: bool = False
     line_weight: float = 1.0
+    save_answers: int = 0  # task single: at how many moments to save what it answers on 24 fixed images
     start_from: str = ""  # a trained run to continue from, with fresh optimizer and settings
     # Combine small models into one: sizes as "WIDTHxDEPTH", or trained runs to start
     # from (their sizes are then filled in here), optionally kept frozen.
@@ -257,6 +259,10 @@ def parse_args() -> RunConfig:
     )
     p.add_argument("--box-weight", type=float, default=1.0, help="With --box: how many times the box error counts.")
     p.add_argument(
+        "--save-answers", type=int, default=0, metavar="N",
+        help="Task single: save what it answers on 24 fixed images at N moments of the training, as answers.npz.",
+    )
+    p.add_argument(
         "--learned-weights", action="store_true",
         help="Task single: learn how much position and name count, one number each (Kendall et al., 2018).",
     )
@@ -408,6 +414,7 @@ def parse_args() -> RunConfig:
         box=args.box,
         box_weight=args.box_weight,
         learned_weights=args.learned_weights,
+        save_answers=args.save_answers,
         line_weight=args.line_weight,
         start_from=args.start_from,
         depth=args.depth,
@@ -486,6 +493,8 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
         raise ValueError("box needs task 'single', no second_look, and boxes in the training images")
     if cfg.box_weight != 1 and not cfg.box:
         raise ValueError("box_weight needs box")
+    if cfg.save_answers and cfg.task != "single":
+        raise ValueError("save_answers needs task 'single'")
     if cfg.learned_weights and (cfg.task != "single" or cfg.lambda_class != 1):
         raise ValueError("learned_weights needs task 'single', and replaces lambda_class")
     if cfg.line_weight != 1 and (cfg.task != "segmentation" or not cfg.train.line_chance):
@@ -1039,6 +1048,13 @@ def main() -> None:
     final_metrics: dict[str, float] = {}
     with TrainingLogger(root="runs", run_name=run_name) as logger:
         print(f"TB log dir: {logger.run_dir}")
+        saved_answers = None
+        if cfg.save_answers:
+            [(fixed_images, fixed_annotations)] = build_gpu_loader(
+                val_dc, batch_size=24, num_images=24, image_size=img_size, seed=cfg.val_seed + 1, device=device,
+                reseed_each_epoch=True)
+            saved_answers = SavedAnswers(fixed_images, fixed_annotations, cfg.epochs, cfg.save_answers)
+            saved_answers.look(model, 0)
         for epoch in range(cfg.epochs):
             t0 = time.time()
             model.train()
@@ -1181,6 +1197,8 @@ def main() -> None:
             epoch_loss = sums["loss"] / max(n_train, 1)
             ips = n_train / dt
 
+            if saved_answers:
+                saved_answers.look(model, epoch + 1)
             logger.log_scalar("train/loss", epoch_loss, step=epoch)
             logger.log_scalar("train/lr", optimizer.param_groups[0]["lr"], step=epoch)
             logger.log_scalar("train/images_per_sec", ips, step=epoch)
@@ -1325,6 +1343,8 @@ def main() -> None:
             "final_metrics_by_size": final_metrics_by_size,
             "final_metrics_by_overlap": final_metrics_by_overlap,
         }
+        if saved_answers:
+            saved_answers.save(Path(logger.run_dir) / "answers.npz")
         results_path = Path(logger.run_dir) / "results.json"
         results_path.parent.mkdir(parents=True, exist_ok=True)
         with open(results_path, "w") as f:
