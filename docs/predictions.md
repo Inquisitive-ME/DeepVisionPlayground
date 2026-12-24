@@ -978,3 +978,29 @@ So I expect the first step to be the main problem, and the number of images to m
 second case it only needed more training.
 
 **Result:** open.
+
+## 36. What does a ready-made vision-language model see in our images?
+
+**Written:** December 24, 2026, before any of these models saw one of our images.
+
+**Question.** Models that answer questions about images have hundreds of millions of parameters and have seen a large part of the
+internet. How well do they do our task without any training, next to a network with 98,436 parameters that has seen nothing else?
+
+**Test.** 300 new images with one shape, 20 to 128 px, as in report 1. Three small open models: Qwen3.5 (873 million parameters),
+SmolVLM2 (256 million) and Florence-2 (232 million). Two questions, always worded the same: what kind of shape is it, and where is its
+center? Florence-2 answers with a box instead, and we take the middle of it. For the others we also ask for the box. Each image is
+shown at 256 px and enlarged to 768 px, because these models cut images into large patches.
+
+**Prediction,** at the better of the two sizes:
+
+| Model | Named correctly | Center, middle value of the misses |
+|---|---:|---:|
+| Qwen3.5, 873 million | at least 90% | 3 to 12 px |
+| SmolVLM2, 256 million | 60 to 90% | more than 25 px |
+| Florence-2, 232 million | no fair question, only reported | 1 to 5 px |
+
+All of them are at least ten times as far off as the vote (0.05 px in the middle).
+
+**Refuted if** one of them is less than 0.5 px off in the middle and names at least 99%. Then our small networks have no case here.
+
+**Result:** open.
