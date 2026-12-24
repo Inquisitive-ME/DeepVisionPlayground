@@ -1,9 +1,9 @@
 # 7. Do small models, joined together, beat one bigger model?
 
-**Short answer: they match it, with 40% of the parameters.** Two small models joined side by
-side (72,342 parameters) end up as precise as one model 2.5 times their size, and they learn
-to name shapes sooner. But given enough of the right training, every model here solves the
-task, even a single one of 46,350 parameters.
+**Short answer: no, but they come close with 40% of the parameters.** Two small models joined side by
+side (72,342 parameters) end up within 0.03 px of one model 2.5 times their size, and they learn
+to name shapes sooner. On shapes of 64 px and more the bigger one stays ahead. But given enough of the
+right training, every model here solves the task, even a single one of 46,350 parameters.
 
 **The surprise was how they share the work.** We expected one branch to handle small shapes
 and the other large ones. Instead one finds the shape and the other names it.
@@ -127,19 +127,21 @@ sizes) or as **specialists** (the shallow one on shapes of 20-64 px, the deep on
 Then we either kept them **frozen** and trained only the mixing layer, or **tuned** everything
 together. These runs used 500 epochs per stage and a steady learning rate.
 
-| | Solved | Smallest shapes named correctly |
-|---|:---:|---:|
-| From scratch together, 1,500 epochs | 3 of 3 | 99.7% to 99.9% |
-| Two generalists, frozen | 3 of 3 | 99.1% to 99.6% |
-| Two specialists, tuned | 2 of 3 | 98.8% to 99.5% |
-| Two generalists, tuned | 1 of 3 | 97.0% to 99.8% |
-| From scratch together, 500 epochs | 0 of 3 | 96.3% to 98.2% |
+| | Solved | Smallest shapes named correctly | Median center error, all sizes |
+|---|:---:|---:|---:|
+| From scratch together, 1,500 epochs | 3 of 3 | 99.7% to 99.9% | 0.24 to 0.34 px |
+| Two generalists, frozen | 3 of 3 | 99.1% to 99.6% | 0.63 to 1.37 px |
+| Two specialists, tuned | 2 of 3 | 98.8% to 99.5% | 0.45 to 0.63 px |
+| Two generalists, tuned | 1 of 3 | 97.0% to 99.8% | 0.41 to 0.74 px |
+| Two specialists, frozen (one training) | 0 of 1 | 98.0% | 0.64 to 1.67 px |
+| From scratch together, 500 epochs | 0 of 3 | 96.3% to 98.2% | 0.37 to 0.54 px |
 
 Many of these sit within a point of the 99% line, and with a steady learning rate a run can
 move that much from one epoch to the next ([report 5](05_training_settings.md)). So we would not
 rank the methods. Two things do stand out:
 
-- **Freezing works.** Two finished models can be combined by training a 390-parameter layer.
+- **Freezing worked for generalists, at a price.** Two finished ones can be combined by training a 390-parameter
+  layer, but they stay 0.6 to 1.4 px off. The one pair of frozen specialists we trained did not solve the task.
 - **Specialists are very good at their own sizes.** The shallow network named 99.8% of the smallest
   shapes when trained on small ones only, and 97.2% to 98.2% when trained on all sizes.
 
@@ -150,7 +152,7 @@ appeared when the two learned together from the start.
 ## What this shows
 
 - **Joining is a good use of parameters.** The joined model beats its own deep branch at every size
-  and matches a single model 2.5 times larger.
+  and comes within 0.03 px of a single model 2.5 times larger.
 - **What it saves is training.** The gap in reliability shows up when training is short or the
   learning rate is steady. With the best training it disappears.
 - **Two different branches beat two identical ones.** After 500 epochs, two deep branches (92,982
@@ -175,8 +177,8 @@ wobble, and with it most of the difference.
   is not. Silencing upsets the balance the mixing layer had learned between the names, so a model may then
   get one shape mostly wrong and the other two right, which comes to about 67%. (The animation still shows
   this older test.)
-- **Matching a bigger model:** three seeds each with little spread. On average the bigger model is
-  still ahead by 0.02 px or so, which is within reach of the noise.
+- **Coming close to a bigger model:** three seeds each with little spread. Below 64 px the two overlap. From 64 px
+  on, the bigger model is ahead by 0.02 to 0.03 px, or 10% to 12%, and the trainings do not overlap.
 - **Solving it in 500 epochs:** the joined runs are over the line by a little (99.0% to 99.4%) and the
   bigger ones under by a little (97.8% to 98.9%). They do not overlap, but it is a small gap.
   The gap to the small model is large.
