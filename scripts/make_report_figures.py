@@ -20,6 +20,7 @@ from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 
 from data.augment import augment
 from data.dataset_config import DatasetConfig, build_gpu_loader
+from scripts.forecast_data import METRICS, curve, gap_line
 from scripts.image_variations import example_images
 
 REPORTS = Path("docs/reports")
@@ -364,6 +365,46 @@ def stretching_a_small_set(out: Path) -> None:
     plt.close(fig)
 
 
+def how_much_data(out: Path) -> None:
+    """The curve from 1,000 images up, and a forecast made from the smallest sets only."""
+    runs = [r for r in load("09_learning_curve.json") if r["params"] == 72_342]
+    points = {n: v for n, v in curve(runs, METRICS["center error, px"]).items() if n >= 1_000}
+    sizes = list(points)
+    trained, new = zip(*points.values())
+    fig, (errors, gap) = plt.subplots(1, 2, figsize=(11.5, 4.6), gridspec_kw={"wspace": 0.2})
+    errors.fill_between(sizes, trained, new, color=GRID, zorder=0)
+    for values, label, color in ((new, "New images", COLORS[1]), (trained, "Images it trained on", COLORS[0])):
+        errors.plot(sizes, values, color=color, lw=2, marker="o", ms=8, mec="white", mew=1.5, label=label)
+    errors.annotate("the gap:\noverfitting", (1_080, 0.75), color=MUTED, fontsize=10)
+    errors.set_yscale("symlog", linthresh=0.2, linscale=0.5)
+    errors.set_ylim(-0.02, 15)
+    errors.set_yticks([0, 0.2, 0.5, 1, 2, 5, 10], ["0", "0.2", "0.5", "1", "2", "5", "10"])
+    errors.set_title("Median center error (px, log scale above 0.2)", loc="left", color=INK, fontsize=11)
+    errors.legend(frameon=False, labelcolor=INK, fontsize=10, loc="upper right")
+
+    real = [(n, new_ - trained_) for n, (trained_, new_) in points.items() if new_ > trained_]
+    gap.plot(*zip(*real), "o", ms=9, color=COLORS[2], mec="white", mew=1.5, label="Measured", zorder=3)
+    for own, color, label in (((2_000, 3_000, 5_000), COLORS[1], "Extended from 2,000 to 5,000: too early"),
+                              ((5_000, 10_000, 20_000), COLORS[0], "Extended from 5,000 to 20,000")):
+        slope, intercept = gap_line(own, [points[n][1] - points[n][0] for n in own])
+        for xs, style in (((own[0], own[-1]), "-"), ((own[-1], sizes[-1]), (0, (4, 3)))):
+            gap.plot(xs, np.exp(intercept + slope * np.log(xs)), color=color, lw=2, ls=style,
+                     label=label if style == "-" else None)
+    gap.set_yscale("log")
+    gap.set_ylim(0.0015, 60)
+    gap.set_yticks([0.01, 0.1, 1, 10], ["0.01", "0.1", "1", "10"])
+    gap.set_title("The gap (px, log scale), and where a line would take it", loc="left", color=INK, fontsize=11)
+    gap.legend(facecolor="white", edgecolor="none", framealpha=1, labelcolor=INK, fontsize=10, loc="upper right")
+    for ax in (errors, gap):
+        ax.set_xscale("log")
+        ax.set_xticks([1_000, 10_000, 100_000, 500_000], ["1,000", "10,000", "100,000", "500,000"])
+        ax.minorticks_off()
+        ax.set_xlabel("Different training images (log scale)", color=MUTED)
+        plain_axes(ax)
+    fig.savefig(out / "09_how_much_data.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
 # ---------------------------------------------------------------- report 10
 WRONG = "#c9470b"
 STUDY = Path("configs/image_variations.yaml")
@@ -591,7 +632,8 @@ def augment_or_vary(out: Path) -> None:
 
 
 FIGURES = (three_ways, depth, where_before_what, small_shapes_look_alike, steady_vs_shrinking,
-           joined_vs_single, branch_roles, fixed_vs_unlimited, learning_then_memorizing, stretching_a_small_set)
+           joined_vs_single, branch_roles, fixed_vs_unlimited, learning_then_memorizing, stretching_a_small_set,
+           how_much_data)
 
 
 def main() -> None:

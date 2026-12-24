@@ -72,6 +72,33 @@ With 3,000 images the model is not even good at naming the images it trained on 
 are too many to memorize in this much training, and too few to find the rule behind the names.
 Position is different: there the general rule had already won.
 
+### When do more images stop helping?
+
+![Left: error on new images falls from 9.6 px with 1,000 images to 0.42 px with 50,000 and stays there up to 500,000, while the error on the images it trained on rises to meet it. Right: the gap between the two falls roughly along a straight line on log scales. A line drawn from 2,000 to 5,000 images ends far too low, one from 5,000 to 20,000 fits much better](images/09_how_much_data.png)
+
+Eleven set sizes, three trainings each:
+
+| Different images | Error, trained on | Error, new | Names wrong, new |
+|---:|---:|---:|---:|
+| 1,000 | 0.00 px | 9.6 px | 63% |
+| 5,000 | 0.58 px | 1.1 px | 36% |
+| 10,000 | 0.37 px | 0.53 px | 2.5% |
+| 50,000 | 0.40 px | 0.42 px | 0.18% |
+| 100,000 | 0.38 px | 0.39 px | 0.16% |
+| 500,000 | 0.43 px | 0.43 px | 0.08% |
+
+From 50,000 images on, the error on new images stays between 0.39 and 0.46 px, which is no more than three trainings on
+the same set differ. Only the names still improve a little.
+
+**The gap between the two errors is what more images can remove.** It is the part that comes from memorizing. Once it is
+closed, more images of the same kind cannot help, and the remaining error has another cause.
+
+**Can you foresee how many images you need?** Train on parts of what you have, and extend the gap as a straight line on
+log scales. For the position this works once the model has begun to generalize: with 10,000 images, the line expects 0.37
+px at 100,000, and the truth is 0.39. With only 2,000 it expects 0.85. For names it fails completely before that point.
+From 5,000 images the line expects 27% wrong names at 10,000, and the truth is 2.5%, because the model learns the names all
+at once somewhere in between.
+
 ### Small shapes need the most data
 
 At 10,000 images, new shapes of 40 px and up are named 96% to 100% correctly, but the smallest only
@@ -105,8 +132,11 @@ simple change can imitate. Which changes help, and what they cannot do, is the s
 
 - **Change your images before you collect more.** For this task, random changes were worth a hundred times
   more images.
-- **A fixed set is fine if it is large enough.** For this task, that is somewhere between 10,000 and
-  100,000 images. Beyond that, new images bought nothing we could measure.
+- **A fixed set is fine if it is large enough.** For this task, that is about 50,000 images. Beyond that, new images
+  bought no position error we could measure, and only a few hundredths of a percent in names.
+- **Look at the gap before you collect more.** If a model does as well on new images as on its own, more of the same will
+  not help. If the gap is large, more will help, but nobody can tell you how much until the model has begun to
+  generalize.
 - **"Enough data" depends on what you ask.** The same images taught the model *where* long before
   *what*. The order is the same when a model learns: it finds shapes long before it can name them.
 - **A perfect training score means nothing by itself.** Only new images can tell learning from
@@ -118,6 +148,8 @@ simple change can imitate. Which changes help, and what they cannot do, is the s
 
 - **The overall pattern:** very sure. The three seeds nearly coincide, and the steps between set sizes are
   far larger than the spread.
+- **The curve up to 500,000:** three trainings per point. Every set had the same 500 epochs of 1,000 images, so from
+  500,000 on no image would come round twice.
 - **100,000 against unlimited:** no difference in error. In names on the smallest shapes, unlimited may be
   slightly ahead (99.1% to 99.4% against 98.4% to 99.3%), but that is too close to call.
 - **A bigger model shows the same pattern,** with one run per size and 734,000 parameters: perfect on
@@ -141,6 +173,8 @@ python -m scripts.run_training --task heatmap --branches 8x4,8x6 --gpu-data \
 # and with --seed 2 and 3, then:
 python -m scripts.eval_by_size runs/<each run> --num-images 10000 --test-seed 20261230 \
     --memorization --out docs/reports/data/09_fixed_vs_unlimited.json
+# the curve: --train-set-size 1000, 2000, 5000 and so on up to 500000, scored to 09_learning_curve.json, then:
+python -m scripts.forecast_data docs/reports/data/09_learning_curve.json --params 72342
 # the changed images: add --augment zoom,rotate,color_mix, and score to 09_augmented.json
 python -m scripts.export_curves runs/<each run> --every 5 --out docs/reports/data/09_learning_curves.json
 python -m scripts.make_report_figures
