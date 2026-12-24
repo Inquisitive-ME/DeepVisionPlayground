@@ -878,4 +878,16 @@ gap is at least 0.05. The fixed size gets less than 0.50.
 **Refuted if** an untrained network comes within 0.05 of the trained one of the same design after 300 epochs. Then knowing the center
 has taught it nothing about the size.
 
-**Result:** open.
+**Result (December 24, 2026): held.** Overlap with the true box, around the right center, mean of the four size groups after 300 epochs:
+
+| Where the size comes from | Overlap |
+|---|---:|
+| One fixed size for every image (82 px) | 0.48 |
+| Untrained dense network, 514 numbers learned | 0.55 (0.54 to 0.56, three networks) |
+| Untrained vote, 258 numbers learned | 0.59 (0.58 to 0.60, three networks) |
+| Dense network that had learned the center | 0.70 (one training so far) |
+| Vote that had learned the center | 0.78 (one training so far) |
+
+So learning the center did teach the networks something about the size, 0.15 and 0.19 more than random weights. But part of what we had
+credited them with comes for free: random features beat a fixed size by 0.07 and 0.12. After only 30 epochs the vote's lead is just
+0.08.
