@@ -2043,3 +2043,23 @@ It is not that the networks do not know small rectangles: they get 98 to 100% of
 
 The more a line bends, or the more its two edges run towards each other, the more it is a triangle. The two edges of a rectangle are parallel, however small it is, and the more thin rectangles a network has seen, the better it knows that. In
 the training, two edges that are close and not parallel only exist at the tip of a triangle (66). A single bent piece is not yet the whole ring: that one also has more line and every direction at once (63).
+
+## 68. Several shapes and boxes: dense layers, soft-argmax or heatmap?
+
+**Written:** December 24, 2026, before these trainings started (seen: a technical test with a 50th of the training, only to see that everything runs). Richard's questions for the video about the three designs: what about several objects, "where the soft-max clearly has some issues", and "what if
+we wanted boxes instead of points"? Known: trained on one shape and shown two circles, the soft-argmax points between them and the heatmap at one of them (measured by the video session, one training). With up to 3 small shapes, a heatmap gets everything correct in 100% of the images, dense
+layers in 77% (43).
+
+**Test.** The three designs of the series, now all with boxes. Shapes of 20 to 90 px that never overlap, 100,000 images, 15,000 steps, three trainings each, scored on 3,000 new images:
+- *one:* exactly one shape. *upto5:* 1 to 5. *always3:* always 3 to place, a few find no room.
+- *dense* and *average* (soft-argmax) get as many answers as there can be shapes, each with a certainty, and are matched to the shapes by the cheapest pairing in every step. The soft-argmax has one score map per answer. The *map* has one peak per shape and reads width and height there.
+A shape counts as found within 8 px of its center.
+
+**Prediction.** From the video session: the heatmap wins with 4 and 5 shapes, the fixed answers do best when the number is always the same, and with one shape the IoU of soft-argmax and heatmap is within 0.02. Mine:
+- *one:* all three get at least 99% of the images completely correct. The soft-argmax is the closest to the center, at most 0.15 px, the heatmap 0.2 to 0.4 px. The IoU of all three within 0.03.
+- *upto5:* the heatmap finds at least 99.5% and gets at least 97% of the images completely correct. The soft-argmax finds 85 to 97% and gets 50 to 80%, dense layers find 40 to 75% and get under 30%. Both lose more with every additional shape.
+- *always3:* the soft-argmax gets more images correct than for the images with 3 shapes in *upto5*, the heatmap does not change.
+
+**Refuted if** the soft-argmax with five answers gets as many images completely correct as the heatmap, within 3 points. Then several shapes are no reason against it.
+
+**Result:** open.
