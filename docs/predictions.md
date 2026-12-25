@@ -3106,3 +3106,18 @@ from YOLO, every cell learning the category, only counted the category twice. (b
 as well as twice the weight, while the center gets a little worse. I don't expect more from 8 times. Refuted if batch normalization with twice the weight stays more than 3 points behind.
 
 **A, B and C:** open.
+
+## 105. What does our small network still need to equal YOLO?
+
+**Written:** December 25, 2026, before these trainings started. Known, 1,000 images, YOLO's changes, short training: *ours_deep_fine* with batch normalization and every cell gets 98.1% (98.4, 98.8, 97.0), YOLO 100% (one training). All that is missing is in the smallest shapes, 20 to 40 px: 94, 96 and 88% there, at least 99.8% in every other
+size group. And *ours_deepwide*, which only gets 40% in the short training, got 99.6% when it was trained 15 times as long (one training).
+
+**Test.** *ours_deep_fine* with batch normalization and every cell, the procedure of 102, three trainings each:
+- *longer:* four times as long.
+- *enlarged:* the images enlarged from 256 to 512 px, so a small shape covers four times as many cells.
+
+**Prediction.** *longer* at least 99.3%, and at least 97.5% of the smallest shapes. *enlarged* at least 99%, or it breaks like *ours_deep* did at 640 px with batch normalization. The repeats of YOLO stay at 99.5% or more.
+
+**Refuted if** neither of the two gets the smallest shapes above 97%. Then it is not about time or size.
+
+**Result:** open.
