@@ -3144,7 +3144,18 @@ size group. And *ours_deepwide*, which only gets 40% in the short training, got 
 
 **Changed before either of the two had started (December 25, 2026):** 104 F showed that 4 times the weight on the category gets as far as batch normalization and every cell together (97.9%, also with every miss in the smallest shapes). So both tests use that simpler version. The prediction stays.
 
-**Result:** open.
+**Result (December 25, 2026): not refuted. With four times the training, the small network practically gets as far as YOLO.** Three trainings each on the test images, *ours_deep_fine*, 4 times the weight on the category:
+
+| | Shapes correct | The smallest, 20 to 40 px | Center |
+|---|---:|---:|---:|
+| Short training (107) | 97.9% (98.2, 97.9, 97.6) | 92% | 0.7 px |
+| **Four times as long** | **99.7%** (99.6, 99.8, 99.7) | 98.7% | **0.27 px** |
+| Enlarged to 512 px | 99.1% (99.0, 99.2, 99.1) | 96.5% | 0.6 px |
+| YOLO, short training (one training so far) | 100% | 100% | 0.41 px |
+
+- *longer at least 99.3%, and at least 97.5% of the smallest:* yes. *enlarged at least 99%:* yes.
+- Its center is closer than YOLO's, with 166,516 parameters instead of 2.5 million. The training is four times as long in images shown, 400,000 instead of 100,000.
+- YOLO's repeats: open.
 
 ## 106. Does the heatmap network need to go down to 4 x 4 cells?
 
@@ -3302,7 +3313,9 @@ Every set gets its own learning rate, then three trainings, as in 108. In all th
 
 **Refuted if** *gray* stays below 60% with 1,000 diverse and 99,000 similar images. Then a shortcut that is correct in 82% of the images is enough to keep the network from learning the shape.
 
-**Result:** open.
+**Result for the network of 107 (December 25, 2026):** 1,000 images, 4 times the weight, own best rate, three trainings each. With YOLO's changes 96.2% in gray (96.2, 96.4, 95.9) and 97.9% in color, only mirrored 88.9% (88.5, 90.3, 87.8) and 89.7%. So gray costs up to 2 points, all of them in small shapes, and it does not make learning from few images easier.
+
+**Result for the data study:** open.
 
 ## 111. From dense layers to YOLO's grid, one step at a time
 
