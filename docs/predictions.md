@@ -2270,7 +2270,19 @@ noise of 25 levels it is 5.5 px off and never says circle correctly.
 
 **Refuted if** *hollow* names hollow rectangles correctly in less than 80%. Then the numbers I built in are not enough.
 
-**Result:** open.
+**Result (December 25, 2026): refuted. Showing it hollow shapes made this network worse.** Correct in %, rectangle / circle / triangle, three trainings each:
+
+| Trained on | Solid | Hollow | With noise | Hollow in noise |
+|---|---|---|---|---|
+| *hollow* | 88/86/87, 99/43/100, 100/80/100 | **45/64/87, 28/91/100, 51/92/100** | | |
+| *noise* | 100/98/99, 100/96/97, 100/95/96 | | 100/98/99, 98/93/97, 99/95/98 | |
+| *both* | 100/56/97, 94/32/96, 100/98/98 | 18/93/96, 19/90/95, 17/95/96 | 99/45/98, 94/32/97, 99/95/99 | 18/90/96, 21/88/96, 18/95/98 |
+
+- *hollow, at least 95% of the hollow shapes and 98% of the solid ones:* no. It gets 28 to 51% of the hollow rectangles, and loses solid shapes that it could tell apart before.
+- *noise, at least 90% with noise:* yes, 93 to 100%, and the clean ones stay at 95 to 100%.
+- *both, hollow shapes in noise below 90%:* yes, because of the rectangles.
+
+The reason was a mistake in one of the four numbers I had built in, not the size of the network: 74 finds and removes it.
 
 ## 73. How close may two shapes be for a heatmap?
 
