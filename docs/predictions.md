@@ -3154,7 +3154,16 @@ trainings of 98 and 102, that made a big difference: 87 against 40%. The heatmap
 
 **Refuted if** it is more than 0.5 points better or worse.
 
-**Result:** open.
+**Result (December 25, 2026): not refuted by the number I had chosen, but my reason was wrong.**
+
+| | Everything correct | With five shapes | Center | IoU |
+|---|---:|---:|---:|---:|
+| 4 x 4 cells at the coarsest (68, 76), four trainings | 99.1% (99.3, 99.1, 98.6, 99.2) | 97.2% | 0.47 px | 0.94 |
+| **16 x 16 cells**, three trainings | **99.5%** (99.5, 99.7, 99.4) | 98.6% | **0.27 px** | **0.97** |
+
+- *Within 0.5 points:* yes, just about. There was little left to gain.
+- *At least as close to the center:* yes, almost twice as close, in every training. So "the coarse map does no harm that can be measured here" is wrong. It costs precision, also with the full-length training, and the boxes fit less well.
+- (The first attempt of this test did not use the new body at all and only repeated the old network twice, 99.0 and 99.0%. The number of parameters gave it away.)
 
 ## 107. The weight on the category, for all the others
 
