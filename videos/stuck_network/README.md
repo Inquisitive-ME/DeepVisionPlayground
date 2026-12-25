@@ -3,7 +3,7 @@
 It names every shape correctly, but its centers are still 3 px off after a normal training. It looks stuck. Making the center count more in
 training fixes most of it.
 
-This belongs to the video [My Neural Network Was Stuck. One Number Fixed It.](https://youtu.be/QWQn3PUbWsg).
+This belongs to the video [My Neural Network Was Stuck. One Number Fixed It.](https://youtu.be/Ur0dxjAb_Wc).
 
 ## Run it
 
