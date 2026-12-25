@@ -2280,3 +2280,24 @@ question as in 73.
 **Refuted if** less than half are found at 16 px. Then it really is the design: the network shrinks the image to 4 x 4 cells and may lose which of two close shapes is where.
 
 **Result:** open.
+
+## 76. Is it the technique, or the network below it?
+
+**Written:** December 24, 2026, before these trainings started (seen: a technical test with 90 steps, only to see that everything runs). An objection of the video session to 68, and a good one: the dense layers and the soft-argmax sit on four convolutions, the heatmap on six and four back up. So 49, 54 and 99% compare the
+technique and the body at the same time.
+
+**Test.** The same images, training and scores as *upto5* in 68, three trainings each.
+- *dense_big*, *average_big*: dense layers and soft-argmax on the body of the heatmap network.
+- *map_small*: the heatmap directly on the four convolutions of the other two, 16 x 16 cells. Every cell sees 31 px, the shapes are up to 90 px large.
+- *average_xy*, *average_xy2*: the soft-argmax of 68, but every cell also knows its position, as two more channels before the score maps, directly or with a layer of 64 units in between. If it sorts its answers by look (68), this should let it tell two identical circles apart.
+- *map_softmax*: the heatmap network, but all cells share a sum of 1 instead of having a sigmoid each.
+
+**Prediction.** Images with everything correct:
+- *average_big* 60 to 85%, *dense_big* 50 to 75%. Both gain from the bigger body, and both stay at least 10 points behind the heatmap.
+- *map_small* 10 to 50%. That is no argument against the technique: a cell in the middle of a large shape sees only its color and can't know that it is the middle.
+- *average_xy2* 60 to 80%, *average_xy* a little less. Two identical circles that turn around each other are found in more than 60% (the video session's guess for this remedy) instead of 0%.
+- *map_softmax* 95 to 99%. If the training has several shapes, the shared sum costs little.
+
+**Refuted if** *average_big* or *dense_big* gets within 3 points of the heatmap. Then the body made the difference in 68, and not the technique.
+
+**Result:** open.
