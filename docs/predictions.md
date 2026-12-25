@@ -3285,6 +3285,27 @@ Nothing here changes what the videos say. The 5% random colors gain 4 points on 
 
 So similar images hurt at every learning rate. But several remedies had looked useless only because of the rate: training on the 1,000 diverse images alone, or showing them much more often. The best rate for these two is the highest one tried, one step further follows, and the other remedies, too.
 
+**All remedies with their own best rate (December 25, 2026)**, 1,000 diverse and 99,000 similar images to start with (44%), three trainings each:
+
+| Remedy | Random colors correct |
+|---|---:|
+| Loss of the diverse images x 10, 30, 100, 1,000 | 52, 50, 50 and 49% |
+| Diverse images 10 times as often | 84% (80, 84, 87) |
+| 30 times | 86% (89, 83, 87) |
+| 100 times | 92% (93, 96, 88) |
+| 1,000 times | 95% (99, 93, 92) |
+| Half of every batch | 94% (96, 91, 94) |
+| Only 10,000 similar images left | 79% (78, 77, 83) |
+| 3,000 left | 86% (85, 87, 87) |
+| 1,000 left | 85% (82, 84, 88) |
+| None left, only the 1,000 diverse | 87% (86, 88, 87) |
+| 100 more diverse images | 45% (48, 43, 43) |
+| 1,000 more | 49% (55, 43, 48) |
+| 3,000 more | 77% (75, 78, 78) |
+| 10,000 more similar ones | 41% (46, 37, 41) |
+
+3e-2 was the best rate for 30 and 1,000 times, half of every batch, only the 1,000 diverse and 1,000 more, and it was the highest one tried. 1e-1 for those is running.
+
 ## 109. Five ways to answer: more answers than shapes, a grid like YOLO's, and questions like DETR's
 
 **Written:** December 25, 2026, before these trainings started (seen: a test on random images that everything runs). Two questions from the video: would dense layers and the soft-argmax find five shapes more often if they had more than five answers? And how do YOLO's grid and DETR's questions compare with them?
@@ -3356,7 +3377,21 @@ Every set gets its own learning rate, then three trainings, as in 108. In all th
 
 **Result for the network of 107 (December 25, 2026):** 1,000 images, 4 times the weight, own best rate, three trainings each. With YOLO's changes 96.2% in gray (96.2, 96.4, 95.9) and 97.9% in color, only mirrored 88.9% (88.5, 90.3, 87.8) and 89.7%. So gray costs up to 2 points, all of them in small shapes, and it does not make learning from few images easier.
 
-**Result for the data study:** open.
+**Result for the data study (December 25, 2026).** Random colors correct on the test images, own best rate, three trainings each:
+
+| Images | In color (108) | *gray* | *light* |
+|---|---:|---:|---:|
+| 1,000 diverse and 99,000 similar | 44% | **73%** (72, 71, 77) | **99.8%** (99.8, 99.7, 99.8) |
+| Only 100,000 similar | | 59% (52, 60, 64) | 99.8% (99.8, 99.9, 99.6) |
+| 10,000 diverse | 99.8% | 99.1% (99.3, 98.9, 99.0) | 99.5% (99.5, 99.5, 99.4) |
+| 3,000 diverse | | 97.9% (98.0, 97.9, 97.9) | |
+| 3,000 diverse and 7,000 similar | 97% | 98.6% (98.6, 98.8, 98.4) | |
+| Only 1,000 diverse | 87% | 87.6% (87.4, 84.5, 90.8) | 96.4% (96.8, 96.3, 96.1) |
+
+- *80 to 97% for 1,000 diverse and 99,000 similar in gray:* no, 73%. *70 to 95% for only similar ones:* no, 59%. *light at least 95% for both, but less than the random hue:* yes. *10,000 diverse 95 to 99%:* 99.1%, just above. *Only 1,000 diverse within 5 points:* yes.
+- Not refuted, but closer than I thought: a shortcut that is correct in 82% of the images costs 26 points, against 56 for the color.
+- **The network switches from the color to the brightness.** With only similar images in gray, bright circles (yellow) are 100, 100 and 100% correct and dark ones (blue) 0, 0 and 0%. Blue triangles are 98, 99 and 100% correct, yellow ones 3, 10 and 12%. With 1,000 diverse images, yellow circles are 100% correct in all three and yellow rectangles 17, 8 and 31%.
+- What helps is the same as for colors: not taking the hint away, but making it random. And with only 1,000 diverse images, random brightness brings 9 points, because it is also an augmentation.
 
 ## 111. From dense layers to YOLO's grid, one step at a time
 
