@@ -3418,3 +3418,21 @@ only the shape is left. Our small network from scratch and EfficientNet-B0 pretr
 **Refuted if** 16 x 16 cells get at least 98%.
 
 **Result:** open.
+
+## 116. Where does DETR end up?
+
+**Written:** December 25, 2026, before these trainings started. "DETR gets better with more training" is no conclusion. Known: with up to 5 shapes 93.9% of the images completely correct (20 questions, 109, two trainings), with up to 100 small shapes 27% (three trainings of 15,000 steps) and 50% with four times as many (one). Always three layers, 1e-3
+and one loss at the end. The original (Carion et al., 2020) has a loss after every layer, six layers, 1e-4, and a tenth of that for the convolutions.
+
+**Test.**
+1. *Settings*, 15,000 steps, chosen on separate images (3,000 and 1,000): 1e-4, 3e-4 and 1e-3, each with and without a loss after every layer. With the best one six layers, and a tenth of the rate for the convolutions.
+2. *Length:* with the best settings 30,000, 60,000, 120,000 steps and so on, every length its own training with its own shrinking rate. It is a plateau if two doublings in a row bring less than 1 point each. Three trainings for the last length.
+3. *The others:* dense layers, YOLO's grid and the heatmap at the longest length, one training each.
+
+**Prediction.**
+- *The video session:* with up to 5 shapes, 97 to 98.5%, as good as the grid, not better than the heatmap. With up to 100, a plateau between 75 and 90%, below the 97% of the grid. The losses after every layer bring more than the best learning rate.
+- *Mine:* 97 to 99% and 80 to 95%. The losses after every layer bring at least 10 points with up to 100 shapes, and less than 2 with up to 5. The best rate is 3e-4 or less. The dense layers gain less than 5 points with up to 5 shapes.
+
+**Refuted if** DETR still gains more than 1 point per doubling at 240,000 steps. Then there is no conclusion yet.
+
+**Result:** open.
