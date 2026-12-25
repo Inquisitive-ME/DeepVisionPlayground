@@ -3646,7 +3646,17 @@ this short training. A loss after every layer at 1e-3 is still running.
 
 **The long trainings** use 200 questions and a loss after every layer at 1e-3. Running: 30,000, 60,000 and 120,000 steps. Six layers and a ten times lower rate for the body, as in the paper, are tested next to them with 15,000 steps.
 
-**Result:** open.
+**Six layers and the lower rate for the body (December 25, 2026), 15,000 steps, one training each:** six layers 54.6% on the separate images (test images 53.1), a tenth of the rate for the convolutions 51.5% (52.7). Three layers with one rate have 52.0% (49.4). Three trainings of the same settings were up to 4 points apart before, so neither
+is a clear improvement, and the long trainings keep three layers and one rate. With up to five shapes, six layers get 96.7% (96.6), three layers 95.5% on average (96.0, 94.3, 96.2).
+
+**The curve, up to 100 shapes, one training for each length:**
+
+| Steps | separate images | test images |
+|---:|---:|---:|
+| 15,000 | 52.0% | 49.4% |
+| 30,000 | 74.3% | 71.7% |
+
+**Result:** open, 60,000 and 120,000 steps are running.
 
 ## 117. Can a network see the cat in the elephant skin without getting worse on normal photos?
 
