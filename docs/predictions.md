@@ -3340,3 +3340,53 @@ trained with 10,000 instead of 100,000 images, and there step 5 should gain more
 starts in the middle of its cell. If the start is the reason, it gets within 1.5 points of step 3. My guess: it closes less than half of the gap, and the scale does the rest. Three trainings.
 
 **Result:** open.
+
+## 112. Do ImageNet networks go by texture? The known test, with finished networks
+
+**Written:** December 25, 2026, after the results, so this is a check and no prediction. Geirhos et al. (2019) showed networks 1,280 images with the shape of one thing and the texture of another. Shape bias: how often an answer follows the shape, if it follows one of the two. People: 96%. We ran 20 finished networks of torchvision on
+the original images (CC BY 4.0). No training.
+
+| | Shape bias |
+|---|---:|
+| AlexNet, VGG-16 | 24%, 8% |
+| ResNet-50, first and second set of weights | 21.5% (22.1% in the paper), 17% |
+| ResNet-152, both | 24%, 23% |
+| DenseNet-121, MobileNetV3 large, EfficientNet-B0, V2-S | 21%, 24%, 24%, 32% |
+| ConvNeXt tiny, base | 22%, 24% |
+| Swin transformer tiny, base | 18%, 20% |
+| Vision transformer, patches of 32 px, 16 px, 16 px large | **60%**, 38%, 29% |
+| The same with 3.6 billion other images first, 16 px, 16 px large | 33%, 50% |
+
+So networks trained on ImageNet mostly go by texture. "Transformers less so" is true for the plain vision transformer, most of all with large patches, but not for Swin. A newer paper (Burgert et al., 2025) argues that the test asks for a choice, and that CNNs mainly need local shape. That is why 113 asks differently.
+
+## 113. Color, texture or shape: what does a network go by if all three give the answer?
+
+**Written:** December 25, 2026, before these trainings started. The question: a network is supposed to learn a shape, but the color gives the answer just as well. Which one does it take, does that depend on the network, and how can it be pushed toward the shape, or toward the texture?
+
+**Test.** 10,000 images of 224 px. Rectangles are red and striped, circles green and dotted, triangles blue and checkered, always. Size, place, angle and background are random. In the test, shape, color and texture say three different things, so every answer goes by exactly one of them (3,000 images). 1,500 steps of 64 images, three trainings.
+- *Networks:* our small one from scratch, EfficientNet-B0, ResNet-50, ViT-B/32, ViT-B/16 and Swin-T, from scratch, pretrained on ImageNet, or frozen with only the last layer learning. The same again with random colors, so it is only texture against shape.
+- *Remedies*, for the small network, EfficientNet and ViT-B/32 pretrained: gray, gray with random brightness, random color, color with noise and blur, another random texture on the shape, color and texture, 5% of images in which nothing agrees. And in the other direction: the image cut into 49 pieces and mixed, so there is no shape left.
+
+**Prediction.**
+- With all three, every network from scratch goes by color in at least 80% of the images. The pretrained ones go more by texture, but color still leads.
+- Only texture against shape: EfficientNet and ResNet pretrained go by texture in at least 70%, ViT-B/32 in less than the two.
+- Random color alone does not bring the shape, but the texture, in at least 60%. Gray, too. Random color and random texture together bring the shape in at least 90%.
+- 5% of images in which nothing agrees bring the shape in at least 60%.
+- Mixed pieces bring the shape below 10%.
+
+**Refuted if** random color alone brings the shape in at least 80%. Then the texture is not the next shortcut.
+
+**Result:** open.
+
+## 114. Take one hint away, and the network takes the next one
+
+**Written:** December 25, 2026, before these trainings started. In gray, the network went from the color to the brightness (110). Is that a rule?
+
+**Test.** Color, texture, size and place all give the shape away: rectangles are red, striped, large and on the left, circles green, dotted, medium and in the middle, triangles blue, checkered, small and on the right. In the test, all of them are random. We see which one the answers follow, make that one random in the training, and train again, until
+only the shape is left. Our small network from scratch and EfficientNet-B0 pretrained, three trainings per step.
+
+**Prediction.** At every step but the last, one hint is followed in at least 60% of the images and the shape in less than 50% (guessing: 33%). The order: color, then texture or size, then place. After the last one, the shape is followed in at least 95%.
+
+**Refuted if** the network goes by the shape in more than 60% of the images while a hint is still left.
+
+**Result:** open.
