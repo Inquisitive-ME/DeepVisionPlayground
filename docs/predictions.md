@@ -1178,6 +1178,7 @@ with random colors, where guessing gives 33%. Also measured: 18 combinations of 
 | 300,000 | 35% | 46% | 64% | 94% | 99.8% | 100% |
 
 As predicted: 10,000 diverse images beat 300,000 with 1% diverse ones, 99.8% to 46%. No size with 1% or less gets above 47% in any training. With 30% diverse, the 95% needs 30,000 images.
+*Corrected on December 24, after an independent check of all results:* I had not named a size for "30% diverse, at least 95%". With 3,000 images it is 48% and with 10,000 it is 92%, so that part was wrong.
 Not predicted: similar images are not useless. The same 3,000 diverse ones get 84% alone, **92% with 7,000 similar ones added, 88% with 27,000, but 59% with 97,000 and 46% with 297,000**. A few more examples help, until they drown the diverse ones.
 
 ## 39. Repairing a bad set
@@ -1397,6 +1398,7 @@ has after 1,500 epochs.
 
 **Result (December 24, 2026): held.** 1.22, 1.13 and 1.03 px, against 1.03, 1.11 and 1.34 px for the small one with the same training. After the long training, four times
 the parameters make no difference. (40,000 new images per network. On those, the small one of 45 is 1.2 px off, not 1.1.)
+*Corrected on December 24, after an independent check of all results:* "held" was too kind. The average is 1.13 px, just above my 0.6 to 1.1, and "a little better than the small one" was wrong: there is no difference.
 
 ## 47. The stuck network: what does the learning rate change?
 
@@ -1411,7 +1413,7 @@ without shrinking. Known: 1e-3 with shrinking, 3.2 px.
 - Without shrinking, it ends at 4 to 6 px. The shrinking rate does not only stop the learning, it also calms the shaking, which is worth
   about 1.5 px.
 
-**Result (December 24, 2026): the main point held, one guess was wrong.** Average miss, three trainings each, 40,000 new images:
+**Result (December 24, 2026): the main point held, two guesses were wrong.** Average miss, three trainings each, 40,000 new images:
 
 | Learning rate | Average miss | The three trainings |
 |---|---:|---|
@@ -1421,7 +1423,8 @@ without shrinking. Known: 1e-3 with shrinking, 3.2 px.
 | 1e-2, shrinking | 3.1 px | 3.4, 3.1, 2.9 |
 | 1e-3, not shrinking | 5.6 px | 6.2, 4.5, 6.2 |
 
-None of them gets near 2 px. I had said that 1e-2 is worse, and it is not: ten times the learning rate changes nothing. Counting the center
+None of them gets near 2 px. I had said that 1e-2 is worse, and it is not: ten times the learning rate changes nothing.
+*Corrected on December 24, after an independent check of all results:* the shrinking rate is worth 2.4 px, not about 1.5. Counting the center
 more from the start gives 1.2 px (64 times) and 1.0 px (512 times) in the same time.
 
 ## 48. Do biased images do harm, or do they only push the good ones aside?
@@ -1509,7 +1512,7 @@ The map, different diverse images (rows) and their share of every batch (columns
 | 10,000 | 46 | 64 | 94 | 99.6 | 99.8 |
 | 30,000 | 44 | 65 | 95 | 99.9 | 99.9 |
 
-- *100 new ones change nothing, showing the old ones 10 times as often beats that by at least 10 points:* yes, 4 and 19 points more than nothing.
+- *100 new ones change nothing, showing the old ones 10 times as often beats that by at least 10 points:* partly. 4 and 19 points more than nothing (44.2%), so 100 new ones do change a little.
 - *The best point is between 30 and 100 times, at 60 to 80%:* no, at 10 times, 63%. After that it gets worse, and at 1,000 times it is back at 49%, as expected.
 - *Oversampling never replaces variety:* yes. No amount of it gets past 63%, 10,000 new ones get 95%.
 - *The map:* 100 different ones never get past 36%. With 10,000 and 10% of every batch, 94% instead of the 95% I expected; with 30% and more, over 99%. Both are needed: enough different images, and a large enough share.
