@@ -23,10 +23,17 @@ class AveragePosition(nn.Module):
     weights that sum to 1. The answer is the average cell position under those weights, so
     every cell keeps its place in the image and nothing has to be learned about where
     each one is. The name is read from the features averaged with the same weights.
+
+    With ``look_around``, the cells first look at each other in one self-attention layer, so
+    that a cell's score can depend on what is elsewhere in the image.
     """
 
-    def __init__(self, channels: int, grid: int, num_classes: int) -> None:
+    def __init__(self, channels: int, grid: int, num_classes: int, look_around: bool = False) -> None:
         super().__init__()
+        self.look_around = nn.MultiheadAttention(channels, 4, batch_first=True) if look_around else None
+        if look_around:
+            self.place_code = nn.Parameter(0.02 * torch.randn(grid * grid, channels))
+            self.norm = nn.LayerNorm(channels)
         self.score = nn.Conv2d(channels, 1, 1)
         self.name = nn.Linear(channels, num_classes)
         self.grid = grid
@@ -38,11 +45,44 @@ class AveragePosition(nn.Module):
     def look(self, flat: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """(the answer, the average features of what it was found on)."""
         features = flat.unflatten(1, (-1, self.grid, self.grid))
+        if self.look_around is not None:
+            cells = features.flatten(2).transpose(1, 2)
+            placed = cells + self.place_code
+            cells = self.norm(cells + self.look_around(placed, placed, cells, need_weights=False)[0])
+            features = cells.transpose(1, 2).unflatten(2, (self.grid, self.grid))
         weights = self.score(features).flatten(1).softmax(dim=1).view(-1, 1, self.grid, self.grid)
         x = (weights.sum(dim=2) * self.place).sum(dim=2)
         y = (weights.sum(dim=3) * self.place).sum(dim=2)
         seen = (features * weights).sum(dim=(2, 3))
         return torch.cat([x, y, self.name(seen)], dim=1), seen
+
+
+class BoxSides(nn.Module):
+    """Left, top, right and bottom of a box. Each side has its own vote over the last grid, like the center in
+    ``AveragePosition``, plus a small correction read from the cells it voted for."""
+
+    def __init__(self, channels: int, grid: int) -> None:
+        super().__init__()
+        self.score = nn.Conv2d(channels, 4, 1)
+        self.correct = nn.Linear(channels, 4)
+        self.grid = grid
+        steps = (torch.arange(grid) + 0.5) / grid
+        x, y = steps.repeat(grid), steps.repeat_interleave(grid)
+        self.register_buffer("place", torch.stack([x, y, x, y]), persistent=False)  # (4, cells)
+
+    def forward(self, flat: torch.Tensor) -> torch.Tensor:
+        cells = flat.unflatten(1, (-1, self.grid ** 2))  # (B, channels, cells)
+        shares = self.score(flat.unflatten(1, (-1, self.grid, self.grid))).flatten(2).softmax(dim=2)  # (B, 4, cells)
+        seen = shares @ cells.transpose(1, 2)  # (B, 4, channels)
+        return (shares * self.place).sum(dim=2) + (seen * self.correct.weight).sum(dim=2) + self.correct.bias
+
+
+def box_sides(answer: torch.Tensor, box: torch.Tensor) -> torch.Tensor:
+    """(left, top, right, bottom) from what ``SimpleCenterNet.with_box`` returns: around the center if ``box`` holds
+    a width and a height, or as it is if it holds the sides."""
+    if box.shape[1] == 4:
+        return box
+    return torch.cat([answer[:, :2] - box / 2, answer[:, :2] + box / 2], dim=1)
 
 
 class SimpleCenterNet(nn.Module):
@@ -63,6 +103,9 @@ class SimpleCenterNet(nn.Module):
 
     With ``second_look``, the same network also looks at the image from further away, where a
     very large shape has an ordinary size, and one small layer learns how far to trust each look.
+
+    ``box`` adds one layer for the box around the shape, which leaves the other outputs as they are: "size" reads two
+    more numbers, width and height, from what the name is read from; "sides" is ``BoxSides``. See ``with_box``.
     """
 
     def __init__(self,
@@ -71,7 +114,8 @@ class SimpleCenterNet(nn.Module):
                  model_type: ModelType,
                  head_norm: bool = False,
                  coord_head: str = "dense",
-                 second_look: bool = False) -> None:
+                 second_look: bool = False,
+                 box: str = "") -> None:
         super().__init__()
         self.model_type = model_type
         self.features, features_out_size = encoder(encoder_type)
@@ -84,10 +128,14 @@ class SimpleCenterNet(nn.Module):
             raise ValueError(f"unknown model type: {model_type}")
 
         self.head: nn.Module
-        if coord_head == "average":
-            if encoder_type not in (EncodeType.simple, EncodeType.simple_gn):
-                raise ValueError("coord_head 'average' needs encoder simple or simple_gn, which keep a 16x16 grid")
-            self.head = AveragePosition(features_out_size // 16 ** 2, 16, output_size - 2)
+        average = coord_head != "dense"
+        if average:
+            if encoder_type not in (EncodeType.simple, EncodeType.simple_gn, EncodeType.simple_pn,
+                                    EncodeType.simple_vit, EncodeType.simple_vit_conv, EncodeType.simple_vit_patch8):
+                raise ValueError("coord_head 'average' needs encoder simple, simple_gn, simple_pn or one of "
+                                 "simple_vit*, which keep a 16x16 grid")
+            self.head = AveragePosition(
+                features_out_size // 16 ** 2, 16, output_size - 2, look_around=coord_head == "average_attention")
         else:
             self.head = nn.Sequential(
                 nn.Flatten(),
@@ -99,7 +147,20 @@ class SimpleCenterNet(nn.Module):
         self.num_classes = num_classes
         self.trust = None
         if second_look:
-            self.trust = nn.Linear(features_out_size // 16 ** 2 if coord_head == "average" else 256, 1)
+            self.trust = nn.Linear(features_out_size // 16 ** 2 if average else 256, 1)
+
+        self.box: nn.Module | None = None
+        if box:
+            if second_look or box not in ("size", "sides") or (box == "sides" and not average):
+                raise ValueError(f"box={box!r}: use 'size', or 'sides' with an averaging head, and no second_look")
+            channels = features_out_size // 16 ** 2 if average else 256
+            self.box = nn.Linear(channels, 2) if box == "size" else BoxSides(channels, 16)
+
+    def with_box(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """(the usual answer, width and height (B, 2) or the four sides (B, 4), from 0 to 1)."""
+        assert self.box is not None
+        answer, seen = self._look(x)
+        return answer, self.box(self.features(x) if isinstance(self.box, BoxSides) else seen)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         if self.trust is None:

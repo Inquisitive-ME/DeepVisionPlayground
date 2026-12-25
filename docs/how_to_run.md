@@ -103,6 +103,14 @@ pretty-prints the bucket sweeps as a Markdown table.
     With task single or heatmap: the same network also looks at the image shrunk to
     half its size, and learns which of the two looks to trust.
 
+--learned-weights
+    Task single: learn how much position and name count, with one number each,
+    instead of adding the two errors as they are (Kendall et al., 2018).
+
+--line-weight 10
+    Task segmentation with lines (train: line_chance): count errors on line
+    pixels that many times.
+
 --start-from runs/a
     Continue from a trained run of the same model, for example with another
     error function.

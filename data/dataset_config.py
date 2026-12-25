@@ -34,7 +34,7 @@ def _coerce(d: dict[str, Any]) -> dict[str, Any]:
     # A null/None value means "not provided" — keep the inherited/default value
     # rather than overriding the field with None.
     out = {k: v for k, v in d.items() if v is not None}
-    for k in ("num_shapes_range", "shape_size_range", "center_x_range", "unmarked_cups"):
+    for k in ("num_shapes_range", "shape_size_range", "center_x_range", "unmarked_cups", "line_width"):
         if k in out:
             out[k] = tuple(out[k])
     for k in ("shape_color_range", "background_color_range"):
@@ -82,6 +82,24 @@ class DatasetConfig:
     background_color_range: ColorRange = ANY_COLOR  # the same, for solid backgrounds
     multicolor_chance: float = 0.0  # chance that a shape blends smoothly between four colors; GPU images only
     unmarked_cups: tuple[int, int] = (0, 0)  # cups per image that are in no label; GPU images only
+    line_chance: float = 0.0  # chance of one curved line from top to bottom, behind the shapes; GPU images only
+    line_width: tuple[float, float] = (3.0, 3.0)  # px
+    # GPU images only. Chance that an ellipse is turned at random. rotate_shapes turns only rectangles and
+    # triangles, so without this a network learns that a slanted shape is not a circle.
+    turned_ellipses: float = 0.0
+    # GPU images only. All shapes of an image have the same name except the first, which a network for one shape then
+    # has to find. No single shape gives the answer away. Set num_shapes_range to at least 3 and max_overlap to 0.
+    odd_one_out: bool = False
+    # GPU images only. Label the box around each shape: its sides, and its middle as the center.
+    boxes: bool = False
+    # GPU images only, like the lines. Chance that a shape's color gives its name away: reddish rectangles,
+    # greenish circles, bluish triangles. A color_shift of 1 gives each shape the next one's color.
+    color_tells_shape: float = 0.0
+    color_shift: int = 0
+    # Wrong labels on right images, for training; set them back to 0 for val.
+    center_jitter: float = 0.0  # random error of the labelled center, standard deviation in px
+    center_shift: float = 0.0  # the same error in every image, px to the right
+    wrong_names: float = 0.0  # chance that a shape is labelled as one of the other two
     max_overlap: float = 0.6
     # Where shapes are placed, from 0 (left) to 1 (right); GPU images only. Turning a
     # triangle moves its center a little, so it can end up slightly outside.
@@ -140,8 +158,11 @@ def build_cpu_dataset(
     ``reseed_each_epoch=False`` for a train set, so a seed doesn't freeze it."""
     from data.synthetic_shapes_dataset import ShapeDataset
 
-    if cfg.center_x_range != (0.0, 1.0) or cfg.largest != 0.5 or cfg.multicolor_chance or cfg.unmarked_cups[1]:
-        raise ValueError("center_x_range, largest, multicolor_chance and unmarked_cups need gpu_data")
+    if (cfg.center_x_range != (0.0, 1.0) or cfg.largest != 0.5 or cfg.multicolor_chance or cfg.unmarked_cups[1]
+            or cfg.line_chance or cfg.color_tells_shape or cfg.center_jitter or cfg.center_shift or cfg.wrong_names
+            or cfg.turned_ellipses or cfg.odd_one_out or cfg.boxes):
+        raise ValueError("center_x_range, largest, multicolor_chance, unmarked_cups, lines, telling colors, wrong "
+                         "labels, turned_ellipses, odd_one_out and boxes need gpu_data")
     return ShapeDataset(
         num_images=num_images,
         seed=seed,
@@ -207,6 +228,16 @@ def build_gpu_loader(
         largest=cfg.largest,
         multicolor_chance=cfg.multicolor_chance,
         unmarked_cups=cfg.unmarked_cups,
+        line_chance=cfg.line_chance,
+        line_width=cfg.line_width,
+        color_tells_shape=cfg.color_tells_shape,
+        color_shift=cfg.color_shift,
+        center_jitter=cfg.center_jitter,
+        center_shift=cfg.center_shift,
+        wrong_names=cfg.wrong_names,
+        turned_ellipses=cfg.turned_ellipses,
+        odd_one_out=cfg.odd_one_out,
+        boxes=cfg.boxes,
         device=device,
         reseed_each_epoch=reseed_each_epoch,
         with_masks=with_masks,

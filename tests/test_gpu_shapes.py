@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from data.annotations import BackgroundType, ShapeOutline, ShapeType
 from data.dataset_config import DatasetConfig, build_gpu_loader
-from data.gpu_shapes import GpuShapeLoader, _bbox_overlap_ratio, gaussian_blur, plan_batch, render_batch
+from data.gpu_shapes import LINE_CLASS, GpuShapeLoader, _bbox_overlap_ratio, gaussian_blur, plan_batch, render_batch
 
 CUDA_AVAILABLE = torch.cuda.is_available()
 DEVICE = "cuda" if CUDA_AVAILABLE else "cpu"
@@ -319,3 +319,89 @@ def test_unmarked_cups_are_in_the_image_and_in_no_label():
     assert marked[0] == alone[0]
     changed = (with_cups[0] != without[0]).any(dim=0)
     assert changed.sum() > 100 and not (changed & (where[0] > 0)).any()
+
+
+def test_lines_are_as_wide_as_asked_and_have_their_own_class():
+    config = DatasetConfig.default_for_task("segmentation")
+
+    def first(**changes):
+        loader = build_gpu_loader(config.merged(changes), batch_size=40, num_images=40, image_size=(256, 256), seed=5,
+                                  device="cpu", with_masks=True)
+        return next(iter(loader))
+
+    plain, _, plain_masks = first(num_shapes_range=(0, 0))
+    assert (plain_masks == len(ShapeType)).all()  # only background
+    for width in (1, 3, 10):
+        images, _, masks = first(num_shapes_range=(0, 0), line_chance=1.0, line_width=(width, width))
+        line = masks == LINE_CLASS
+        for image, on in zip(images, line):  # one color on the line, one next to it
+            assert len(image[:, on].unique(dim=1)[0]) == len(image[:, ~on].unique(dim=1)[0]) == 1
+        middle_rows = line[:, 118:138].float().sum(dim=2)  # a slanted line covers more of a row
+        assert middle_rows[middle_rows > 0].min() >= width
+        assert middle_rows.mean() < 1.6 * width + 0.5
+    shares = first(num_shapes_range=(0, 0), line_chance=0.25)[2].eq(LINE_CLASS).flatten(1).any(dim=1)
+    assert 3 <= shares.sum() <= 18  # a quarter of 40 images
+
+    with_shapes = first(num_shapes_range=(3, 3), line_chance=1.0, line_width=(10, 10))[2]
+    assert with_shapes.unique().tolist() == [0, 1, 2, 3, 4]
+
+
+def _one_shape(**changes):
+    config = DatasetConfig.default_for_task("single").merged(changes)
+    loader = build_gpu_loader(config, batch_size=300, num_images=300, image_size=(256, 256), seed=4, device="cpu")
+    return next(iter(loader))
+
+
+def test_colors_that_tell_the_shape_and_colors_that_lie():
+    for shift in (0, 1):
+        _, annotations = _one_shape(color_tells_shape=1.0, color_shift=shift)
+        for (a,) in annotations:
+            color = list(a["color"])
+            assert color.index(max(color)) == (a["shape"] + shift) % 3  # red, green and blue
+            assert max(color) >= 170 and sorted(color)[1] <= 85
+    told = [a["color"] for (a,) in _one_shape(color_tells_shape=0.5)[1]]
+    pure = sum(max(c) >= 170 and sorted(c)[1] <= 85 for c in told)
+    assert 130 < pure < 190  # half of them, and one random color in 27 by chance
+
+
+def test_wrong_labels_leave_the_images_alone():
+    images, right = _one_shape()
+    shifted_images, shifted = _one_shape(center_shift=8.0)
+    assert torch.equal(images, shifted_images)  # a constant error needs no chance, so the images stay the same
+    dx = [256 * (s["center"][0] - r["center"][0]) for (s,), (r,) in zip(shifted, right)]
+    assert min(dx) == pytest.approx(8) and max(dx) == pytest.approx(8)
+
+    def off(annotations):  # from the middle of the box, which is the center of rectangles and circles
+        return [256 * a["center"][0] - (a["bbox"].x_min + a["bbox"].x_max) / 2
+                for (a,) in annotations if a["shape"] < 2]
+
+    assert np.std(off(_one_shape(center_jitter=8.0)[1])) == pytest.approx(8, rel=0.2)
+    assert abs(np.mean(off(_one_shape(center_jitter=8.0)[1]))) < 2
+
+
+def test_wrong_names_hit_the_given_share():
+    config = dict(shape_types=("RECTANGLE",), wrong_names=0.3)
+    names = [a["shape"] for (a,) in _one_shape(**config)[1]]
+    assert 0.6 < names.count(0) / 300 < 0.8 and min(names.count(1), names.count(2)) > 20
+
+
+def test_turned_ellipses_fill_their_new_box_and_stay_inside():
+    from data.annotations import ShapeType
+
+    images, annotations = _one_shape(shape_types=("CIRCLE",), turned_ellipses=1.0, shape_size_range=(30, 120))
+    slanted = 0
+    for image, (a,) in zip(images, annotations):
+        assert a["shape"] == ShapeType.CIRCLE.value
+        ys, xs = torch.nonzero((image != image[:, :1, :1]).any(dim=0), as_tuple=True)
+        box = a["bbox"]
+        assert abs(int(xs.min()) - box.x_min) <= 2 and abs(int(xs.max()) - box.x_max) <= 2
+        assert abs(int(ys.min()) - box.y_min) <= 2 and abs(int(ys.max()) - box.y_max) <= 2
+        assert abs(float(xs.float().mean()) - 256 * a["center"][0]) < 1  # nothing is cut off at the edge
+        x, y = xs.float() - xs.float().mean(), ys.float() - ys.float().mean()
+        slanted += abs(float((x * y).mean())) > 0.1 * float((x.square().mean() * y.square().mean()).sqrt())
+    assert slanted > 150
+
+
+def test_a_turned_ellipse_does_not_change_the_other_shapes():
+    config = dict(shape_types=("RECTANGLE", "TRIANGLE"))
+    assert torch.equal(_one_shape(**config)[0], _one_shape(turned_ellipses=0.5, **config)[0])

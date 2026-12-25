@@ -49,6 +49,11 @@ Every `DatasetConfig` knob is settable per distribution:
 | `unmarked_cups` | `[min, max]` | cups per image that no label mentions, to learn what is *not* an object (needs `gpu_data`) |
 | `largest` | `0.0`–`1.0` | no shape is wider or taller than this share of the image, whatever `shape_size_range` says (needs `gpu_data`) |
 | `center_x_range` | `[low, high]` within `0.0`–`1.0` | which part of the image, left to right, shape centers are in (needs `gpu_data`) |
+| `turned_ellipses` | `0.0`–`1.0` | chance that an ellipse is turned at random, which `rotate_shapes` does not do (needs `gpu_data`) |
+| `color_tells_shape` | `0.0`–`1.0` | chance that the color gives the shape away: reddish rectangles, greenish circles, bluish triangles (needs `gpu_data`) |
+| `color_shift` | `0`, `1`, `2` | with `color_tells_shape`: `1` gives every shape the next one's color |
+| `center_jitter`, `center_shift` | px | wrong labels on purpose: a random error of the center, or the same one to the right in every image (needs `gpu_data`) |
+| `wrong_names` | `0.0`–`1.0` | wrong labels on purpose: chance that a shape is labeled as another one (needs `gpu_data`) |
 
 With `shape_outline: random`, a shape is almost never completely filled (about 1 in 20);
 use `outline_chance` to mix in filled ones. Everything works on both the CPU and the GPU

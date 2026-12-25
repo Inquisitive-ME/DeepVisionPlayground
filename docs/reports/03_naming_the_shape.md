@@ -126,6 +126,42 @@ enough either: the turned ellipse has one, and is called a rectangle. Our readin
 edge that looks like those of the circles in training all the way around. A few places that look different are enough for
 another name.
 
+## When the color gives it away
+
+How strong can such a hint get? We added one on purpose. In most training images, rectangles are reddish, circles greenish and triangles
+bluish. The other images have random colors. The averaging network, 1.5 million new images each time, three trainings each, shapes named correctly:
+
+| Training images with random colors | Test: random colors | Every shape in another one's color | The matching colors |
+|---:|---:|---:|---:|
+| 1% | **43%** | 1% | 100% |
+| 5% | 77% (84, 75, 72%) | 35% | 99.9% |
+| 10% | 94% | 73% | 99.9% |
+| 20% | **99.7%** | 98% | 100% |
+| 50% | 100% | 99.9% | 100% |
+
+- **1% of images with random colors is not enough, 20% is.** With 1%, a red circle is a rectangle, every time. The centers stay within 0.2 px, only the name is wrong.
+- **You cannot see it on images like those of the training.** There, all of them look perfect.
+- **A random hue takes the hint away.** Trained on 100,000 images in which every single color gives the shape away, but with the hue of every image shifted at random,
+  the network names 99.9 to 100% correctly. A small shift, a tenth of the color wheel, did not help.
+
+## Why is a hollow circle a triangle?
+
+All our networks call it one. We changed one thing at a time in the training images, three trainings each, and asked about a ring of 96 px with a line of 3 to 12 px:
+
+| Training images | The ring is a |
+|---|---|
+| as always | triangle, 100% |
+| triangles only from 80 to 128 px | triangle, 100% |
+| the same, with rounded tips | **rectangle, 100%** |
+| 1 in 5 rectangles and triangles hollow, circles never | triangle, 86 to 100% |
+| 1 in 5 of all shapes hollow | **circle, 100%** |
+
+**It is the tips of the triangles.** A cell of the last grid sees 31 px, so on a thin line it sees both edges at once. In our images, two edges that are close together and not parallel only
+exist at the tip of a triangle. The second and third row differ in nothing but the tips. Small and thin rectangles do not help: the network learns them and the ring stays a triangle,
+because the edges of a rectangle are parallel. And the more a straight line is bent, the more often it becomes a triangle.
+
+"Hollow" does not carry over either: in the fourth row, hollow rectangles and triangles are named correctly, hollow circles never.
+
 ## What this shows
 
 - **Hard does not mean impossible.** The small shapes looked like a limit of the network. They were just the
@@ -153,7 +189,13 @@ another name.
   of 8 px, 98% of the circles are rectangles to the average network, 90% to the dense one, and 8% to the map.
 - After 1,500 epochs only 16 mistakes in 30,000 were left, too few to say much about.
 
+- **The color and the hollow circle:** three trainings each, scores in [`data/03_color_shortcut.json`](data/03_color_shortcut.json) and
+  [`data/03_hollow_circle.json`](data/03_hollow_circle.json). For lines of 16 px and more, the version with rounded tips gives mixed answers. What we expected before
+  each of these experiments is in the [predictions](../predictions.md), numbers 18, 52, 63 and 65 to 67.
+
 ## Reproduce it
+
+The color shortcut has its own [tutorial](../../videos/wrong_reason/).
 
 ```bash
 python -m scripts.run_training --task heatmap --width 16 --depth 6 --gpu-data \
