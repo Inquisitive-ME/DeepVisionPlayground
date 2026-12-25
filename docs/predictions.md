@@ -2931,3 +2931,21 @@ The video session's guess, also written before the first result: *cells* is the 
 **Refuted if** *ours_deepwide_fine* stays below 60% with 3e-4. Then it is not the learning rate.
 
 **Result:** open.
+
+## 102. The comparison of 54 to 100 again, with the best learning rate for every network
+
+**Written:** December 25, 2026, before these trainings started. Known: 100. More steps with smaller batches and more parameters made our networks much worse, so 1e-3 may be too high for some of them. Then every comparison between them (62, 80, 84, 98 to 100) compared learning rates as well. The way to do it properly comes from the video session.
+
+**Test.** 1,000 images, the short training, only mirrored and with YOLO's changes. For every network 1e-4, 3e-4, 1e-3 and 3e-3, one training each, scored on 4,000 development images that are neither training nor test images, and one more step if the best rate is at the edge. Then three trainings with the best one, scored on the test images. *ours* (98,436 parameters),
+*ours_deep* (4 x 4 cells) at 256 and 640 px, *ours_deep_fine* (16 x 16 cells), the large versions *ours_deepwide* and *ours_deepwide_fine*, and EfficientNet-B0 from scratch. YOLO chooses its own learning rate and optimizer.
+
+**Prediction.** Only mirrored:
+- The large ones want 1e-4 or 3e-4, the others 3e-4 or 1e-3. EfficientNet stays at 1e-3 or 3e-3.
+- *ours* gains less than 10 points. *ours_deep* gets 45 to 75%, so the finer map still wins by at least 10 points.
+- *ours_deepwide_fine* gets 85 to 97%, more than the small one with the same map.
+- Enlarged images still help the network with 4 x 4 cells, by at least 10 points.
+- EfficientNet gains less than 5 points.
+
+**Refuted if** *ours_deep* gets within 5 points of *ours_deep_fine*. Then 98 was about the learning rate and not about the cells.
+
+**Result:** open.
