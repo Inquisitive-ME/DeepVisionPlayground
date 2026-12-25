@@ -3105,6 +3105,25 @@ from YOLO, every cell learning the category, only counted the category twice. (b
 **F, added on December 25, 2026, before its trainings started.** Then batch normalization with twice the weight should do as well as batch normalization with every cell (98%), within 1.5 points, and clearly better than batch normalization alone at the same rate, 3e-3. And without batch normalization, 4 times the weight should do at least
 as well as twice the weight, while the center gets a little worse. I don't expect more from 8 times. Refuted if batch normalization with twice the weight stays more than 3 points behind.
 
+**Result of E (b): refuted, too.** With only the 5 cells closest to the center: 94% (97, 93, 93), the same as with every cell.
+
+**Result of F (December 25, 2026): not refuted, and batch normalization is not needed either.** *ours_deep_fine*, 1,000 images, YOLO's changes, test images:
+
+| | Learning rate | Shapes correct | The three trainings | Center |
+|---|---:|---:|---|---:|
+| As it is | 1e-3 | 86% | 92, 87, 79 | 0.55 px |
+| Twice the weight on the category | 1e-3 | 95% | 97, 95, 94 | 0.6 px |
+| **4 times the weight** | 1e-3 | **98%** | 98.3, 97.3, 98.0 | 0.7 px |
+| 8 times the weight | 1e-3 | 98% | 98.3, 98.2, 97.9 | 1.1 px |
+| Batch normalization | 3e-3 | 97% | 97, 98, 96 | 0.7 px |
+| Batch normalization, twice the weight | 3e-3 | 98% | 98.4, 99.0, 96.9 | 0.8 px |
+| Batch normalization, every cell (102) | 3e-3 | 98% | 98.4, 98.8, 97.0 | 0.8 px |
+
+- *Batch normalization with twice the weight as good as with every cell:* yes, 98.1 and 98.1%. *Clearly better than batch normalization alone:* hardly, by 1.2 points.
+- *4 times the weight at least as good as twice, the center a little worse:* yes. *8 times brings no more:* yes, only a worse center.
+
+So the plain network with the finer map only had too little weight on the category. With 4 times the weight, it gets as far as with batch normalization. The weight was 1 in all comparisons of 102, so the finer map itself has to be tested again with it: *ours_deep* with 4 x 4 cells and 4 times the weight follows.
+
 **A, B and C:** open.
 
 ## 105. What does our small network still need to equal YOLO?
