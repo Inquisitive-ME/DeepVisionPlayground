@@ -1774,7 +1774,10 @@ Not refuted.
 **Why two boxes are worse here** (looked at afterwards, on 2,000 images). For 91% of the shapes, both boxes of the cell lie on the shape, and each of the two is the responsible one for half of the shapes. But the network
 cannot tell which of its two boxes is the better one: the more certain box is the better one for only 57%, hardly more than by chance. The better box has an IoU of 0.80, exactly like the version with
 one box, the one that gets picked 0.75. So there are more boxes that are too far off (53 instead of 14 per 1,000 shapes), and 36 per 1,000 shapes get a second answer from the same cell, against none.
-In YOLOv1 the two boxes are meant for objects of different shapes or sizes, and ours do not need that. With the convolution at the end, two boxes do no harm.
+In YOLOv1 the two boxes are meant for objects of different shapes or sizes. With the convolution at the end, two boxes do no harm.
+
+*Corrected on December 25, 2026:* this said that ours do not need that. They do specialize, but only a little and only by size (three trainings, 20,365 shapes on 4,000 new images). Guessing the responsible box from the cell alone is correct in 57, 55 and 55%, from the cell and the size of the shape in 70, 69 and 69%, from the cell and tall or wide in 58, 58 and 57%, and from the
+cell and the category in 55, 54 and 54%. In 52, 50 and 56 of the 64 cells, one box gets clearly larger shapes than the other (more than 99 of 100 random divisions), the median difference is 10.7 to 14.1 px. Which box that is changes from cell to cell, so over the whole image, each gets half of everything.
 
 ## 57. Does the design of the network protect it from similar images?
 
