@@ -3404,6 +3404,9 @@ starts in the middle of its cell. If the start is the reason, it gets within 1.5
 - *The start is the reason (within 1.5 points of step 3):* refuted. *It closes less than half of the gap:* yes, about a third.
 - So the rest, 4.4 points, comes from the scale: the same change of an output moves the answer an eighth as far, so it can be more precise. That is what is left between the two, not a test of its own.
 
+**Why only 8 of 64 answers are ever used (December 25, 2026):** 2,000 separate images, 5,993 shapes, three trainings each. With the pairing, 8, 9 and 8 of the 64 dense answers ever find a shape. If the cell decides (step 2, the same layers), all 64 do, in all three, and so do YOLO's 64 cells. The video session saw how it happens: at the start,
+the pairing picks 27 to 29 different answers for eight images, after 5% of the training only 9 to 11. The answers that fit best already are picked, so only they get better, and the others learn to predict nothing.
+
 **Rates for 10,000 images:** steps 2 and 5 at 3e-4 and 3e-3, open.
 
 ## 112. Do ImageNet networks go by texture? The known test, with finished networks
