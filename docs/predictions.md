@@ -3171,6 +3171,8 @@ size group. And *ours_deepwide*, which only gets 40% in the short training, got 
 | 1,000 images, only mirrored | **94.6%** (98.6, 88.1, 97.1) | 81% | 0.87 px |
 | 100 images, all augmentations | 87.4% (86.4, 88.6, 87.3) | 71% | 1.33 px |
 
+**YOLO with four times the training** (500 epochs, all augmentations, one training): 99.9%, center 0.36 px instead of 0.44. So with the same number of images shown, 400,000, our small network gets 99.7% (three trainings) with a center of 0.27 px, and YOLO 99.9% with 0.36 px (one training).
+
 So the 98.6% without augmentations was the lucky one of three. YOLO needs its augmentations with 1,000 images, too: without them, one of three trainings loses 12 points. The versions with a single augmentation and with 256 px are still one training each.
 
 ## 106. Does the heatmap network need to go down to 4 x 4 cells?
