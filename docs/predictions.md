@@ -3138,7 +3138,8 @@ development images, so 1e-2 stays.
 
 **C:** pretrained, 1,000 images, own best rate, three trainings each. The pooled head 99.7% (99.9, 99.6, 99.7), 0.93 px at 1e-2, the grid 99.9% (100.0, 99.9, 99.9), 0.47 px at 1e-3. *At least 3 times as far off:* no, twice. With 1e-3 it was four times, so half of that was the rate.
 
-**Both together:** open. *Added on December 25, 2026, before it started:* do pretrained weights and augmentations add up with 100 images? EfficientNet-B0 pretrained and with YOLO's changes. The video session expects 97 to 99%, I expect 98 to 99.5%. And 3e-2 once for the mirrored one from scratch.
+**Both together (December 25, 2026):** pretrained and with YOLO's changes, 100 images: **99.9%** (99.9, 99.9, 99.95) at 1e-2, center 0.21 px, the smallest shapes 99.6%. Better than both guesses (97 to 99% and 98 to 99.5%). So they add up: neither 58%, pretrained 92%, changes 94%, both 99.9%. With 1,000 images from scratch and the changes, the same
+network gets 98.8 to 99.2% and 0.8 px. The best rate changes with it: 1e-3 for pretrained alone, 1e-2 with the changes, which was the highest rate tried. *Added on December 25, 2026, before it started:* do pretrained weights and augmentations add up with 100 images? EfficientNet-B0 pretrained and with YOLO's changes. The video session expects 97 to 99%, I expect 98 to 99.5%. And 3e-2 once for the mirrored one from scratch.
 
 ## 105. What does our small network still need to equal YOLO?
 
