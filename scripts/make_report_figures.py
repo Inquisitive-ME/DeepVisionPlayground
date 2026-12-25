@@ -913,10 +913,48 @@ def weighting(out: Path) -> None:
     plt.close(fig)
 
 
+def wrong_labels(out: Path) -> None:
+    """Left: the miss over the training with 10,000 randomly wrong centers. Right: wrong shapes, by number of images."""
+    curves = json.loads((REPORTS / "data" / "15_curves.json").read_text())
+    counts = json.loads((REPORTS / "data" / "15_wrong_labels.json").read_text())
+    counts = counts["wrong shapes by number of images, share correct"]
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.4))
+    for key, color, label, place in (
+        ("the same, against labels that are just as wrong", COLORS[1],
+         "against labels that are just as wrong", (330, 13.1)),
+        ("random centers, 10,000 images, miss against the true centers", COLORS[0],
+         "against the true centers", (760, 4.7)),
+        ("correct labels, 10,000 images", MUTED, "trained with correct labels", (640, 0.45)),
+    ):
+        for c in curves[key]:
+            left.plot([5 * k + 1 for k in range(len(c))], c, color=color, lw=1.6, alpha=0.75)
+        left.annotate(label, place, color=INK, fontsize=10)
+    left.set_xlim(0, 1500)
+    left.set_ylim(0, 14.5)
+    left.set_xlabel("Epochs", color=MUTED)
+    left.set_title("Average center miss (px)", loc="left", color=INK, fontsize=12, pad=12)
+    sizes = (3_000, 10_000, 30_000, 100_000)
+    for wrong, color in zip(("0", "0.1", "0.2", "0.4"), RAMP):
+        shares = [100 * mean(counts[f"{n} images, {wrong} wrong"]) for n in sizes]
+        right.plot(range(4), shares, "o-", color=color, lw=2.5, ms=7, mec="white", mew=1.2)
+        right.annotate(f"{float(wrong):.0%} wrong", (0, shares[0]), xytext=(-8, 0), textcoords="offset points",
+                       color=INK, fontsize=10, ha="right", va="center")
+    right.set_xticks(range(4), [f"{n:,}" for n in sizes])
+    right.set_xlim(-0.75, 3.15)
+    right.set_ylim(30, 102)
+    right.set_xlabel("Training images", color=MUTED)
+    right.set_title("Shapes named correctly (%)", loc="left", color=INK, fontsize=12, pad=12)
+    for ax in (left, right):
+        plain_axes(ax)
+    fig.tight_layout(w_pad=3)
+    fig.savefig(out / "15_wrong_labels.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
 FIGURES = (faint_shapes, faint_examples, three_ways, depth, where_before_what, small_shapes_look_alike,
            what_names_a_shape, how_sure, steady_vs_shrinking, joined_vs_single, branch_roles, fixed_vs_unlimited,
            learning_then_memorizing, stretching_a_small_set, how_much_data, what_unsticks,
-           not_stuck, weighting)
+           not_stuck, weighting, wrong_labels)
 
 
 def main() -> None:

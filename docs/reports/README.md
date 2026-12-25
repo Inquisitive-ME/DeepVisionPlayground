@@ -33,6 +33,7 @@ The numbers behind each graph are in [`data/`](data/).
 | 12 | [Are you training on the wrong error?](12_wrong_error.md) | Done |
 | 13 | My model is not good enough. What do I fix? | Running |
 | 14 | [Does a network know when it is wrong?](14_does_it_know.md) | Done |
+| 15 | [How much do wrong labels hurt?](15_wrong_labels.md) | Done |
 
 ## Animations
 
