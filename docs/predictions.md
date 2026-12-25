@@ -1856,4 +1856,33 @@ Asked: hollow shapes from the generator (500 each, 64 to 128 px, thick and thin 
 
 **Refuted if** the hollow circle stays a triangle in more than half of the cases with thin rectangles or with thin ellipses.
 
-**Result:** open.
+**Result** (December 24, 2026, three trainings each; share of the answers, the three trainings one after the other):
+
+| | Answer | plain | thin_rectangle | thin_ellipse | turned |
+|---|---|---:|---:|---:|---:|
+| Straight bar, 80 x 5 px | rectangle / circle / triangle | triangle, 100% each | **rectangle, 100% each** | **circle, 100% each** | triangle, 100% each |
+| Hollow circle, thin outline | triangle | 100, 100, 100% | 14, 12, 66% | 77, 100, 100% | 100, 100, 100% |
+| Hollow circle, thick outline | triangle | 100, 100, 100% | 77, 87, 97% | 100, 100, 100% | 100, 100, 100% |
+| Ellipse 3 : 1 at 30, 45 and 60 degrees | circle | 0% | 0% | 0% | **100% each** |
+
+All of them get at least 99.5% of the solid shapes correct.
+
+- *Refuted, by the criterion above:* with thin ellipses, the hollow circle stays a triangle. "Thin means triangle" is true for a line and only a part of the reason for a ring.
+- *A bar follows whatever was thin in the training:* yes, in every training. *Hollow shapes too, at least 80%:* no. With thin rectangles, only the thin outline does, in two of three trainings (86, 88, 34% rectangle).
+- *turned, ellipses at least 95% circle at every angle:* yes, 100% from 0 to 90 degrees in all three. *Hollow circles stay triangles:* yes.
+- (The text above says "three quarters of the way to a rectangle" about turned ellipses. It should say that nearly all networks call them a rectangle at 45 degrees.)
+
+**What is different about a ring?** Asked of the finished networks (lines of 5 px, 200 images per question, share of the thin label, three trainings):
+
+| | thin_rectangle | thin_ellipse |
+|---|---:|---:|
+| One straight line, 150 px | 100, 100, 100% | 100, 100, 100% |
+| Four short lines in one direction | 100, 100, 100% | 100, 100, 100% |
+| Four short lines in four directions | 99, 98, 98% | 87, 10, 11% |
+| Half of the ring, in ten pieces with gaps | 100, 100, 100% | 48, 20, 50% |
+| Half of the ring, in one piece | 83, 74, 75% | 53, 3, 1% |
+| The whole ring | 39, 25, 1% | 0, 0, 0% |
+| A tenth of the ring | 100, 100, 100% | 94, 98, 95% |
+| The same tenth, normalized with the mean and spread of the whole ring | 65, 62, 60% | 39, 22, 33% |
+
+So it is not the length. Several directions at once, a long curved piece, and the normalization over the whole image each push it back to triangle. In the training, everything thin was one straight line.
