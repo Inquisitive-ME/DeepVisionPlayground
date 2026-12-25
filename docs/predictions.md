@@ -3397,6 +3397,17 @@ the original images (CC BY 4.0). No training.
 
 So networks trained on ImageNet mostly go by texture. "Transformers less so" is true for the plain vision transformer, most of all with large patches, but not for Swin. A newer paper (Burgert et al., 2025) argues that the test asks for a choice, and that CNNs mainly need local shape. That is why 113 asks differently.
 
+**Can it be fixed?** The authors published three more ResNet-50, loaded here so that only numbers are read from the files. Shape bias, and what they see in the five images of a cat with the skin of an elephant:
+
+| Trained on | Shape bias | In the paper | Cat with elephant skin |
+|---|---:|---:|---|
+| Normal photos | 21.5% | 22.1% | 5 of 5 elephant |
+| The same photos in random painting styles, so the texture says nothing | **81.4%** | 81.4% | **5 of 5 cat** |
+| Both | 34.6% | 34.7% | 1 cat, 4 elephant |
+| Both, then normal photos again | 20.5% | 20.5% | 5 of 5 elephant |
+
+So a random texture in the training fixes it, and further training on normal photos undoes it completely. In the five images, the plain vision transformer with 32 px patches says elephant, too.
+
 ## 113. Color, texture or shape: what does a network go by if all three give the answer?
 
 **Written:** December 25, 2026, before these trainings started. The question: a network is supposed to learn a shape, but the color gives the answer just as well. Which one does it take, does that depend on the network, and how can it be pushed toward the shape, or toward the texture?
