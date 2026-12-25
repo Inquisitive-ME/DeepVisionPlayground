@@ -3005,8 +3005,30 @@ So three things together bring a network with 166,516 parameters from 39 to 97% 
 - *The finer map still wins by at least 10 points:* yes. With 4 x 4 cells, all five rates give 41 to 42% on the development images. So here it really is the cells.
 - *Enlarged images still help the network with 4 x 4 cells:* yes, by 47 points.
 - *The large ones want 1e-4 or 3e-4:* only the one with 4 x 4 cells.
-- *ours gains less than 10 points:* no, 23. It wants ten times the rate, and its three trainings are far apart. Its rate is at the edge of what I tried.
+- *ours gains less than 10 points:* no, 23. It wants ten times the rate, and its three trainings are far apart. Its rate was at the edge of what I tried, so it also got 3e-2, three times: 59% (57, 66, 55). 1e-2 stays.
 - *ours_deepwide_fine gets more than the small one with the same map:* no. 14 times as many parameters bring nothing for the shapes, only a closer center.
 - *EfficientNet gains less than 5 points:* no, 7.
 
-With YOLO's changes: open.
+**Result, with YOLO's changes of size, position and color (December 25, 2026).** I had predicted nothing for these. The same procedure, three trainings each with the best rate:
+
+| | Best rate | Shapes correct | The three trainings | Center | Only mirrored |
+|---|---:|---:|---|---:|---:|
+| *ours*, 98,436 parameters | 1e-3 | 53% | 49, 51, 59 | 0.4 px | 69% |
+| *ours_deep*, 4 x 4 cells | 3e-4 | 40% | 40, 39, 40 | 1.0 px | 40% |
+| *ours_deep*, enlarged to 640 px | 1e-3 | 93% | 97, 92, 92 | 0.6 px | 87% |
+| *ours_deep_fine*, 16 x 16 cells | 3e-4 | 87% | 90, 88, 83 | 0.7 px | 87% |
+| ***ours_deep_fine*, batch normalization and every cell** | 3e-3 | **98%** | 98, 99, 97 | 0.8 px | 92% (92, 94, 90) |
+| *ours_deepwide*, 4 x 4 cells | 3e-4 | 40% | 40, 40, 40 | 0.4 px | 45% |
+| *ours_deepwide_fine*, 16 x 16 cells | 1e-4 | 82% | 77, 81, 88 | 0.5 px | 85% |
+| *ours_deepwide_fine*, batch normalization and every cell | 1e-3 | 97% | 94, 99, 97 | 0.5 px | |
+| EfficientNet-B0 from scratch, 4 million parameters | 3e-3 | **99%** | 99, 99, 99 | 0.6 px | 94% |
+
+With only 100 images, *ours_deep_fine* with batch normalization and every cell gets 83% (75, 94, 81) at 3e-3. YOLO gets 86, 100 and 100% with 100, 1,000 and 10,000 images, one training each so far.
+
+- The finer map wins by 47 points here, too.
+- With these augmentations, enlarging the images helps more than the finer map alone: 93 against 87%. Only mirrored, they are level.
+- In this short training, the augmentations alone bring our networks little or nothing. *ours* even loses 16 points. They pay off together with batch normalization and every cell: 92 to 98%.
+- Only mirrored, the best rate on the development images for that version was 1e-2, but one of its three trainings failed (93, 94, 65). So the table has the rate next to it, 3e-3.
+- More parameters don't help in any pair.
+
+Still open: batch normalization and every cell on the other networks. So far, only the ones with the finer map had them.
