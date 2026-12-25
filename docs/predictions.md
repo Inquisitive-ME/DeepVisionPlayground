@@ -2682,6 +2682,15 @@ The settings are chosen on 200 images again and tested on the same 1,000 as the 
 - *With noise, 3 to 8 points less than clean:* less than that, 0.4 to 4.4 points.
 - *Ten shapes from 69, at least 93 and 88%, better than every network of 77:* yes, 97.1 and 96.2%, against 88.3 and 85.7% for the best of them.
 
+What each step brings, with the settings chosen again every time (clean / with noise, last column: share of all shapes correct with 30 clean ones):
+
+| | 2 | 5 | 10 | 20 | 30 | Shapes, 30 |
+|---|---:|---:|---:|---:|---:|---:|
+| First version | 98.5 / 98.1 | 90.9 / 89.7 | 74.9 / 71.2 | 49.0 / 42.4 | 27.2 / 22.4 | 92.0% |
+| + holes opened | 98.8 / 98.4 | 96.1 / 94.7 | 89.8 / 86.3 | 78.2 / 72.0 | 64.0 / 54.1 | 97.8% |
+| + better cuts | 99.2 / 98.0 | 96.6 / 94.3 | 91.8 / 88.4 | 81.3 / 72.8 | 73.9 / 63.6 | 98.7% |
+| + best fitting shape | 99.7 / 99.0 | 98.6 / 98.2 | 96.8 / 95.4 | 94.1 / 91.9 | 89.4 / 85.0 | 99.4% |
+
 What stopped the first version was not that it was a rule. Most of the gap between 27 and 92% came from a rule that nobody had looked at closely.
 
 ## 94. Does a heatmap need the focal loss?
