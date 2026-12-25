@@ -2,7 +2,8 @@
 
 What we expected before each experiment, and what came out. An entry is committed before its first result is seen
 and is not changed afterwards. The result is added below it in a later commit, also when we were wrong. The history of
-this file is the proof.
+this file is the proof. (On December 24, 2026, a person's name was taken out of
+several entries. Nothing else in them changed.)
 
 Each entry says what would refute the prediction. "Seed spread" is the difference between the best and the worst of
 otherwise identical trainings.
@@ -854,7 +855,7 @@ The vote is 0.09 px off with endless images and 0.13 px with 10,000 (three train
 
 ## 31. A box is two more numbers. Does a network that finds centers learn them faster?
 
-**Written:** December 23, 2026, before these trainings started. The question is Richard's.
+**Written:** December 23, 2026, before these trainings started. The question comes from the video series.
 
 **Test.** One shape per image. First a network learns the center (the middle of the box, which for a triangle is not the center
 of the shape) and the name, for 1,500 epochs. Then it learns the box, for 30, 100 or 300 epochs of 1,000 new images, in three
@@ -1340,7 +1341,7 @@ the parameters make no difference. (40,000 new images per network. On those, the
 
 ## 47. The stuck network: what does the learning rate change?
 
-**Written:** December 24, 2026, before these trainings started, after the first two of 45 (about 1 px after 6,000 epochs). Richard's question.
+**Written:** December 24, 2026, before these trainings started, after the first two of 45 (about 1 px after 6,000 epochs). A question from the video series.
 
 **Test.** The stuck network with its old error and 1,500 epochs, three trainings each: learning rates of 3e-4, 3e-3 and 1e-2 that shrink as before, and 1e-3
 without shrinking. Known: 1e-3 with shrinking, 3.2 px.
@@ -1404,7 +1405,7 @@ right for two rare combinations. In the similar images, blue is always a triangl
 
 ## 49. Show the same good images more often, or add new ones?
 
-**Written:** December 24, 2026, before these trainings started. Richard's question: "are 100 new images better than oversampling existing images 1000 times?"
+**Written:** December 24, 2026, before these trainings started. The question: "are 100 new images better than oversampling existing images 1000 times?"
 Known: with 1,000 good images among 99,000 biased ones, 46% are right (one training).
 
 **Test.** The number of steps is always the same. Three trainings each.
@@ -1461,7 +1462,7 @@ Not refuted. So 100 new images are about as good as 1,000 times oversampling (48
 
 ## 50. Is a higher weight the same as showing an image more often?
 
-**Written:** December 24, 2026, before these trainings started. Richard's question: "Is weighting the diverse samples more than the rest the same as
+**Written:** December 24, 2026, before these trainings started. The question: "Is weighting the diverse samples more than the rest the same as
 oversampling?" From here on, the good images of 38 to 49 are called diverse and the biased ones similar.
 
 **Why it should be the same.** On average, both change the training by the same amount: a weight of 100 pushes as hard as 100 copies.
@@ -1743,7 +1744,7 @@ three trainings each. Shapes right on 3,000 new images, the center, and how sure
 
 ## 59. What does a network take over from ImageNet?
 
-**Written:** December 24, 2026, before these trainings started. Richard's question: everyone starts from ImageNet, so what does it do? Known from the first trainings of 54 (one each, names
+**Written:** December 24, 2026, before these trainings started. The question: everyone starts from ImageNet, so what does it do? Known from the first trainings of 54 (one each, names
 only, MobileNetV3 small): pretrained 77, 99.7 and 100% right with 100, 1,000 and 10,000 of our images, from scratch 35, 45 and 99%. He et al. (2018) found on COCO that
 pretraining mostly saves training time. Seen before: technical tests with 3,200 images shown, in which the first half of the layers already brought most of the
 center (4 px off per direction, against 12 with shuffled weights).
@@ -1768,7 +1769,7 @@ pretrained and from scratch (55):
 
 ## 60. The same six small YOLOv1s on real photos
 
-**Written:** December 24, 2026, before any training on photos. Richard's question: "do we get the same results on more challenging datasets that yolo papers used?" Known: YOLOv2's own
+**Written:** December 24, 2026, before any training on photos. The question: "do we get the same results on more challenging datasets that yolo papers used?" Known: YOLOv2's own
 table on PASCAL VOC (Redmon and Farhadi, 2016, Table 2), where a fully convolutional network with anchor boxes instead of the dense layers changed nothing (69.5 to 69.2 mAP). On our shapes
 (56), the paper version has an AP50 of 94.5 in its first full training. The one with the convolution at the end is not known yet after a full training, only after 300 steps, where it was far ahead.
 
@@ -1790,7 +1791,7 @@ with 100 photos, so each is seen 90 times (the paper: 135). Scaled, moved, mirro
 
 ## 61. Is it the shared cells?
 
-**Written:** December 24, 2026, before these trainings started. Richard's idea: change our images so that shapes share a cell, "to see if that is really what is causing the difference" between our
+**Written:** December 24, 2026, before these trainings started. The idea: change our images so that shapes share a cell, "to see if that is really what is causing the difference" between our
 shapes, where a convolution at the end helps the small YOLOv1 a lot (56, first training: AP50 94.5 to 99.7), and PASCAL VOC, where YOLOv2's table shows no gain. On VOC, 10.3% of the objects
 share their cell of the 8 x 8 grid with another one, on our shapes 0.2%.
 
@@ -1828,7 +1829,7 @@ Not refuted: shared cells cost both versions 2 to 3 points, and a name for each 
 
 ## 62. Is a bigger, well-known network better than our small one?
 
-**Written:** December 24, 2026, before these trainings started. Richard expected the well-known models to beat ours, because they are bigger, and asked for EfficientNetV2 and the other MobileNets.
+**Written:** December 24, 2026, before these trainings started. The author of the videos expected the well-known models to beat ours, because they are bigger, and asked for EfficientNetV2 and the other MobileNets.
 55 only compared two ends of the same model. Known from 55: EfficientNet-B0, pretrained, with our head: 0.47 px and 100% with 1,000 images, 0.15 px and 100% with 10,000. Known from other tests with
 other settings: our averaging network needs endless images for its 0.05 px, and gets 45% of the shapes correct with 1,000 diverse images.
 
@@ -1906,7 +1907,7 @@ So it is not the length. Several directions at once, a long curved piece, and th
 
 ## 64. How do you decide the architecture, and how small can it get?
 
-**Written:** December 24, 2026, before these trainings started. Richard's question: how much downsampling, how many layers per step, how many parameters in each layer, how fine the output, do residual connections help, and how small
+**Written:** December 24, 2026, before these trainings started. The question: how much downsampling, how many layers per step, how many parameters in each layer, how fine the output, do residual connections help, and how small
 can it really get? We never tested our own choice: four convolutions with stride 2 and 16, 32, 64, 128 channels were the simplest encoder that worked. Every version was run for 60 steps before, only to see that it runs.
 
 **Test.** The averaging network (98,436 parameters) with one thing changed at a time. 100,000 images, 15,000 steps with 100 images, three trainings each, and in every round all versions see the same images in the same order. Scored on 2,500
@@ -1936,7 +1937,7 @@ new images in each of four size groups. *Solved* as always: at most 2 px off (me
 
 ## 65. How many images with random colors until the shortcut is gone?
 
-**Written:** December 24, 2026, after these trainings had started, but before any score was looked at (seen: the first 32 of 1,500 epochs, all still near guessing). Richard's wish: "we shouldn't stop at 10% of the data having random colors we should go
+**Written:** December 24, 2026, after these trainings had started, but before any score was looked at (seen: the first 32 of 1,500 epochs, all still near guessing). The wish: "we shouldn't stop at 10% of the data having random colors we should go
 until it's like 99% correct". Known from 18 and 24: with random colors in 1, 5 and 10% of the images, 43, 84 (one training) and 94% of the shapes are correct on images with random colors.
 
 **Test.** The same training (1,500 epochs of 1,000 new images) with random colors in 20, 30 and 50% of them, three trainings each, and two more for 5%. If 50% does not reach 99%, also 75%. Scored like the others, on 4,000 images.
@@ -1963,7 +1964,7 @@ Not refuted. With the matching colors, all of them look perfect, even the one wi
 
 ## 66. The hollow circle, once more: is it the tips of the triangles?
 
-**Written:** December 24, 2026, when these trainings were just starting, before any of them had finished. Richard's questions: "What if we only had big triangles or what if we increased the thickness of the hollow circle?"
+**Written:** December 24, 2026, when these trainings were just starting, before any of them had finished. The questions: "What if we only had big triangles or what if we increased the thickness of the hollow circle?"
 Known from 63: a thin line gets the label that thin things had in the training, a ring stays a triangle most of the time. New, asked of the same networks without any training: a ring of 96 px is a triangle up to a line of 24 px in all three plain
 networks, a rectangle at 40 px, and a circle only when the hole is almost gone. A straight bar is a rectangle from 20 px on.
 What fits: a cell of the last grid sees 31 px. On a line of up to about 24 px it sees both edges of the line at once. In the training, two edges that close and not parallel only exist at the tips of the triangles. On thicker lines, a cell sees one edge only.
@@ -2011,7 +2012,7 @@ network, the votes for circle come from the filled inside of a circle, which a r
 
 ## 67. Can small rectangles turn the hollow circle into a rectangle?
 
-**Written:** December 24, 2026, before these trainings started. Richard's question: "shouldn't we at least be able to get it to be a rectangle with small enough rectangles?" The thin ones in 63 were all at least 20 px long. Known from there: with them, a ring with a
+**Written:** December 24, 2026, before these trainings started. The question: "shouldn't we at least be able to get it to be a rectangle with small enough rectangles?" The thin ones in 63 were all at least 20 px long. Known from there: with them, a ring with a
 line of 3 px is a rectangle in 84, 74 and 16%, one of 8 to 20 px never. Of 66, the first training of two versions was in: with big triangles only, a 5 px bar became a rectangle (84%), and the ring stayed a triangle (100%).
 
 **Test.** As in 66, three trainings each:
@@ -2046,7 +2047,7 @@ the training, two edges that are close and not parallel only exist at the tip of
 
 ## 68. Several shapes and boxes: dense layers, soft-argmax or heatmap?
 
-**Written:** December 24, 2026, before these trainings started (seen: a technical test with a 50th of the training, only to see that everything runs). Richard's questions for the video about the three designs: what about several objects, "where the soft-max clearly has some issues", and "what if
+**Written:** December 24, 2026, before these trainings started (seen: a technical test with a 50th of the training, only to see that everything runs). The questions for the video about the three designs: what about several objects, "where the soft-max clearly has some issues", and "what if
 we wanted boxes instead of points"? Known: trained on one shape and shown two circles, the soft-argmax points between them and the heatmap at one of them (measured by the video session, one training). With up to 3 small shapes, a heatmap gets everything correct in 100% of the images, dense
 layers in 77% (43).
 
@@ -2066,7 +2067,7 @@ A shape counts as found within 8 px of its center.
 
 ## 69. Ten shapes: when does a network beat a rule?
 
-**Written:** December 24, 2026, before the network was trained and before the rule's full test. Richard: "There is no way in my mind a rule doesn't loose when you have multiple objects like how are you going to get your rule to work for 10 objects." Seen before: the rule on 100 images of seven of the eight
+**Written:** December 24, 2026, before the network was trained and before the rule's full test. From the video series: "There is no way in my mind a rule doesn't loose when you have multiple objects like how are you going to get your rule to work for 10 objects." Seen before: the rule on 100 images of seven of the eight
 cases, where it got 85% of the images completely correct with touching shapes in one color, and at least 97% in the others. And a quick test by the video session, in which ten separate shapes were no problem for the old rule.
 
 **Test.** Always ten shapes of 20 to 40 px, turned at random, clearly visible (at least 70 levels from the background). Eight cases: separate or touching (heaps of shapes that share a few pixels), each in its own color or all in the same one, clean or with noise of 25 levels.
@@ -2085,7 +2086,7 @@ Scored on 1,000 new images of every case. An image is correct if all ten shapes 
 
 ## 70. A tiny network with our rules built in
 
-**Written:** December 24, 2026, before the real trainings started (seen: a technical test with 300 steps, only to see that it runs). Richard's question: "why can't we have a small neural network that is able to see more of the whole shape and learn our simple rules for finding shapes and centers?"
+**Written:** December 24, 2026, before the real trainings started (seen: a technical test with 300 steps, only to see that it runs). The question: "why can't we have a small neural network that is able to see more of the whole shape and learn our simple rules for finding shapes and centers?"
 Known: our averaging network adds up small pieces of 31 px (63, 66), and that is why a turned ellipse is a rectangle and a hollow circle a triangle. The map network sees 191 to 255 px at once and makes the same mistakes (report 3). So seeing more is not enough: nothing in the training asks it to use
 the whole shape.
 
