@@ -35,7 +35,6 @@ def test_summary_separates_finding_from_naming():
     s = summarize(errors, shape, named=torch.tensor([0.0, 1.0, 0.0, 0.0]), named_there=shape)
     assert s["found"] == 0.5 and s["accuracy"] == 0.5 and s["accuracy_at_true_center"] == 1.0
     assert s["median_px"] == pytest.approx(1.0)
-    assert s["named_as"] == [[1, 0, 0], [0, 1, 0], [2, 0, 0]]
 
 
 class _KnowsWhiteShapes(torch.nn.Module):

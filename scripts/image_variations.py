@@ -69,16 +69,13 @@ def test_images(dc: DatasetConfig, num_images: int, seed: int, device: torch.dev
 
 
 def summarize(errors: torch.Tensor, shape: torch.Tensor, named: torch.Tensor,
-              named_there: torch.Tensor) -> dict[str, Any]:
-    named_as = torch.bincount((shape * len(ShapeType) + named).long(), minlength=len(ShapeType) ** 2)
+              named_there: torch.Tensor) -> dict[str, float]:
     return {
         "median_px": round(errors.median().item(), 3),
         "p90_px": round(errors.quantile(0.9).item(), 3),
         "found": round((errors <= FOUND_PX).float().mean().item(), 4),
         "accuracy": round((named == shape).float().mean().item(), 4),
         "accuracy_at_true_center": round((named_there == shape).float().mean().item(), 4),
-        # How many shapes of each type (rows) were given each name (columns).
-        "named_as": named_as.view(len(ShapeType), -1).tolist(),
     }
 
 
@@ -222,17 +219,20 @@ def sweep(kind: str, run_dirs: list[Path], num_images: int, test_seed: int) -> d
     return {k: torch.cat([b[k].cpu() for b in batches]).numpy() for k in batches[0]}
 
 
-def example_images(study: dict[str, Any], kind: str, count: int, seed: int) -> tuple[torch.Tensor, list[int]]:
-    """(images, shape types) of one kind in the study file, or of "new shapes", which have no
-    type (-1). Always drawn on the CPU, so that a figure can draw the same images again."""
+def example_images(dc: DatasetConfig, count: int, seed: int) -> tuple[torch.Tensor, list[list[dict]]]:
+    """Always drawn on the CPU, so that a figure can draw the same images again."""
+    return next(iter(build_gpu_loader(dc, batch_size=count, num_images=count, image_size=IMAGE_SIZE,
+                                      seed=seed, device="cpu")))
+
+
+def images_of(study: dict[str, Any], kind: str, count: int, seed: int) -> tuple[torch.Tensor, list[int]]:
+    """(images, shape types) of one kind in the study file, or of "new shapes", which have no type (-1)."""
     if kind == "new shapes":
         from scripts.unseen_shapes import SHAPES, draw  # it uses this module
         cpu = torch.device("cpu")
         images = torch.cat([draw(s, 1, (64, 96), IMAGE_SIZE[0], seed, cpu)[0] for s in list(SHAPES)[:count]])
         return images, [-1] * count
-    dc = DatasetConfig.default_for_task("heatmap").merged(study["test_on"][kind])
-    images, anns = next(iter(build_gpu_loader(
-        dc, batch_size=count, num_images=count, image_size=IMAGE_SIZE, seed=seed, device="cpu")))
+    images, anns = example_images(DatasetConfig.default_for_task("heatmap").merged(study["test_on"][kind]), count, seed)
     return images, [a[0]["shape"] for a in anns]
 
 
@@ -241,7 +241,7 @@ def examples(study: dict[str, Any], run_dir: Path, count: int, seed: int) -> dic
     model, _, _, device = _load_run(run_dir)
     kinds = {}
     for name in (*study["test_on"], "new shapes"):
-        images, _ = example_images(study, name, count, seed)
+        images, _ = images_of(study, name, count, seed)
         centers, classes = model.decode(model(images.to(device)))  # type: ignore[operator]
         kinds[name] = [{"center": [round(v, 1) for v in c], "named": k}
                        for c, k in zip(centers.tolist(), classes.tolist())]
