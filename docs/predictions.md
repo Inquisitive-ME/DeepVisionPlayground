@@ -3095,4 +3095,8 @@ the center is.
 
 So the weak signal in the beginning is not why every cell helps. It is over long before any version learns the category. The plain version at 1e-3 is the one of 99, which had 93, 53 and 83 with the same seeds. The graphics card does not calculate exactly the same way twice, so one training of it says little.
 
+**E, added on December 25, 2026, before its results were seen.** Then why does every cell help? The video session saw in the weights of D that 90% of the average lies on only 3 to 11 of the 4,096 cells, while the middle half of the box has 49 to 120. So its next guess is that more cells learn the category. *ours_deep_fine* as in D, 1e-3, three
+trainings each: (a) as it is, but with twice the weight on the category, because the version with every cell adds a second loss for it. (b) The average and the 5 cells closest to the center. Its prediction: (a) stays within 4 points of the plain version, (b) brings less than half of what every cell brings. Refuted if one of them brings
+at least three quarters of it.
+
 **A, B and C:** open.
