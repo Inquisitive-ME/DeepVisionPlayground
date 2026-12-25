@@ -2366,6 +2366,8 @@ question as in 73.
 A training full of close pairs helps a lot, at 20 px from about 2 to 66% and at 24 px from 53 to 100%. But below 16 px the heatmap still gives one peak for two small shapes, far above the 8 px its cells would allow. So the limit is not the cells, and it is not only the training either. What it is, is open: the body that shrinks the image to
 4 x 4 cells, or the width of the Gaussian targets.
 
+*Measured again on December 25, 2026, with 400 new pairs per distance (the first test kept no file):* 24 px circles: 0% at 12 px, 7% (4, 7, 11) at 16, 70% (61, 72, 78) at 20 and 99% (99, 99, 99) at 24 px. 40 px circles: 4, 54, 96 and 100%. Without close pairs in the training, the 24 px circles need 32 px for 96%.
+
 ## 76. Is it the technique, or the network below it?
 
 **Written:** December 24, 2026, before these trainings started (seen: a technical test with 90 steps, only to see that everything runs). An objection of the video session to 68, and a good one: the dense layers and the soft-argmax sit on four convolutions, the heatmap on six and four back up. So 49, 54 and 99% compare the
