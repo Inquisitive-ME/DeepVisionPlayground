@@ -1969,7 +1969,31 @@ Asked: rings of 96 px with lines of 3 to 48 px, bars and bands without ends of 3
 
 **Refuted if** the ring stays a triangle in more than 80% with rounded triangles. Then it is not the tips.
 
-**Result:** open.
+**Result** (December 24, 2026, three trainings each; the most frequent answer and its share in the three trainings; where they differ, R, C and T):
+
+| Line of the ring | *plain* | *big_triangle* | *rounded_triangle* | *hollow_no_circle* | *hollow_all* |
+|---|---|---|---|---|---|
+| 3 px | triangle 100, 100, 100% | triangle 100, 100, 100% | rectangle 100, 100, 100% | triangle 100, 100, 100% | circle 100, 100, 100% |
+| 5 px | triangle 100, 100, 100% | triangle 100, 100, 100% | rectangle 100, 100, 100% | triangle 100, 100, 100% | circle 100, 100, 100% |
+| 8 px | triangle 100, 100, 100% | triangle 100, 100, 100% | rectangle 100, 100, 100% | triangle 100, 100, 100% | circle 100, 100, 100% |
+| 12 px | triangle 100, 100, 100% | triangle 100, 100, 100% | rectangle 100, 100, 100% | triangle 86, 100, 100% | circle 100, 100, 100% |
+| 16 px | triangle 100, 100, 100% | triangle 100, 100, 100% | R 100% / T 80% / R 100% | R 81% / T 98% / T 80% | circle 100, 100, 100% |
+| 24 px | triangle 100, 100, 100% | triangle 100, 100, 100% | R 72% / T 100% / R 70% | rectangle 100, 100, 100% | circle 100, 100, 100% |
+| 32 px | R 100% / T 82% / T 96% | triangle 100, 100, 100% | R 55% / T 100% / R 98% | rectangle 100, 100, 100% | circle 100, 100, 100% |
+| 40 px | rectangle 100, 100, 100% | rectangle 60, 99, 89% | R 58% / T 100% / T 64% | rectangle 100, 100, 100% | circle 100, 100, 100% |
+| 44 px | circle 100, 100, 90% | circle 81, 98, 100% | circle 98, 78, 90% | circle 100, 100, 98% | circle 100, 100, 100% |
+
+Bars of 80 x 5 px: triangle in *plain* (100% each), rectangle with only big triangles (84, 71 and 20%, the third one says triangle in 68%) and with rounded ones (89, 96, 96%).
+
+All predictions held:
+- *big_triangle at least 90% triangle:* 100%, up to a line of 32 px.
+- *rounded_triangle at most 50% triangle on average, and thin bars, too:* 19% for lines of 5 to 24 px, 0% for lines of 3 to 12 px and for bars. The ring becomes a rectangle.
+- *hollow_no_circle less than 30% circle:* 0%. Hollow rectangles are 100% and hollow triangles at least 99% correct (thick outline), hollow circles 0%. "Hollow" does not carry over from one shape to another.
+- *hollow_all at least 98% circle at every width:* 100%.
+
+Not refuted: the two versions with big triangles only differ in the tips, and that decides whether a thin ring is a triangle. Thicker lines are less clear with rounded tips: one of the three trainings goes back to triangle from 16 px on.
+Two things to keep in mind: both versions with big triangles get many small solid triangles wrong (33 to 80%), which they never saw. And why the ring then becomes a rectangle and not a circle is not tested. Measured by the video session: in the averaging
+network, the votes for circle come from the filled inside of a circle, which a ring does not have.
 
 ## 67. Can small rectangles turn the hollow circle into a rectangle?
 
