@@ -772,7 +772,8 @@ def color_reach(out: Path) -> None:
         for metric, color, mark in (("center within 5 px", COLORS[0], "o"), ("category correct", COLORS[1], "s")):
             right = d["error_px"][:, runs] <= 5 if mark == "o" else d["named"][:, runs] == d["shape"][:, None]
             ys = [100 * right[(likeness >= a) & (likeness <= b)].mean() for a, b in zip(edges, edges[1:])]
-            curve_ax.plot((edges[1:] + edges[:-1]) / 2, ys, f"{mark}-", color=color, lw=2, ms=6, mec="white", label=metric)
+            curve_ax.plot((edges[1:] + edges[:-1]) / 2, ys, f"{mark}-", color=color, lw=2, ms=6, mec="white",
+                          label=metric)
         plain_axes(curve_ax)
         curve_ax.set_ylim(-3, 104)
         curve_ax.set_xticks((-1, 0, 1), ("opposite", "unrelated", "same"))
