@@ -3536,6 +3536,15 @@ answers do not help them here. My guess of 30 to 40% was correct, the one for th
 **Settings, 15,000 steps, one training each:** with up to five shapes and 20 questions on separate images: 1e-3 92.4%, 3e-4 89.3 and 90.3%, 1e-4 69.9%, 3e-3 6.3%. A loss after every layer at 3e-4 89.6%, with six layers 91.4%. With up to 100 shapes at 3e-4 13.2%, with a loss after every layer 15.3%. So the low rate of the paper is too low for
 this short training. A loss after every layer at 1e-3 is still running.
 
+**A loss after every layer, up to five shapes, 1e-3 (December 25, 2026):** *detrA_20* 96.0% (separate images 95.3), with five shapes 89%, one training so far. *detr_20* has 94.2% and 84% (three trainings).
+
+**Without self-attention, up to five shapes, three trainings:** *detrN_20* 93.6% (92.7, 94.8, 93.2), only 0.6 points less. My guess (less than 5 points) was correct, the one of the video session (5 to 15 points and mostly double answers) was not.
+
+**Its hypothesis:** with few shapes, every question keeps to its own area, and that is enough. Tested on 4,000 separate images, three trainings each: with self-attention, the shapes of a question are 24.5 px (24.4, 22.3, 26.8) from their common center on average, without it 26.0 px (27.2, 24.3, 26.3). The 25 nearest shapes are found by the same question in
+81% (85, 80, 79) and 85% (86, 82, 86). Double answers in 0.4% (0.2, 0.3, 0.7) and 1.0% (0.3, 0.9, 1.8) of the images. So both keep to areas, and the ones without self-attention are not smaller, but they overlap a little less.
+
+**Up to 100 shapes without self-attention, 200 questions, before the start:** the same as the control with 35.0%. The video session expects less than 25% and many double answers. I expect 20 to 32%.
+
 **Result:** open.
 
 ## 117. Can a network see the cat in the elephant skin without getting worse on normal photos?
