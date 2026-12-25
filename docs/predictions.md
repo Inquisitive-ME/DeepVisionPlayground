@@ -3339,7 +3339,21 @@ trained with 10,000 instead of 100,000 images, and there step 5 should gain more
 **Added after the first training of each step (82.0, 86.2, 90.8, 95.2 and 96.5%):** step 3 brings more than the video session and I expected. Two things change in it: every answer starts in its own cell and not in the middle of the image, and what it says is divided by 8, so it can be more precise. *dense_middle_8* is step 2, but every answer
 starts in the middle of its cell. If the start is the reason, it gets within 1.5 points of step 3. My guess: it closes less than half of the gap, and the scale does the rest. Three trainings.
 
-**Result:** open.
+**Result (December 25, 2026): the staircase holds in every training, but the largest step is another one than both of us expected.** Three trainings each:
+
+| | Everything correct | With five shapes | Center | Parameters |
+|---|---:|---:|---:|---:|
+| 1. 64 answers, paired | 81.9% (82.0, 81.7, 82.1) | 55% | 1.50 px | 17.1 million |
+| 2. Every answer has its cell | 84.7% (86.2, 83.6, 84.4) | 62% | 1.45 px | 17.1 million |
+| 3. It only says where in its cell | 91.1% (90.8, 90.8, 91.7) | 77% | 1.14 px | 17.1 million |
+| 4. It only reads its own cell | 95.1% (95.2, 95.0, 95.1) | 89% | 0.60 px | 0.71 million |
+| 5. All cells share their weights: YOLO's grid | 96.5% (96.5, 96.5, 96.5) | 91% | 0.47 px | 0.19 million |
+
+- *Better at every step:* yes, in all three trainings.
+- *The largest step is from 3 to 4:* refuted. It is from 2 to 3, 6.4 points, 15 with five shapes. The video session had expected at most 2.
+- Its count on 400 images: whether the dense layers get 20 or 64 answers, only 8 or 9 of them ever find a shape. Four are responsible for the corners, four for the space in between.
+
+**With 10,000 images, and why step 3 helps:** open.
 
 ## 112. Do ImageNet networks go by texture? The known test, with finished networks
 
@@ -3363,7 +3377,7 @@ So networks trained on ImageNet mostly go by texture. "Transformers less so" is 
 
 **Written:** December 25, 2026, before these trainings started. The question: a network is supposed to learn a shape, but the color gives the answer just as well. Which one does it take, does that depend on the network, and how can it be pushed toward the shape, or toward the texture?
 
-**Test.** 10,000 images of 224 px. Rectangles are red and striped, circles green and dotted, triangles blue and checkered, always. Size, place, angle and background are random. In the test, shape, color and texture say three different things, so every answer goes by exactly one of them (3,000 images). 1,500 steps of 64 images, three trainings.
+**Test.** 10,000 images of 224 px. Rectangles are dark red and striped, circles yellow and dotted, triangles blue and checkered, always. (Changed from red, green and blue after one training, in which our small network went by color in 100%, because red and green look alike to many people. The new colors also differ clearly in brightness, 58, 197 and 104 of 255, so in gray the brightness gives the shape away completely.) Size, place, angle and background are random. In the test, shape, color and texture say three different things, so every answer goes by exactly one of them (3,000 images). 1,500 steps of 64 images, three trainings.
 - *Networks:* our small one from scratch, EfficientNet-B0, ResNet-50, ViT-B/32, ViT-B/16 and Swin-T, from scratch, pretrained on ImageNet, or frozen with only the last layer learning. The same again with random colors, so it is only texture against shape.
 - *Remedies*, for the small network, EfficientNet and ViT-B/32 pretrained: gray, gray with random brightness, random color, color with noise and blur, another random texture on the shape, color and texture, 5% of images in which nothing agrees. And in the other direction: the image cut into 49 pieces and mixed, so there is no shape left.
 
@@ -3382,7 +3396,7 @@ So networks trained on ImageNet mostly go by texture. "Transformers less so" is 
 
 **Written:** December 25, 2026, before these trainings started. In gray, the network went from the color to the brightness (110). Is that a rule?
 
-**Test.** Color, texture, size and place all give the shape away: rectangles are red, striped, large and on the left, circles green, dotted, medium and in the middle, triangles blue, checkered, small and on the right. In the test, all of them are random. We see which one the answers follow, make that one random in the training, and train again, until
+**Test.** Color, texture, size and place all give the shape away: rectangles are dark red, striped, large and on the left, circles yellow, dotted, medium and in the middle, triangles blue, checkered, small and on the right. In the test, all of them are random. We see which one the answers follow, make that one random in the training, and train again, until
 only the shape is left. Our small network from scratch and EfficientNet-B0 pretrained, three trainings per step.
 
 **Prediction.** At every step but the last, one hint is followed in at least 60% of the images and the shape in less than 50% (guessing: 33%). The order: color, then texture or size, then place. After the last one, the shape is followed in at least 95%.
