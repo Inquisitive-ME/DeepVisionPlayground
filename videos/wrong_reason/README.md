@@ -3,6 +3,8 @@
 We train a network on images in which the color almost always gives the shape away: reddish rectangles, greenish circles, bluish triangles. It predicts every shape
 correctly. But does it look at the shape, or only at the color?
 
+This belongs to the video [My Neural Network Thinks This Circle Is a Triangle](https://youtu.be/RsTfAzQf5PQ).
+
 ## Run it
 
 [Set it up](../README.md#set-it-up-once) first. Then train two networks, about 5 minutes each on an RTX 3090:
