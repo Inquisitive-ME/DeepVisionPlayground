@@ -5,7 +5,7 @@ see, and ideas for your own experiments. No knowledge of the rest of the reposit
 
 | Folder | Question | Read more |
 |---|---|---|
-| [stuck_network](stuck_network/) | It names every shape right. Why are its centers still a few pixels off? | [Report 12](../docs/reports/12_wrong_error.md) |
+| [stuck_network](stuck_network/) | It names every shape correctly. Why are its centers still a few pixels off? | [Report 12](../docs/reports/12_wrong_error.md) |
 | [left_half](left_half/) | Trained only on shapes on the left, does it find them on the right? | [Report 1](../docs/reports/01_coordinates_vs_heatmap.md) |
 
 More folders come with the videos.

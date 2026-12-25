@@ -1,0 +1,155 @@
+{
+ "what": "4,000 images per network and side (1,000 per size group 20-40, 40-64, 64-96, 96-128 px), test seed 20270104, on the processor, December 24, 2026",
+ "results": {
+  "dense_left": {
+   "center_x_range": [
+    0.0,
+    0.5
+   ],
+   "trainings": [
+    {
+     "run": "left_dense_s1",
+     "mean_px": 0.194,
+     "accuracy": 0.9975
+    },
+    {
+     "run": "left_dense_s2",
+     "mean_px": 0.252,
+     "accuracy": 0.99675
+    },
+    {
+     "run": "left_dense_s3",
+     "mean_px": 0.198,
+     "accuracy": 0.99825
+    }
+   ],
+   "mean_px": 0.215,
+   "accuracy": 0.9975
+  },
+  "dense_right": {
+   "center_x_range": [
+    0.5,
+    1.0
+   ],
+   "trainings": [
+    {
+     "run": "left_dense_s1",
+     "mean_px": 34.121,
+     "accuracy": 0.65825
+    },
+    {
+     "run": "left_dense_s2",
+     "mean_px": 30.834,
+     "accuracy": 0.60475
+    },
+    {
+     "run": "left_dense_s3",
+     "mean_px": 33.424,
+     "accuracy": 0.7395
+    }
+   ],
+   "mean_px": 32.793,
+   "accuracy": 0.6675
+  },
+  "dense_edge": {
+   "center_x_range": [
+    0.7,
+    1.0
+   ],
+   "trainings": [
+    {
+     "run": "left_dense_s1",
+     "mean_px": 67.629,
+     "accuracy": 0.5295
+    },
+    {
+     "run": "left_dense_s2",
+     "mean_px": 60.679,
+     "accuracy": 0.473
+    },
+    {
+     "run": "left_dense_s3",
+     "mean_px": 66.754,
+     "accuracy": 0.55975
+    }
+   ],
+   "mean_px": 65.021,
+   "accuracy": 0.52075
+  },
+  "average_left": {
+   "center_x_range": [
+    0.0,
+    0.5
+   ],
+   "trainings": [
+    {
+     "run": "left_average_s1",
+     "mean_px": 0.085,
+     "accuracy": 0.99975
+    },
+    {
+     "run": "left_average_s2",
+     "mean_px": 0.095,
+     "accuracy": 1.0
+    },
+    {
+     "run": "left_average_s3",
+     "mean_px": 0.089,
+     "accuracy": 1.0
+    }
+   ],
+   "mean_px": 0.09,
+   "accuracy": 0.99992
+  },
+  "average_right": {
+   "center_x_range": [
+    0.5,
+    1.0
+   ],
+   "trainings": [
+    {
+     "run": "left_average_s1",
+     "mean_px": 0.091,
+     "accuracy": 0.999
+    },
+    {
+     "run": "left_average_s2",
+     "mean_px": 0.099,
+     "accuracy": 1.0
+    },
+    {
+     "run": "left_average_s3",
+     "mean_px": 0.092,
+     "accuracy": 1.0
+    }
+   ],
+   "mean_px": 0.094,
+   "accuracy": 0.99967
+  },
+  "average_edge": {
+   "center_x_range": [
+    0.7,
+    1.0
+   ],
+   "trainings": [
+    {
+     "run": "left_average_s1",
+     "mean_px": 0.111,
+     "accuracy": 0.99675
+    },
+    {
+     "run": "left_average_s2",
+     "mean_px": 0.114,
+     "accuracy": 1.0
+    },
+    {
+     "run": "left_average_s3",
+     "mean_px": 0.106,
+     "accuracy": 0.99975
+    }
+   ],
+   "mean_px": 0.11,
+   "accuracy": 0.99883
+  }
+ }
+}

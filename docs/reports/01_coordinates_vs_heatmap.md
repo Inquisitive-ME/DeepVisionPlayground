@@ -132,6 +132,24 @@ networks with several averages.
 It also works because "center" means the center of mass here, for all three shapes. It would not find the
 handle of a cup.
 
+## Trained only on the left half
+
+What does a network learn about positions? We trained both kinds again, but with every shape's center in the left half of the image, and then tested
+them on both halves (mean error and shapes named correctly, three trainings each, 4,000 new images per row):
+
+| Center of the shape in the | Dense layers | Average |
+|---|---:|---:|
+| left half, as in training | 0.21 px, 99.8% | 0.09 px, over 99.9% |
+| right half | **32.8 px, 66.8%** | **0.09 px, over 99.9%** |
+| right 30% of the image | 65.0 px, 52.1% | 0.11 px, 99.9% |
+
+A dense layer has its own weights for every position, so it learns every position separately. The weights for the right side of the image never saw
+a shape, and the further right a shape lies, the worse it gets. The 1x1 convolution has the same 129 weights for every cell, so what it learns on the left also works
+on the right. [Try it yourself](../../videos/left_half/).
+
+That is only about positions. On shapes larger than any in the training, the dense layers did better than the average: 0.85 against 4.7 px
+(trained on 20 to 64 px, tested on 96 to 128 px, three trainings each).
+
 ## Does this need a network at all?
 
 **Not on these images.** Here is a hand-written finder with no training at all: blur the image a little, split the
@@ -227,6 +245,7 @@ python -m scripts.classical_finder --test-seed 20270114 --test-images '{"add_noi
 python -m scripts.make_report_figures
 ```
 
-The scores on changed images are in [`data/01_changed_images.json`](data/01_changed_images.json), those of the hand-written
+The left-half test is in [`data/01_left_half.json`](data/01_left_half.json), and the files to train both networks are in
+[`videos/left_half`](../../videos/left_half/). The scores on changed images are in [`data/01_changed_images.json`](data/01_changed_images.json), those of the hand-written
 finders in [`data/01_hand_written.json`](data/01_hand_written.json). The numbers behind the two
 earlier versions are in [`data/01_coordinates_vs_heatmap.json`](data/01_coordinates_vs_heatmap.json).
