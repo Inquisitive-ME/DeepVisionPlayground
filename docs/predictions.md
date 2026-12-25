@@ -3390,3 +3390,17 @@ only the shape is left. Our small network from scratch and EfficientNet-B0 pretr
 **Refuted if** the network goes by the shape in more than 60% of the images while a hint is still left.
 
 **Result:** open.
+
+## 115. Why does the heatmap go back up to 64 x 64 cells?
+
+**Written:** December 25, 2026, before these trainings started. The question for the video: the heatmap network goes down to 4 x 4 cells and then up to 64 x 64. Why not only to 16 x 16?
+
+**Test.** The network, images and training of 76, but the way back up stops at 32 x 32 or 16 x 16 cells. The peak in the target stays 1.5 cells wide, the search for peaks 3 x 3 cells. Three trainings each. Also on two circles that are 24, 20 and 16 px apart.
+
+**Prediction.** Images with everything correct (64 x 64: 99%):
+- *The video session:* 97 to 99% with 32 x 32, 88 to 95% with 16 x 16. The center stays below 1 px, because the offset takes care of it. What gets lost are shapes that are close together: with cells of 16 px, two centers 24 px apart have no valley between their peaks. Less than 20% at 24 px.
+- *Mine:* 98 to 99% and 94 to 98%, because in these images the centers are never closer than 24 px and rarely closer than 40. The rest as above.
+
+**Refuted if** 16 x 16 cells get at least 98%.
+
+**Result:** open.
