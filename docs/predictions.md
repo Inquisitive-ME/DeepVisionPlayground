@@ -1785,3 +1785,26 @@ instead of one per cell (as from YOLOv2 on), and with 16 x 16 cells. 15,000 step
 **Refuted if** the lead of the convolution in AP50 with *shared10* is less than half of its lead with *apart10*. Then the shared cells explain the difference.
 
 **Result:** open.
+
+## 62. Is a bigger, well-known network better than our small one?
+
+**Written:** December 24, 2026, before these trainings started. Richard expected the well-known models to beat ours, because they are bigger, and asked for EfficientNetV2 and the other MobileNets.
+55 only compared two ends of the same model. Known from 55: EfficientNet-B0, pretrained, with our head: 0.47 px and 100% with 1,000 images, 0.15 px and 100% with 10,000. Known from other tests with
+other settings: our averaging network needs endless images for its 0.05 px, and gets 45% of the shapes correct with 1,000 diverse images.
+
+**Test.** One training each, ours three. Same images, same number of steps, same losses and recipe as in 55:
+- *ours:* the averaging network, four convolutions, 98,436 parameters, from scratch, because there are no ImageNet weights for it
+- *more versions:* MobileNetV2, MobileNetV3 large, MobileNetV4 small and EfficientNetV2-S (20 million parameters), with our head, and pretrained also with the usual one
+- *a finer grid:* EfficientNet-B0 and MobileNetV3 small, cut off at their last 16 x 16 feature map. Their full versions end with 8 x 8, ours has 16 x 16.
+- *1.5 million images, each seen once:* ours, and EfficientNet-B0 with both grids
+
+**Prediction.**
+- With 100, 1,000 and 10,000 images, the pretrained EfficientNet-B0 beats ours clearly: more shapes correct at each, and at least twice as close with 1,000 and 10,000.
+- From scratch with 10,000 images, ours is within a factor of 1.5 of EfficientNet-B0 in the center (0.37 px), but gets fewer shapes correct.
+- With 1.5 million images, ours is closer than EfficientNet-B0 with its 8 x 8 grid. With 16 x 16, EfficientNet is as close as ours, within 30%.
+- The finer grid brings the center at least 1.3 times closer with 10,000 images. All shapes stay above 99% correct.
+- EfficientNetV2-S is not better than B0 with 10,000 images, pretrained: within a factor of 1.3 in the center. Of the MobileNets, V4 small is the closest.
+
+**Refuted if** ours beats the pretrained EfficientNet-B0 with 10,000 images in the center. Then size and ImageNet are worth nothing here.
+
+**Result:** open.
