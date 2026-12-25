@@ -2683,3 +2683,22 @@ The settings are chosen on 200 images again and tested on the same 1,000 as the 
 - *Ten shapes from 69, at least 93 and 88%, better than every network of 77:* yes, 97.1 and 96.2%, against 88.3 and 85.7% for the best of them.
 
 What stopped the first version was not that it was a rule. Most of the gap between 27 and 92% came from a rule that nobody had looked at closely.
+
+## 94. Does a heatmap need the focal loss?
+
+**Written:** December 25, 2026, before these trainings started. The question comes from the video session: RetinaNet (2017) built a detector around the focal loss, YOLOv3 (2018) lost about 2 points with it. Our heatmap uses CenterNet's version. In 76, with one to five shapes in every image, that network gets 99.3, 99.1 and 98.6% of the images
+completely correct. Only 1 to 5 of its 4,096 cells are centers.
+
+**Test.** The same network, images and training, three trainings each, only the error for the map changes:
+- *map_bce*: binary cross-entropy against the same Gaussian peaks, added up over the cells and divided by the number of shapes, like the focal loss.
+- *map_bce_mean*: the average over all cells, which is what PyTorch does if nobody says anything.
+- *map_bce_peaks*: like *map_bce*, but a cell counts up to 100 times more, the closer it is to a center.
+
+**Prediction.**
+- *map_bce* gets at least 97%, so the focal loss is worth at most 2 points here. The video session expects that it learns a lot slower and ends at 95% or more.
+- *map_bce_mean* is the worst, 80 to 97%, because its error is so small next to the others.
+- *map_bce_peaks* gets 95 to 99%, a little less exact.
+
+**Refuted if** *map_bce* stays below 95%. Then a heatmap with this few centers does need the focal loss.
+
+**Result:** open.
