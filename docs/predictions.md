@@ -3282,3 +3282,21 @@ Every set gets its own learning rate, then three trainings, as in 108. In all th
 **Refuted if** *gray* stays below 60% with 1,000 diverse and 99,000 similar images. Then a shortcut that is correct in 82% of the images is enough to keep the network from learning the shape.
 
 **Result:** open.
+
+## 111. From dense layers to YOLO's grid, one step at a time
+
+**Written:** December 25, 2026, before these trainings started. The idea for the video: the dense layers sort their answers by themselves, every answer gets an area of the image. What if we tell every answer its area from the start? Then the areas are a grid, and a dense head turns into YOLO's in a few steps. It also happened like that: the first YOLO
+(Redmon et al., 2016) predicts its 7 x 7 grid with dense layers, the second one (2017) replaces them with convolutions. Known (109, one training each): dense layers with 5, 10 and 20 answers 79, 84 and 84%, *yolo_8* 96.5%.
+
+**Test.** The images, body, training and scores of 109, always 8 x 8 = 64 answers, three trainings each:
+1. *dense_big_64:* dense layers with 64 answers, and the cheapest pairing decides who is responsible. Only more answers.
+2. *dense_grid_8:* no pairing anymore. Answer k is responsible for the shape whose center lies in cell k.
+3. *dense_offset_8:* every answer only says where in its own cell the center is, not where in the image.
+4. *own_grid_8:* every answer only reads the features of its own cell, not all of them. 17.1 million parameters become 0.7 million.
+5. *yolo_8:* all cells share the same weights, 0.19 million. Checked: if every cell of 4 gets the same weights, it gives exactly the answers of 5.
+
+**Prediction.** Images with everything correct: 80 to 86%, 82 to 90%, 86 to 93%, 92 to 96%, and 96.5% for the last one. The largest step is the one from 3 to 4, because all 64 answers of the dense layers still have to share the same 256 numbers.
+
+**Refuted if** the steps do not get better in this order by more than the differences between trainings, or if another step brings more than the one from 3 to 4.
+
+**Result:** open.
