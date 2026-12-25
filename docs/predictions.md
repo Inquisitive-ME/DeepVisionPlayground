@@ -3310,7 +3310,7 @@ So similar images hurt at every learning rate. But several remedies had looked u
 | 3,000 more | 77% (75, 78, 78) |
 | 10,000 more similar ones | 41% (46, 37, 41) |
 
-3e-2 was the best rate for 30 and 1,000 times, half of every batch, only the 1,000 diverse and 1,000 more, and it was the highest one tried. 1e-1 for those is running.
+3e-2 was the best rate for 30 and 1,000 times, half of every batch, only the 1,000 diverse and 1,000 more, and it was the highest one tried. 1e-1 is worse for 1,000 times (90 instead of 98%) and for only the 1,000 diverse (71 instead of 86%, both on the development images). The other three were not tried at 1e-1.
 
 ## 109. Five ways to answer: more answers than shapes, a grid like YOLO's, and questions like DETR's
 
@@ -3549,7 +3549,8 @@ For the image cat2-elephant1, the best single predictions are, in the order of t
 - *Random color alone brings the texture in at least 60%:* yes for two of three, ViT-B/32 56%. *Both random bring the shape in at least 90%* and *5% exceptions at least 60%:* yes for the pretrained ones, no for our small network. In 96,000 images shown, it does not learn the shape well enough: with both random, it only gets 86 to 97% where all hints agree.
 - *Mixed pieces below 10%:* yes, 0 to 10%.
 - **Training the whole network on images with a shortcut takes the shape away.** In all five pretrained networks, going by the shape falls from 37 to 62% with only the last layer learning to 9 to 21%.
-- Other learning rates (three times lower and higher, one training each) change the shares by up to 12 points, but none of these statements.
+- Other learning rates (three times lower and higher, one training each) change the share of the shape by up to 12 points. Color and texture move more: ViT-B/32 goes by color in 99% at one of them, EfficientNet in 61% (texture 33%). So which of the two is ahead in a pretrained network depends on the rate. That the color wins from scratch, and that the
+  shape loses in all of them, does not.
 
 ## 114. Take one hint away, and the network takes the next one
 
