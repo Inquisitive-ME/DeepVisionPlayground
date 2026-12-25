@@ -2400,7 +2400,7 @@ correctly, but finds only 95% of the touching ones, and 73 showed that it merges
 
 - *long* 70 to 90%: yes. *wide* and *skip* 60 to 80%: no, both are better.
 - *fine* 70 to 90%, and *fine+skip* the best one with at least 90%: no. The finer grid doesn't help at all, it makes things worse.
-- On 1,000 images, a difference of 3 points can be chance. So clean, *long* and *skip* are level with the rule, and with noise, *long* is ahead.
+- On 1,000 images, a difference of 3 points can be chance. So clean, *long* and *skip* are level with the rule, and with noise, *long* is ahead. (Of the first version of the rule. A better one is tested in 93.)
 - Touching shapes in their own colors stay with the rule: 100%, against 89% at best.
 
 ## 78. Heaps of touching shapes in one color: where does the rule give up?
@@ -2421,7 +2421,7 @@ The rule loses 3 to 10 points more with noise, the network at most 3. They are l
 
 **Refuted if** the rule is still ahead with 20 or 30 shapes.
 
-**Result:** open.
+**Result:** open for the network. The rule gets 98.5, 90.9, 74.9, 49.0 and 27.2% clean and 98.1, 89.7, 71.2, 42.4 and 22.4% with noise. **These numbers say little about rules in general:** this rule has a gap that gets worse with every shape. See 93 for a better one.
 
 ## 79. Each of YOLO's augmentations on its own
 
@@ -2639,5 +2639,22 @@ the shape category has hardly moved, 1.05 at the end, and guessing is 1.10. In 5
 - So YOLO keeps two advantages: it needs fewer than a tenth of the training steps, and with 1,000 images it doesn't need any augmentation (98.6%).
 
 **Refuted if** *ours_deepwide* stays below 85% with 10,000 images and YOLO's changes. Then it is not the length of the training.
+
+**Result:** open.
+
+## 93. A better rule for touching shapes
+
+**Written:** December 25, 2026, before the test on the 1,000 images of 69 and 78. The video session found that the rule fails with many shapes mostly because of a gap in it: it only looks at the outer outline, so a ring of shapes stays in one piece. Reading my own code, I found more: it stops after 9 cuts in a row, looks at the 6 deepest
+dents only, and can't cut a single shape off a large heap. And it names a piece only by how much of its tightest box it fills. The network of 83 had been improved several times by then, the rule only once.
+
+**Test.** The second version opens every hole at its thinnest wall, cuts without those limits, and names a piece by the rectangle, ellipse or triangle that overlaps it most. Developed on other images (seen there, 50 to 200 images each, clean: 98, 96, 97 and 98% of the images completely correct with 5, 10, 20 and 30 shapes. First version: 92, 73, 47 and 22%).
+The settings are chosen on 200 images again and tested on the same 1,000 as the network, clean and with noise. Also on ten touching shapes in one color from 69.
+
+**Prediction.**
+- Clean: at least 94% for every number of shapes. Level with the network with up to 20 shapes (3 points), ahead with 30.
+- With noise, 3 to 8 points less than clean, so a little behind the network.
+- Ten shapes from 69: at least 93% clean and 88% with noise, better than every network of 77.
+
+**Refuted if** the rule stays more than 5 points behind the network with 30 clean shapes.
 
 **Result:** open.
