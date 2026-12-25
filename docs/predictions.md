@@ -2962,4 +2962,23 @@ So three things together bring a network with 166,516 parameters from 39 to 97% 
 
 **Refuted if** *ours_deep* gets within 5 points of *ours_deep_fine*. Then 98 was about the learning rate and not about the cells.
 
-**Result:** open.
+**Result, only mirrored (December 25, 2026): not refuted. The finer map wins by 46 points, with the best learning rate for both.** 1,000 images, three trainings with the best rate, on the test images, next to the old numbers with 1e-3:
+
+| | Best rate | Shapes correct | The three trainings | Center | With 1e-3 |
+|---|---:|---:|---|---:|---:|
+| *ours*, 98,436 parameters | 1e-2 | **69%** | 64, 60, 84 | 0.4 px | 46% |
+| *ours_deep*, 4 x 4 cells | 1e-4 | 40% | 40, 40, 41 | 2.5 px | 41% |
+| *ours_deep*, enlarged to 640 px, 10 x 10 cells | 3e-3 | 87% | 87, 87, 87 | 0.7 px | 86% |
+| ***ours_deep_fine*, 16 x 16 cells** | 1e-3 | **87%** | 88, 87, 85 | 0.5 px | 87% |
+| *ours_deepwide*, 4 x 4 cells, 2.58 million | 3e-4 | 45% | 51, 44, 42 | 1.0 px | 41% |
+| *ours_deepwide_fine*, 16 x 16 cells, 2.32 million | 1e-3 | 85% | 84, 85, 87 | 0.3 px | |
+| EfficientNet-B0 from scratch | 3e-3 | **94%** | 94, 94, 94 | 0.7 px | 87% |
+
+- *The finer map still wins by at least 10 points:* yes. With 4 x 4 cells, all five rates give 41 to 42% on the development images. So here it really is the cells.
+- *Enlarged images still help the network with 4 x 4 cells:* yes, by 47 points.
+- *The large ones want 1e-4 or 3e-4:* only the one with 4 x 4 cells.
+- *ours gains less than 10 points:* no, 23. It wants ten times the rate, and its three trainings are far apart. Its rate is at the edge of what I tried.
+- *ours_deepwide_fine gets more than the small one with the same map:* no. 14 times as many parameters bring nothing for the shapes, only a closer center.
+- *EfficientNet gains less than 5 points:* no, 7.
+
+With YOLO's changes: open.
