@@ -2828,4 +2828,17 @@ of the original image instead of 127.
 
 **Refuted if** A stays below 50% and B above 75%. Then neither the finer map nor the smaller view is the reason.
 
-**Result:** open.
+**Result (December 25, 2026): not refuted. The finer map is the reason. Enlarging the images is not even needed.** 1,000 images, only mirrored, short training, three trainings each:
+
+| | Coarsest map | A cell sees | Shapes correct | Center |
+|---|---:|---:|---:|---:|
+| *ours_deep*, 256 px | 4 x 4 | 127 px | 41% (40, 41, 43) | 1.2 px |
+| *ours_deep*, enlarged to 640 px (84) | 10 x 10 | 51 px | 86% (89, 81, 88) | 0.9 px |
+| **A, 256 px, finer map** | **16 x 16** | 127 px | **87%** (88, 88, 85) | **0.5 px** |
+| B, 640 px, one more step down | 5 x 5 | 102 px | 61% (72, 62, 49) | 0.9 px |
+
+- *A at least 70% (the video session):* yes. I had said 50 to 75%.
+- *B back to about 40% (the video session):* only partly, 61%, and the three trainings are far apart. I had said 55 to 80%.
+- So this network learned so slowly because it squeezed everything through 4 x 4 cells, not because the images were small. With 16 x 16 cells, it takes half the time per image of the enlarged version, too, and is closer to the center.
+
+In the full-length training of 92, the network with 4 x 4 cells learns the shapes as well. So the coarse map costs time, not ability.
