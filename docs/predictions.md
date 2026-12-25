@@ -3251,3 +3251,25 @@ I expect less from more answers for the dense layers, because all of them read t
 **Refuted if** dense layers or the soft-argmax get within 5 points of the heatmap with 10 or 20 answers.
 
 **Result:** open.
+
+## 110. The data study in gray
+
+**Written:** December 25, 2026, before these trainings started. The question: a random hue repairs the similar images completely, so clearly the network struggles because of the shortcut over the color. What if it never saw a color, only brightness? Measured beforehand on the colors of the similar images: red rectangles are 93 bright on average
+(0 to 255), green circles 142, blue triangles 62. Guessing the shape from the brightness alone is correct for 82% of them, so gray weakens the shortcut but does not remove it. And in 6% of the diverse images, shape and background differ by less than 5 of 255 in gray (12% by less than 10), in color never by less than 10.
+
+**Test.** The averaging network of the data study, which gets the brightness in all three channels, in training and test.
+- *gray:* 1,000 diverse and 99,000 similar images, only similar ones, 10,000 diverse, 3,000 diverse, 3,000 diverse and 7,000 similar, only 1,000 diverse.
+- *light:* the same in gray, and in the training every image gets another contrast and brightness and half of them are inverted. That is what the random hue is for colors.
+
+Every set gets its own learning rate, then three trainings, as in 108. In all the other videos, the color never tells the shape, so there is no such shortcut. There, gray only takes information away, or makes it easier with few images: *ours_deep_fine* with 1,000 images and 4 times the weight (107), once in gray, only mirrored and with YOLO's changes.
+
+**Prediction.**
+- *gray, 1,000 diverse and 99,000 similar:* 80 to 97%, far more than the 44% in color, because 18% of the similar images can't be explained by the brightness, so the network has to look at the shape. *Only similar ones:* 70 to 95%.
+- *light:* at least 95% for both, but less than the 100% of the random hue.
+- *gray, 10,000 diverse:* 95 to 99%, less than the 99.8% in color, because of the shapes that almost disappear.
+- *Only 1,000 diverse:* within 5 points of the 87% in color.
+- The bench network within 2 points of its 98% in color.
+
+**Refuted if** *gray* stays below 60% with 1,000 diverse and 99,000 similar images. Then a shortcut that is correct in 82% of the images is enough to keep the network from learning the shape.
+
+**Result:** open.
