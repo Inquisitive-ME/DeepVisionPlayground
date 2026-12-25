@@ -3291,7 +3291,28 @@ I expect less from more answers for the dense layers, because all of them read t
 
 **Refuted if** dense layers or the soft-argmax get within 5 points of the heatmap with 10 or 20 answers.
 
-**Result:** open.
+**Result at 1e-3 (December 25, 2026): not refuted.** Three trainings each, five where it says so. The number behind the slash is for images with five shapes:
+
+| | Everything correct | The trainings | Center |
+|---|---:|---|---:|
+| Heatmap (76, 106) | **99%** / 97% | 99.3, 99.1, 98.6, 99.2 | 0.47 px |
+| *yolo_8* | **96.5%** / 91% | 96.5, 96.5, 96.5 | 0.47 px |
+| *yolo_16* | 95.6% / 90% | 95.0, 95.5, 96.3 | 0.54 px |
+| *yolo_4*, two centers share a cell in 3% of the images | 94.2% / 87% | 94.1, 94.5, 94.0 | 0.52 px |
+| *detr_20* | 94.2% / 84% | 93.2, 94.7, 94.6 | 1.02 px |
+| *detr_5* | 92.0% / 78% | 92.5, 92.6, 90.8 | 1.24 px |
+| Dense layers, 20 answers | 84.8% / 62% | 83.9, 85.7, 84.9 | 1.42 px |
+| Dense layers, 10 answers | 82.1% / 52% | 83.7, 81.8, 80.8 | 1.48 px |
+| Dense layers, 5 answers (76), five trainings | 79% / 43% | | 1.6 px |
+| Soft-argmax, 10 answers | 78.9% / 52% | 83.7, 74.0, 78.9 | 1.42 px |
+| Soft-argmax, 20 answers | 78.7% / 45% | 78.5, 75.6, 82.1 | 1.49 px |
+| Soft-argmax, 5 answers (76), five trainings | 77% / 44% | | 1.7 px |
+
+- *Dense layers with 20 answers:* mine (78 to 84%) and the video session's (83 to 90%) both nearly fit, 84.8%. With 64 answers it is 82% again (111). *Soft-argmax with 20:* below the video session's 80 to 88%, at the bottom of mine.
+- *yolo_16 at least 97%, yolo_8 lower:* no, the coarser grid is the better one. With 4 x 4 cells, shared cells cost it the images it cannot get.
+- *DETR:* as expected, and better with 20 questions than with 5.
+
+Other learning rates follow, and for DETR also the settings of the original and longer trainings (116).
 
 ## 110. The data study in gray
 
