@@ -3514,6 +3514,12 @@ and one loss at the end. The original (Carion et al., 2020) has a loss after eve
 dense layers, 92.0 to 94.2% for DETR. The original DETR has many more questions than objects in nearly every photo. *Control:* 200 questions and 200 dense answers, everything else the same, 15,000 steps, one training each, compared on separate images. My guess: DETR 30 to 40% instead of 27, the dense layers less than 6% instead of 2. If DETR gains
 more than 3 points, the long trainings use 200 questions.
 
+**Result of the control (December 25, 2026), one training each, 1,000 separate images:** DETR with 200 questions 35.0%, with 100 it was 29.9, 27.5 and 25.7% (test images 32.9 against 28.5, 27.1 and 26.5%). That is more than 3 points, so the long trainings use 200 questions. The dense layers with 200 answers 1.0%, with 100 answers 1.0 to 1.2%: spare
+answers do not help them here. My guess of 30 to 40% was correct, the one for the dense layers (under 6%), too.
+
+**Settings, 15,000 steps, one training each:** with up to five shapes and 20 questions on separate images: 1e-3 92.4%, 3e-4 89.3 and 90.3%, 1e-4 69.9%, 3e-3 6.3%. A loss after every layer at 3e-4 89.6%, with six layers 91.4%. With up to 100 shapes at 3e-4 13.2%, with a loss after every layer 15.3%. So the low rate of the paper is too low for
+this short training. A loss after every layer at 1e-3 is still running.
+
 **Result:** open.
 
 ## 117. Can a network see the cat in the elephant skin without getting worse on normal photos?
