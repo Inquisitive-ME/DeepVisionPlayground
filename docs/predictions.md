@@ -3506,6 +3506,8 @@ crops), random filters, swapped amplitudes, painting styles, and the best two to
 **Counts as "both"** if the shape bias is at least 50% and normal photos are at most 1 point worse than with the normal training, on average of three trainings. I expect that none of the single ones gets there, and give two together 1 in 3. Whatever comes out holds for 100 categories and small images. It isn't
 a comparison with the state of the art.
 
+**Changed before any training (December 25, 2026):** first all arms with ResNet-18, 60 epochs, because the machine is only there until tonight. Then ResNet-50 for the normal training and the best arms. The prediction stays the same for both. The painting styles follow when there are paintings that may be used.
+
 **Result:** open.
 
 ## 118. ImageNet or COCO: do the photos decide what a network goes by?
@@ -3524,5 +3526,7 @@ datasets.
 **Refuted if** the shape bias of the two is less than 5 points apart, or ImageNet is ahead. Then it's not special to ImageNet.
 
 **One weakness, known before:** the enlargement of small objects blurs them. So if COCO is ahead, ImageNet photos with the same blur need a test, too, before anybody says that it's the choice of photos.
+
+**Details, fixed before any training:** 1,000 photos for every category and dataset, 150 epochs, 50 other photos per category for choosing the rate, 50 for the test. No COCO photo is in both.
 
 **Result:** open.
