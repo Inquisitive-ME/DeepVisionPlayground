@@ -3624,3 +3624,21 @@ datasets.
 **Details, fixed before any training:** 1,000 photos for every category and dataset, 150 epochs, 50 other photos per category for choosing the rate, 50 for the test. No COCO photo is in both.
 
 **Result:** open.
+
+## 119. Why is a weight of 10 not the same as showing the images 10 times as often?
+
+*December 25, 2026, before any of these trainings.* The question comes from the video session. With 1,000 diverse and 99,000 similar images (108), the weight of 10 for the diverse ones gets 52%, showing them 10 times as often 84%. On average, both give the same gradient: the diverse images are 9.2% of the loss. The weighted loss is divided by the average weight of
+the whole set, always the same number, not by the weights in the batch.
+
+**Its two ideas:** A, 37% of the batches contain no diverse image at all, and those steps only teach the shortcut. B, with the weight, the network sees 15,000 diverse images in the whole training, with the repetition 138,000.
+
+**Known already (without a weight):** exactly one diverse image in every batch gets 44%, the same as one on average.
+
+**Test,** weight 10, 1e-2, one training each: exactly one diverse image in every batch; batches of 1,000 for 15,000 steps, so ten times as many views; the same without a weight, as a control; batches of 1,000 for only 1,500 steps, so the same number of views as before, but with ten in every batch; and batches of 100 for 150,000 steps, ten times the
+views with one noisy image at a time.
+
+**The video session expects** less than 60% for one in every batch and more than 75% for batches of 1,000. **I expect** less than 60%, 80 to 95%, 45 to 65% for the control, 45 to 60% for the short one, and 60 to 80% for the long one.
+
+**What it would mean:** if the short one gets to 80%, it is the noise of a single image, if the long one does, it is the number of views. If the control without a weight gets there, too, the weight has nothing to do with it.
+
+**Result:** open.
