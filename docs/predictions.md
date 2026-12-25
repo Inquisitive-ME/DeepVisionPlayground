@@ -2406,3 +2406,20 @@ YOLO is the comparison, only mirrored (79) and with everything. It enlarges the 
 **Refuted if** *ours_deepwide* reaches YOLO within 2 points under the same conditions with 1,000 images. Then it was the size, and nothing about YOLO's design.
 
 **Result:** open.
+
+## 81. Does the main point of the data study hold for more than colors?
+
+**Written:** December 24, 2026, before these trainings started. The question comes from the video session. In 38 to 53, "similar" always meant that the color gave the shape away.
+
+**Test.** The averaging network of the data study, 15,000 steps, three trainings each. 1,000 diverse images and 99,000 that are similar in one thing, all in random colors: *size* (20 to 40 px instead of 20 to 128), *place* (all centers in the left 30%), *rotation* (rectangles and triangles always upright). Tested on diverse images.
+For each: nothing done, not a single diverse image, 10,000 diverse ones added, the diverse ones in 30% of every batch, and every image moved (turned, zoomed and shifted at random, half of the images each), with and without diverse images. *Place* also with dense layers.
+
+**Prediction.** Shapes correct, unless it says px:
+- *place*: harmless for this network, at least 99% and less than 0.3 px off even without a single diverse image, because its weights are the same everywhere. Dense layers with 1,000 diverse images are more than 5 px off, and moving the images brings them below 1 px.
+- *rotation*: 85 to 97% with nothing done, 60 to 80% without any diverse image. Moving gets at least 99%.
+- *size*: 80 to 95% with nothing done, 50 to 75% without any diverse image. Moving gets at least 98%.
+- In all three, moving helps at least as much as 10,000 new diverse images. So the main point holds: find out what is missing, then add exactly that.
+
+**Refuted if** moving stays more than 3 points behind 10,000 diverse images for size or rotation.
+
+**Result:** open.
