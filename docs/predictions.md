@@ -2179,7 +2179,16 @@ Scored on 1,000 new images of every case. An image is correct if all ten shapes 
 
 **Refuted if** the rule is within 3 points of the network with touching shapes in one color and noise. Then even heaps of ten shapes are no reason for a network.
 
-**Result:** open.
+**Result (December 25, 2026): refuted. The rule wins in all eight cases.** Images with everything correct, for the network three trainings:
+
+| | Rule | Network |
+|---|---:|---:|
+| Separate, clean (own colors / one color) | 100 / 100% | 92 to 98 / 93 to 97% |
+| Separate, noise | 99.1 / 99.9% | 88 to 96 / 91 to 98% |
+| Touching, own colors (clean / noise) | 100 / 98.9% | 54 to 75 / 50 to 74% |
+| **Touching, one color (clean / noise)** | **85.7 / 80.2%** | **53 to 67 / 51 to 70%** |
+
+I had expected the network to win the last row, with at least 88 and 80%. It finds 94.5 to 98% of the touching shapes, but with ten of them in every image, that is not enough. 77 gives it a second try, and 83 a third one.
 
 ## 70. A tiny network with our rules built in
 
@@ -2348,7 +2357,23 @@ technique and the body at the same time.
 
 **Refuted if** *average_big* or *dense_big* gets within 3 points of the heatmap. Then the body made the difference in 68, and not the technique.
 
-**Result:** open.
+**Result (December 25, 2026): not refuted. The technique makes the difference, but a bit more than half of the gap came from the body.** Images with everything correct, three trainings each:
+
+| | On four convolutions (68) | On the body of the heatmap network | With five shapes in the image |
+|---|---:|---:|---:|
+| Dense layers | 49% | **79%** (77.1, 79.5, 79.7) | 42% |
+| Soft-argmax | 54% | **78%** (80.5, 67.6, 85.3) | 48% |
+| Heatmap | 11% (10.4, 10.7, 10.6) | **99%** | 97% |
+| Heatmap with one shared sum | | 98.4% (98.6, 98.1, 98.3) | 95% |
+
+- *average_big 60 to 85%, dense_big 50 to 75%, both at least 10 points behind:* yes, except that the dense layers do better than I expected. Both stay 20 points behind and are level with each other. The IoU is 0.82 and 0.84, against 0.94.
+- *map_small 10 to 50%:* yes, at the very bottom. The technique alone does nothing if a cell can't see the shape.
+- *average_xy2 60 to 80%, average_xy a little less:* no. 52% (51.8, 48.5, 56.9) and 57% (59.4, 55.3, 57.3), against 54% without the position. Knowing the position doesn't help.
+- *Two identical circles, found in more than 60%:* no. 0% in all three trainings of *average_xy*, 19, 8 and 3% of *average_xy2*. On the bigger body, 93, 96 and 97% for the soft-argmax and 98, 99 and 96% for the dense layers. So what it takes is a cell that sees both circles, not a cell that knows
+where it is.
+- *map_softmax 95 to 99%:* yes.
+
+The soft-argmax varies a lot from training to training, so it gets two more. They will be added here.
 
 ## 77. Ten shapes: a second try for the network
 
@@ -2361,7 +2386,22 @@ correctly, but finds only 95% of the touching ones, and 73 showed that it merges
 
 **Refuted if** none of the five beats the rule on touching shapes in one color, clean or with noise.
 
-**Result:** open.
+**Result (December 25, 2026): not refuted, but only just. The longer training beats the rule on touching shapes in one color.** Images with everything correct, one training each:
+
+| | Clean | Noise | Separate shapes |
+|---|---:|---:|---:|
+| Rule | 85.7% | 80.2% | 99.1 to 100% |
+| First try (three trainings) | 53 to 67% | 51 to 70% | 88 to 98% |
+| *long* | **88.3%** | **85.7%** | 98.2 to 99.5% |
+| *skip* | 86.9% | 83.5% | 98.1 to 99.1% |
+| *wide* | 83.9% | 83.8% | 98.5 to 99.6% |
+| *fine+skip* | 75.3% | 71.7% | 92.5 to 96.7% |
+| *fine* | 50.8% | 50.6% | 92.3 to 94.5% |
+
+- *long* 70 to 90%: yes. *wide* and *skip* 60 to 80%: no, both are better.
+- *fine* 70 to 90%, and *fine+skip* the best one with at least 90%: no. The finer grid doesn't help at all, it makes things worse.
+- On 1,000 images, a difference of 3 points can be chance. So clean, *long* and *skip* are level with the rule, and with noise, *long* is ahead.
+- Touching shapes in their own colors stay with the rule: 100%, against 89% at best.
 
 ## 78. Heaps of touching shapes in one color: where does the rule give up?
 
