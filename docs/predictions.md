@@ -3503,6 +3503,10 @@ and one loss at the end. The original (Carion et al., 2020) has a loss after eve
 
 **Refuted if** DETR still gains more than 1 point per doubling at 240,000 steps. Then there is no conclusion yet.
 
+**Added on December 25, 2026, before the long trainings (noticed by the session that reviews the videos):** with up to 100 shapes, DETR has exactly 100 questions, and the dense layers have exactly 100 answers. So there are no spare ones, while the grid has 1,024 cells and the heatmap 4,096. In 109, spare answers helped: 79 to 85% for the
+dense layers, 92.0 to 94.2% for DETR. The original DETR has many more questions than objects in nearly every photo. *Control:* 200 questions and 200 dense answers, everything else the same, 15,000 steps, one training each, compared on separate images. My guess: DETR 30 to 40% instead of 27, the dense layers less than 6% instead of 2. If DETR gains
+more than 3 points, the long trainings use 200 questions.
+
 **Result:** open.
 
 ## 117. Can a network see the cat in the elephant skin without getting worse on normal photos?
