@@ -2409,6 +2409,9 @@ The soft-argmax varies a lot from training to training, so it and the dense laye
 | 3e-3 (three trainings) | 79% (78.5, 79.0, 78.8) | 65% (86.7, 30.0, 79.0) | 99% (99.2, 99.2, 99.3) |
 | 1e-2 (one training) | 69% | 77% | 98% |
 
+The first trainings again on 3,000 separate images, never used for training or testing, to choose the rate properly (3e-4, 1e-3, 3e-3, 1e-2): dense layers 55, 77.3, 77.4 and 68%, soft-argmax 75, 79, 86 and 75%, heatmap 97, 99.2, 98.9 and 98%. So 1e-3 is the choice for the heatmap and as good as any for the dense layers. For the soft-argmax it
+would be 3e-3, but that rate failed in one of three trainings (87, 30, 79%, 65% on average), so it keeps the rate next to it, 1e-3.
+
 The result holds at every rate. The worst heatmap training of all has 96.8%, the best one of the other two techniques 86.7%. For the soft-argmax, the higher rate gave the best single training and also by far the worst one, so 1e-3 stays.
 
 ## 77. Ten shapes: a second try for the network
