@@ -3718,3 +3718,21 @@ views with one noisy image at a time.
 **What it would mean:** if the short one gets to 80%, it is the noise of a single image, if the long one does, it is the number of views. If the control without a weight gets there, too, the weight has nothing to do with it.
 
 **Result:** open.
+
+## 120. The learning rate in the videos about boxes
+
+**Written:** December 25, 2026, before these trainings started, asked by the video session. Experiments 31, 32 and 44 used 1e-3 for every version. Known so far: the three heads from scratch with 1,500 epochs were trained once at 3e-4 and 3e-3, but not scored on the boxes, and with 44, the first four ways at 3e-4 are not better than at 1e-3.
+Seen while testing the script: the dense layers with 1,500 epochs get 0.967 at 3e-3 and 0.959 at 1e-3 on 100 separate images per size.
+
+**Test.**
+1. *One box (31, 32):* every version gets 3e-4, 1e-3, 3e-3 and 1e-2 with seed 1. The best average overlap (IoU) on 4,000 separate images decides. If it is the highest or lowest rate, the next one is tried, too. Then three trainings, scored on the test images of 31. Versions: from scratch and already trained on the center, each with 30, 100 and 300 epochs,
+for all three heads. The frozen one and the one that was never trained with one new layer. 1,500 epochs with a weight of 1 for the box, and 0.1 for width and height and for the four sides.
+2. *Four ways to write a box (44):* all six at 3e-4 and 3e-3, further if the best one is at the edge, three trainings at the best rate. The same with blurry images. And "it is only faster" gets its own test: trainings of 1,000 steps with a rate that shrinks over these 1,000 steps, each with its own best rate. Before, it was the state of the long
+training after 1,000 steps.
+
+**Prediction.** One box: from scratch, the short trainings gain more than the ones that already know the center, so the lead after 30 epochs shrinks from 0.24 to 0.10 to 0.18, but stays. The frozen network keeps a lead of at least 0.10 over the one that was never trained. Four sides against width and height stay within 0.01 of each other.
+Four ways: within 0.005 of each other after 15,000 steps. After 1,000 steps of their own, best and worst are 0.02 to 0.06 apart, less than the 0.089 before.
+
+**Refuted if** a version that lost at 1e-3 wins clearly (more than 0.01) with its own rate.
+
+**Result:** open.
