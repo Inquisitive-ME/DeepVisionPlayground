@@ -3099,4 +3099,10 @@ So the weak signal in the beginning is not why every cell helps. It is over long
 trainings each: (a) as it is, but with twice the weight on the category, because the version with every cell adds a second loss for it. (b) The average and the 5 cells closest to the center. Its prediction: (a) stays within 4 points of the plain version, (b) brings less than half of what every cell brings. Refuted if one of them brings
 at least three quarters of it.
 
+**Result of E (a): refuted. It is the weight, not the cells.** 1e-3, test images, three trainings each: as it is 86% (92, 87, 79), every cell 94% (96, 98, 89), **only the average with twice the weight on the category 95%** (97, 95, 94). With 3e-4: 87% (91, 88, 83), 91% (93, 92, 88) and 94% (95, 93, 94). So what I had called an idea
+from YOLO, every cell learning the category, only counted the category twice. (b) is open.
+
+**F, added on December 25, 2026, before its trainings started.** Then batch normalization with twice the weight should do as well as batch normalization with every cell (98%), within 1.5 points, and clearly better than batch normalization alone at the same rate, 3e-3. And without batch normalization, 4 times the weight should do at least
+as well as twice the weight, while the center gets a little worse. I don't expect more from 8 times. Refuted if batch normalization with twice the weight stays more than 3 points behind.
+
 **A, B and C:** open.
