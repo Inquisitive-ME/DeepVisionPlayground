@@ -2801,3 +2801,18 @@ Comparing a long training of ours with a short one of YOLO would not be fair.
 **Refuted if** it gets to 0.12 px or less. Then YOLO only needed more time as well.
 
 **Result:** open.
+
+## 98. Why does enlarging the images help so much?
+
+**Written:** December 25, 2026, before these trainings started. The test comes from the video session. Known from 84: with 1,000 images and a short training, the network that sees the whole shape gets 41% at 256 px and 86% with the same images enlarged to 640 px. Two things change on the way: its coarsest map has 10 x 10 cells instead of 4 x 4, and a cell of that map sees 51 px
+of the original image instead of 127.
+
+**Test.** The same training as in 84, three trainings each:
+- *A, ours_deep_fine:* 256 px, but the last two steps down keep the size, with a dilated filter. 16 x 16 cells, and each still sees 127 px. 166,516 parameters instead of 184,436.
+- *B, ours_deep7:* 640 px with one more step down and up. 5 x 5 cells, and each sees 102 px of the original. 287,220 parameters.
+
+**Prediction.** The video session's guess: the finer map is the reason, so A gets at least 70%, and B falls back to about 40%. Mine: both land in the middle, A 50 to 75%, B 55 to 80%, because after enlarging, every edge also crosses 2.5 times as many positions, and each of them is an example for the filters.
+
+**Refuted if** A stays below 50% and B above 75%. Then neither the finer map nor the smaller view is the reason.
+
+**Result:** open.
