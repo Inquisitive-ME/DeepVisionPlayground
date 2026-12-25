@@ -2890,8 +2890,14 @@ So the finer map is a big part of learning fast (98), and it is not all of it.
 - *cells:* every cell in the middle half of the box learns the shape category, not only the weighted average of the features. In YOLO, up to ten cells learn from every object.
 - *wide:* 2.32 million parameters instead of 0.17, about as many as YOLO.
 - *batch16:* four times as many steps with a quarter of the images each. YOLO does not do that, but it shows how much is only the number of steps.
+- *calm:* the last 8% of the training without augmentations. YOLO turns off its four images in one for the last 10 epochs of 125 (added on December 25, before the first result).
 
 **Prediction.** *cells* helps most, at least 90%, because our average first has to find the shape before its category gets a clear signal. *batch16* at least 88%. *norm* 75 to 90%, *ema* within 8 points of 76%, *wide* 60 to 85%.
+
+*calm:* 78 to 88%.
+
+The video session's guess, also written before the first result: *cells* is the largest of the real changes, at least 8 points more. *norm* 3 to 8 points more. *ema* less than 3 points, but the three trainings get closer together. *wide* less than 3 points in either direction. *batch16* more than any other, at least 95%. Refuted if *cells* brings less than
+*norm*, or if *batch16* stays below 90%.
 
 **Refuted if** *cells* stays below 80%. Then the signal for the category is not what is missing.
 
