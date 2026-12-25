@@ -1807,7 +1807,24 @@ instead of one per cell (as from YOLOv2 on), and with 16 x 16 cells. 15,000 step
 
 **Refuted if** the lead of the convolution in AP50 with *shared10* is less than half of its lead with *apart10*. Then the shared cells explain the difference.
 
-**Result:** open.
+**Result** (December 24, 2026, one training each, 3,000 new images; mAP at an IoU of 0.5 as on VOC, so a box only counts with the correct shape):
+
+| | *base* | *apart10* | *shared10* | Found and named, of the shapes that share a cell | Everything in the image correct: *apart10*, *shared10* |
+|---|---:|---:|---:|---:|---:|
+| Paper version | 94.4 | 93.8 | 91.4 | 59% | 60%, 56% |
+| Convolution at the end | 99.8 | 99.5 | 96.6 | 67% | 95%, 83% |
+| ... and a name for each box | 99.7 | 99.6 | **99.9** | **99%** | 96%, **98%** |
+| ... and 16 x 16 cells instead | 100.0 | 99.9 | 99.1 | 88% | 99%, 93% |
+| **Lead of the convolution** | **5.4** | **5.7** | **5.2** | | |
+
+(The AP50 in the text above, which only looks at the box, says the same: the convolution leads by 5.4, 5.8 and 5.5.)
+
+- *At most 80% found and 60% named of the shapes that share a cell:* only for the names of the paper version (59%). Both find more than I expected, 83 and 99%, because each cell has two boxes. What they get wrong is the name: 59 and 67%.
+- *Everything correct in at least 90% of the images with apart10, at least 12 points fewer with shared10:* 95%, then 83%. That is 11.9 points, just missed.
+- *A name for each box brings back at least half, and so do 16 x 16 cells:* yes, all of it and five sixths.
+- *The convolution stays at least 3 points ahead:* yes.
+
+Not refuted: shared cells cost both versions 2 to 3 points, and a name for each box repairs it, as YOLOv2 does. But the convolution's lead is about the same with and without them, so they do not explain why it brought nothing on VOC. Next: 60.
 
 ## 62. Is a bigger, well-known network better than our small one?
 
