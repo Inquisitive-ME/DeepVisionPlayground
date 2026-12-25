@@ -2235,7 +2235,20 @@ two peaks only need two cells between them, 8 px. In the training, the target ar
 
 **Refuted if** at 20 px less than half are found. Then it isn't the training images, but the design.
 
-**Result:** open.
+**Result,** December 24, three trainings: **refuted.** Both circles found, 100 images per distance:
+
+| Between the centers | 24 px circles, trained without overlaps | Trained with overlaps | 40 px circles, trained with overlaps |
+|---:|---:|---:|---:|
+| 16 px | 0% | 0, 0, 0% | 2, 4, 4% |
+| 20 px | 0% | 3, 2, 1% | 21, 17, 11% |
+| 24 px | 3 to 5% | 57, 54, 49% | 75, 75, 83% |
+| 32 px | 97 to 98% | 100, 100, 99% | 100, 100, 100% |
+
+The images of 1 to 5 overlapping shapes are completely correct in 84, 84 and 86%, with five shapes in 56 to 59%.
+
+*What happens there, looked at afterwards:* the second peak is not too weak, it is missing. At 12 to 20 px there is one strong peak (0.85 to 0.91), and in 86 to 99% of the images it lies in the middle between the two centers. So a heatmap takes the average, too, if two shapes are close enough.
+
+*But the test was not good enough to blame the design.* I had not checked how often such pairs occur in the training. Of 8,000 training images, only 3 have two shapes of up to 40 px with less than 20 px between their centers. Next test: 75.
 
 ## 74. The tiny network, corrected: how brightly it marks a shape must not matter
 
@@ -2252,5 +2265,18 @@ instead of 1 gets -8.3 instead of 0.96. So this number was useless, and that was
 - *both*: solid shapes with and without noise at least 97% correct. Hollow shapes in noise at least 80%.
 
 **Refuted if** *hollow* still gets less than 80% of the hollow rectangles correct. Then the brightness was not the reason.
+
+**Result:** open.
+
+## 75. How close may two shapes be, if the training is full of close pairs?
+
+**Written:** December 24, 2026, before these trainings started. Known: 73. By design, two peaks only need two cells between them, 8 px, and the targets of two centers 12 px apart still have two separate peaks.
+
+**Test.** The same heatmap network, 100,000 images, 15,000 steps, three trainings. 1 to 5 shapes of 20 to 60 px in different colors. 6 of 10 are put 6 to 30 px from the center of another one, and at least 30% of every shape stays visible. Almost a quarter of all pairs are less than 20 px apart. Then the same
+question as in 73.
+
+**Prediction.** Both circles of 24 px are found in at least 90% at 20 px, at least 80% at 16 px, 40 to 80% at 12 px and less than 20% at 8 px.
+
+**Refuted if** less than half are found at 16 px. Then it really is the design: the network shrinks the image to 4 x 4 cells and may lose which of two close shapes is where.
 
 **Result:** open.
