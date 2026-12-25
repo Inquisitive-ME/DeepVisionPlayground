@@ -2196,3 +2196,16 @@ noise of 25 levels it is 5.5 px off and never says circle correctly.
 **Refuted if** *hollow* names hollow rectangles correctly in less than 80%. Then the numbers I built in are not enough.
 
 **Result:** open.
+
+## 73. How close may two shapes be for a heatmap?
+
+**Written:** December 24, 2026, before these trainings started. Known: the heatmap networks of 68, trained on 1 to 5 shapes that never overlap, find two overlapping circles of 24 px in two colors in 0% of the images up to 20 px between the centers, in 3 to 5% at 24 px and 97 to 98% at 32 px. By design,
+two peaks only need two cells between them, 8 px. In the training, the target around every center is a Gaussian with a sigma of 1.5 cells, 6 px.
+
+**Test.** The same network, 1 to 5 shapes that may cover each other by up to 60%, 100,000 images, 15,000 steps, three trainings. Then the same question: two circles, 100 images per distance, both found.
+
+**Prediction.** At 24 and 20 px, both are found in at least 90%, at 16 px in at least 80%, at 12 px in 30 to 80%, at 8 px in less than 20%.
+
+**Refuted if** at 20 px less than half are found. Then it isn't the training images, but the design.
+
+**Result:** open.
