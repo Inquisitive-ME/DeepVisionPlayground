@@ -3586,6 +3586,20 @@ this short training. A loss after every layer at 1e-3 is still running.
 
 **Up to 100 shapes without self-attention, 200 questions, before the start:** the same as the control with 35.0%. The video session expects less than 25% and many double answers. I expect 20 to 32%.
 
+**Settings with up to 100 shapes, 15,000 steps, 1e-3, one training each, 1,000 separate images (December 25, 2026):**
+
+| | 100 questions | 200 questions |
+|---|---:|---:|
+| Loss only at the end | 29.9, 27.5 and 25.7% | 35.0% |
+| Loss after every layer | 29.4% | **52.0%** |
+| 200 questions, no self-attention | | 24.8% |
+
+- A loss after every layer brings 17 points, but only with spare questions.
+- *Without self-attention:* 10 points less. Both guesses hold (less than 25%, 20 to 32%). With few shapes it cost half a point. But double answers are not the reason: 1.4 instead of 1.1% of the shapes. It finds a few less (95.7 instead of 96.5%) and makes up more (1.0 instead of 0.4%).
+- With up to five shapes, the loss after every layer gets 95.5% (96.0, 94.3, 96.2), with five shapes 87%. Without it 94.2 and 84%.
+
+**The long trainings** use 200 questions and a loss after every layer at 1e-3. Running: 30,000, 60,000 and 120,000 steps. Six layers and a ten times lower rate for the body, as in the paper, are tested next to them with 15,000 steps.
+
 **Result:** open.
 
 ## 117. Can a network see the cat in the elephant skin without getting worse on normal photos?
