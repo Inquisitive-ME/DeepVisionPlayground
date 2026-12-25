@@ -3497,3 +3497,22 @@ crops), random filters, swapped amplitudes, painting styles, and the best two to
 a comparison with the state of the art.
 
 **Result:** open.
+
+## 118. ImageNet or COCO: do the photos decide what a network goes by?
+
+*December 25, 2026, before any training.* Everybody says that networks trained on ImageNet go by the texture. Is that ImageNet, or any photos? COCO has all 16 categories of the cat test, too.
+
+**Test:** the same ResNet-50 as in 117, from scratch, with exactly the 16 categories of the cat test, and the same number of photos for every category in both datasets. ImageNet: the photos as they are, with the finer categories put together. COCO: a square cut out around every object, 1.3 times as wide as
+its longer side, only objects of at least 100 px. A second version of COCO with 2.5 times the width shows whether the surroundings matter. Normal training without any trick, own learning rate for each, three trainings each. Measured: shape bias on the cat test, and how many are correct on new photos of BOTH
+datasets.
+
+**Expected:**
+- Shape bias: ImageNet 15 to 30%, COCO 5 to 15 points higher. Objects in COCO are smaller, partly covered, and seen from more directions, so the fine texture is often blurred by the enlargement, and the outline is what's left.
+- With more surroundings, COCO goes back toward ImageNet, because the background is another easy hint.
+- On new photos, each network is best on its own dataset. ImageNet to COCO loses more (10 to 25 points) than COCO to ImageNet (5 to 15 points).
+
+**Refuted if** the shape bias of the two is less than 5 points apart, or ImageNet is ahead. Then it's not special to ImageNet.
+
+**One weakness, known before:** the enlargement of small objects blurs them. So if COCO is ahead, ImageNet photos with the same blur need a test, too, before anybody says that it's the choice of photos.
+
+**Result:** open.
