@@ -2438,3 +2438,42 @@ For each: nothing done, not a single diverse image, 10,000 diverse ones added, t
 **Refuted if** moving stays more than 3 points behind 10,000 diverse images for size or rotation.
 
 **Result:** open.
+
+## 82. The same body for everything, and sorting instead of pairing
+
+**Written:** December 24, 2026, before these trainings started. Known: two of three rounds of 76. On the body of the heatmap network, with 1 to 5 shapes, dense layers get 77 and 80% of the images completely correct, the soft-argmax 81 and 68%, the heatmap 99% (68). The ideas come from the video session.
+
+**Test.** Same body, same images, training and scores as in 68, three trainings each: dense layers and soft-argmax for exactly *one* shape and for *always three*. And for 1 to 5 shapes without any pairing: answer 1 is responsible for the shape furthest to the left, answer 2 for the next one (*sorted*).
+
+**Prediction.** Completely correct:
+- *one*: at least 99.5% for both, and the soft-argmax at most 0.2 px off, the dense layers at most 0.3.
+- *always three*: dense layers and soft-argmax 75 to 90%.
+- *sorted* helps the dense layers by 0 to 8 points and hurts the soft-argmax. If the pairing were the problem, sorting would fix it. But two shapes one above the other change places when one of them moves by a pixel, so sorting has jumps, too.
+
+**Refuted if** *sorted* gets either of them to at least 95%. Then the pairing was the problem all along.
+
+**Result:** open.
+
+## 83. Ten shapes and heaps: everything that helped, together
+
+**Written:** December 24, 2026, before these trainings started. Known: the second try of 77, one training each. Touching shapes in one color, clean and with noise: *long* 88 and 86%, *skip* 87 and 84%, *wide* 84 and 84%, *fine+skip* 75 and 72%, *fine* 51 and 51%, the rule 86 and 80%. Three trainings of the first try: 53 to 67 and 51 to 70%.
+
+**Test.** *wide+skip+long* on the ten shapes of 69 and on the heaps of 78, three trainings each.
+
+**Prediction.** Ten touching shapes in one color: at least 95% clean and 93% with noise. In the heaps, clean: 2 shapes 99%, 5 shapes 98%, 10 shapes 94%, 20 shapes 85%, 30 shapes 72%, and at most 4 points less with noise. The rule gets 98.5, 91, 75, 49 and 27% there.
+
+**Refuted if** the rule is ahead with 10 or more shapes.
+
+**Result:** open.
+
+## 84. Does YOLO only see more pixels?
+
+**Written:** December 24, 2026, before these trainings started. YOLO enlarges our images from 256 to 640 px. The question comes from the video session.
+
+**Test.** Our small network (*ours*) and the one that sees the whole shape (*ours_deep*) with images enlarged to 640 px, 1,000 images, only mirrored, three trainings each. YOLO at 256 px is part of 80.
+
+**Prediction.** *ours* gets worse in the shapes, 38 to 46% instead of 46: a cell still sees 31 px, but that is now only 12 px of the image. *ours_deep* changes by less than 8 points. Enlarging adds no information. The center gets a little closer for both.
+
+**Refuted if** either of them gains more than 15 points.
+
+**Result:** open.
