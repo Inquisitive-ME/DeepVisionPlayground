@@ -92,8 +92,11 @@ This holds for a *map*, where one spot has to know by itself that it is the cent
 [Report 1](01_coordinates_vs_heatmap.md) has a network that asks an easier question: is
 this cell on the shape? It then averages the positions of all the cells that say yes. Each
 of its cells sees only 31 px, and it still finds the center of a 128 px shape to within
-0.05 px. (It is helped by its normalization layers, which take the whole image into
-account. Without them it is typically 1.5 px off.)
+0.05 px. It needs its normalization layers for that. They take the whole image into account, so
+a cell can know more than its 31 px show. Without them the network is typically 1.2 to 1.5 px
+off (one training, in [`data/02_without_normalization.json`](data/02_without_normalization.json)).
+But that is so at every size, also for the smallest shapes, which nearly fit into 31 px. So
+this run does not show that the wider view is what helps.
 
 So the rule is not "see the whole shape", but "do not ask one spot for something it cannot
 see".

@@ -32,6 +32,7 @@ import torch
 import torch.nn as nn
 
 from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, Branches, BranchSizes, build_backbone
+from models.simple_center_net import seen_from_further_away
 
 
 @dataclass
@@ -44,6 +45,9 @@ class HeatmapOutput:
     offset: torch.Tensor        # (B, 2, H, W) (dx, dy) in [0, 1] of stride
     class_logits: torch.Tensor  # (B, num_classes, H, W)
     stride: int
+    # With a second look: how far each look is trusted, (B, 2). The maps above then hold
+    # 2B entries, first every image up close, then every image from further away.
+    trust: torch.Tensor | None = None
 
 
 class CenterHeatmapNet(nn.Module):
@@ -54,12 +58,15 @@ class CenterHeatmapNet(nn.Module):
 
     With ``split_jobs``, the first of two ``branches`` only names the shape and the second
     only finds it, instead of both feeding a layer that mixes them.
+
+    With ``second_look``, the same network also looks at the image from further away, and one
+    small layer learns how far to trust each look. The answer is that of the more trusted one.
     """
 
     def __init__(self, num_classes: int, stride: int = 4,
                  width: int = DEFAULT_WIDTH, depth: int = DEFAULT_DEPTH,
                  branches: BranchSizes = (), skip: bool = False, separable: bool = False,
-                 split_jobs: bool = False) -> None:
+                 split_jobs: bool = False, second_look: bool = False) -> None:
         super().__init__()
         self.encoder, self.decoder, channels = build_backbone(stride, width, depth, branches, skip, separable)
         self.split_jobs = split_jobs
@@ -77,10 +84,13 @@ class CenterHeatmapNet(nn.Module):
         # doesn't explode the first few steps.
         if self.heatmap_head.bias is not None:
             nn.init.constant_(self.heatmap_head.bias, -2.19)  # ≈ logit(0.1)
+        self.trust = nn.Linear(where, 1) if second_look else None
         self.num_classes = num_classes
         self.stride = stride
 
     def forward(self, x: torch.Tensor) -> HeatmapOutput:
+        if self.trust is not None:
+            x = torch.cat([x, seen_from_further_away(x)])
         feat = self.encoder(x)
         feat = self.decoder(feat)
         what = where = feat
@@ -88,11 +98,18 @@ class CenterHeatmapNet(nn.Module):
             what, where = feat.split((self.class_head.in_channels, self.heatmap_head.in_channels), dim=1)
         # Sub-pixel offset is in [0, 1] of one cell — sigmoid keeps it bounded
         # so a wandering raw output can't decode the predicted center to off-canvas.
+        heatmap = self.heatmap_head(where)
+        trust = None
+        if self.trust is not None:
+            # Judge a look by the features where its map is bright.
+            seen = (where * heatmap.flatten(1).softmax(dim=1).view_as(heatmap)).sum(dim=(2, 3))
+            trust = torch.cat(self.trust(seen).chunk(2), dim=1).softmax(dim=1)
         return HeatmapOutput(
-            heatmap=self.heatmap_head(where),
+            heatmap=heatmap,
             offset=torch.sigmoid(self.offset_head(where)),
             class_logits=self.class_head(what),
             stride=self.stride,
+            trust=trust,
         )
 
     @torch.no_grad()
@@ -117,4 +134,10 @@ class CenterHeatmapNet(nn.Module):
         cx_px = (px.float() + peak_offset[:, 0] - 0.5) * out.stride
         cy_px = (py.float() + peak_offset[:, 1] - 0.5) * out.stride
         centers_px = torch.stack([cx_px, cy_px], dim=-1)
+        if out.trust is not None:
+            near, far = centers_px.chunk(2)
+            far = (far - far.new_tensor([W, H]) * out.stride / 4) * 2 + 0.5
+            take_far = out.trust[:, 1] > 0.5
+            near_ids, far_ids = class_ids.chunk(2)
+            return torch.where(take_far[:, None], far, near), torch.where(take_far, far_ids, near_ids)
         return centers_px, class_ids

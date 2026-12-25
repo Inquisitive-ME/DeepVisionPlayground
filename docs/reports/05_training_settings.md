@@ -1,13 +1,13 @@
 # 5. How much of "a better model" is just better training settings?
 
-**Short answer: a lot. Here it was worth more than four times the parameters.** The same
-184,086-parameter network went from solving the task in none of three runs to all three, with
-its error cut by more than 60%, without changing the network at all. A network a quarter of that size,
-trained well, beats it easily when it is trained the simple way.
+**Short answer: a lot. Here it was worth more than four times the parameters.** Trained three times
+longer, with a learning rate that shrinks, the same 184,086-parameter network went from solving the
+task in none of three runs to all three, with its error cut by more than 60%. A network a quarter of
+that size, trained this way, beats it easily when it is trained the simple way.
 
-**The setting that mattered most was the least obvious:** shrinking the learning rate towards the
-end. Without it, one model went from naming 99.9% of shapes correctly to 46% in a single epoch,
-after more than 1,000 epochs of training.
+**Longer training helped most, but it was not enough alone.** It also took the less obvious setting:
+shrinking the learning rate towards the end. Without it, one model went from naming 99.9% of shapes
+correctly to 46% in a single epoch, after more than 1,000 epochs of training.
 
 ![Accuracy and error during training for three seeds. With a steady learning rate, accuracy keeps dropping suddenly, even after 1,400 epochs. With a shrinking one the drops stop after about 760 epochs and the error keeps falling smoothly](images/05_steady_vs_shrinking.png)
 
@@ -45,6 +45,9 @@ The same network every time (16 wide, depth 6, 184,086 parameters):
 
 ("Solved": a median error of 2 px or less and at least 99% named correctly, in every size group.)
 
+Three times more epochs cut the error by 39% to 52%, and shrinking the learning rate by 22% to 41%,
+depending on the size of the shape and on the other setting. Only both together solved the task every time.
+
 Compare that with changing the size of the network:
 
 | | Parameters | Median error by shape size | Solved |
@@ -78,8 +81,10 @@ learning rate was already running out.
 - **1e-3 was the best or close to it for every network.** At 3e-3 the largest network (733,734
   parameters) did badly, naming only 51% to 78% of shapes. At 3e-4 the two
   narrow ones were clearly less precise.
-- **Weighting the name five times more is a trade, not a win.** It named more of the smallest shapes
-  correctly in 10 of 12 comparisons, but made the center error worse in 11 of 12.
+- **Weighting the name five times more is not a win.** It named more of the smallest shapes
+  correctly in 10 of 12 comparisons, but made the center error worse in 11 of 12. With three trainings each and
+  a shrinking rate, the center error was still worse and the better names were gone
+  ([report 3](03_naming_the_shape.md)).
 - **No setting fixed a network that was too shallow.** All 12 shallow runs were 6 to 10 px off on the
   largest shapes. [Report 2](02_how_far_a_model_sees.md) explains why.
 

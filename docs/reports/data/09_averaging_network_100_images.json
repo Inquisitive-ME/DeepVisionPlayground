@@ -1,0 +1,62 @@
+[
+ {
+  "test_seed": 20270106,
+  "run": "memo_avg_l1_n100",
+  "config": {
+   "task": "single",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 32,
+   "depth": 4,
+   "head_norm": false,
+   "coord_head": "average",
+   "coord_loss": "l1",
+   "branches": [],
+   "freeze_branches": false,
+   "skip": false,
+   "separable": false,
+   "split_jobs": false,
+   "train_set_size": 100,
+   "lr": 0.001,
+   "lr_decay": "cosine",
+   "lambda_class": 1.0,
+   "epochs": 500,
+   "seed": 1
+  },
+  "params": 98436,
+  "by_size": {
+   "20-40": {
+    "median_px": 3.332,
+    "mean_px": 4.295,
+    "accuracy": 0.3696
+   },
+   "40-64": {
+    "median_px": 1.632,
+    "mean_px": 2.147,
+    "accuracy": 0.3782
+   },
+   "64-96": {
+    "median_px": 1.331,
+    "mean_px": 1.726,
+    "accuracy": 0.3912
+   },
+   "96-128": {
+    "median_px": 1.457,
+    "mean_px": 1.942,
+    "accuracy": 0.37
+   }
+  },
+  "memorization": {
+   "new": {
+    "median_px": 1.729,
+    "mean_px": 2.579,
+    "accuracy": 0.3794
+   },
+   "trained_on": {
+    "median_px": 0.001,
+    "mean_px": 0.011,
+    "accuracy": 1.0
+   }
+  }
+ }
+]

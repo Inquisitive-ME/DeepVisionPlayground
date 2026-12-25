@@ -3,14 +3,18 @@
     python -m scripts.classical_finder --out docs/reports/data/my_study.json
     python -m scripts.classical_finder --test-images '{"add_noise": true, "noise_std": 25}' --out noise25.json
 
-Two finders for one shape on a background, scored like the networks in ``eval_by_size``:
+Three finders for one shape on a background, scored like the networks in ``eval_by_size``:
 
 - ``same_color``: the most common color of the border is the background, the rest is the shape.
 - ``smooth_and_split``: blur, split the pixels into two groups by their distance from the
   background color (Otsu), keep the largest piece and fill its holes.
+- ``sum_over_areas``: for faint shapes in noise. Blur with small to large blurs, take the place
+  that stands out most, and cut the shape out around it, halfway between its color and the rest.
 
-Both answer with the average position of the shape's pixels. The name comes from how much of
+All answer with the average position of the shape's pixels. The name comes from how much of
 its tightest box the shape fills: a triangle half, a circle 79%, a rectangle all of it.
+
+``peel_colors`` finds several shapes: it takes off one color after another.
 """
 from __future__ import annotations
 
@@ -33,6 +37,8 @@ if TYPE_CHECKING:
 IMAGE_SIZE = (256, 256)
 BLUR = 3.0  # px
 ONE_COLOR = 5  # levels out of 255 that still count as the same color
+AREAS = (5, 7, 10, 14, 20, 28)  # px, blurs that add up what small to large areas have to say
+EDGE = 0.2  # blur for cutting the shape out, as a share of the area that found it
 
 
 def border(image: np.ndarray) -> np.ndarray:
@@ -55,16 +61,87 @@ def smooth_and_split(image: np.ndarray, blur: float = BLUR) -> np.ndarray:
     return np.asarray(cv2.drawContours(filled, [max(pieces, key=cv2.contourArea)], -1, 1, -1)) if pieces else filled
 
 
+def strongest_area(off: np.ndarray) -> tuple[float, int, int, int, np.ndarray]:
+    """Where a blurred image is furthest from the average color: (how far, x, y, blur, color there).
+
+    Twice the blur leaves half the noise, so distance times blur compares areas of all sizes."""
+    half = cv2.resize(off, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)  # four times faster
+    found = []
+    for blur in AREAS:
+        smooth = cv2.GaussianBlur(half, (0, 0), blur / 2, borderType=cv2.BORDER_CONSTANT)
+        far = np.linalg.norm(smooth, axis=2) * blur
+        y, x = np.unravel_index(far.argmax(), far.shape)
+        found.append((float(far[y, x]), 2 * int(x), 2 * int(y), blur, smooth[y, x]))
+    return max(found, key=lambda area: area[0])
+
+
+def sum_over_areas(image: np.ndarray) -> np.ndarray:
+    off = image - image.mean(axis=(0, 1), dtype=np.float32)
+    far, x, y, blur, color = strongest_area(off)
+    if far < 1e-3:
+        return np.zeros(image.shape[:2], np.uint8)
+    along = off @ (color / np.linalg.norm(color))  # drops the noise in the other two color directions
+    smooth = cv2.GaussianBlur(along, (0, 0), max(EDGE * blur, 1.5))
+    inside = cv2.GaussianBlur(along, (0, 0), blur / 2)[y, x]
+    above = (smooth > (inside + np.median(border(smooth))) / 2).astype(np.uint8)
+    above[y, x] = 1
+    pieces = cv2.connectedComponents(above)[1]
+    return (pieces == pieces[y, x]).astype(np.uint8)
+
+
 FINDERS: dict[str, Callable[[np.ndarray], np.ndarray]] = {
-    "same_color": same_color, "smooth_and_split": smooth_and_split,
+    "same_color": same_color, "smooth_and_split": smooth_and_split, "sum_over_areas": sum_over_areas,
 }
 
 
-def name_of(mask: np.ndarray) -> ShapeType:
+def peel_colors(image: np.ndarray, noise: float, most: int = 8) -> list[np.ndarray]:
+    """Several shapes: take the most common color that is left, cut out its largest piece, repeat."""
+    near = max(8.0, 0.6 * noise)
+    smooth = image.astype(np.float32)
+    if noise:
+        smooth = np.asarray(cv2.GaussianBlur(smooth, (0, 0), 1.0), np.float32)
+    left = (np.linalg.norm(smooth - np.median(border(smooth), axis=0), axis=2) > max(20.0, near)).astype(np.uint8)
+    if noise:
+        left = cv2.erode(left, np.ones((5, 5), np.uint8))  # blurred borders are mixed colors
+    found: list[np.ndarray] = []
+    for _ in range(most):
+        if left.sum() < 30:
+            break
+        colors = smooth[left > 0]
+        bins = (colors // 16).astype(int) @ [256, 16, 1]
+        values, counts = np.unique(bins, return_counts=True)
+        off = np.linalg.norm(smooth - np.median(colors[bins == values[counts.argmax()]], axis=0), axis=2)
+        same = (off < 2.5 * near).astype(np.uint8)
+        count, pieces = cv2.connectedComponents(same)
+        sizes = np.bincount(pieces[(left > 0) & (same > 0)], minlength=count)
+        if not sizes[1:].any():
+            left[off < 4 * near] = 0
+            continue
+        piece = (pieces == 1 + sizes[1:].argmax()).astype(np.uint8)
+        if piece.sum() >= 120:
+            found.append(piece)
+        left[(cv2.dilate(piece, np.ones((7, 7), np.uint8)) if noise else piece) > 0] = 0
+    return found
+
+
+def name_of(mask: np.ndarray, triangle: float = 0.64, circle: float = 0.89) -> ShapeType:
+    """A shape that fills less of its box than ``triangle`` is one, and then the same for ``circle``."""
     outline = max(cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)
     width, height = cv2.minAreaRect(outline)[1]
     fills = mask.sum() / ((width + 1) * (height + 1))  # the outline runs through pixel centers
-    return ShapeType.TRIANGLE if fills < 0.64 else ShapeType.CIRCLE if fills < 0.89 else ShapeType.RECTANGLE
+    return ShapeType.TRIANGLE if fills < triangle else ShapeType.CIRCLE if fills < circle else ShapeType.RECTANGLE
+
+
+def without_dents(mask: np.ndarray) -> np.ndarray:
+    """The mask with everything filled in that a rubber band around it would hold: another shape may cover a part."""
+    points = np.concatenate(cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0])
+    return np.asarray(cv2.fillConvexPoly(np.zeros_like(mask), cv2.convexHull(points), 1))
+
+
+def name_of_rough(mask: np.ndarray) -> ShapeType:
+    """For ragged outlines. Without its dents a circle still fills close to 79%, and corners lost to blur
+    bring a rectangle down to well below 89%, so the room for circles is narrow."""
+    return name_of(without_dents(mask), 0.74, 0.82)
 
 
 def answers(finder: Callable[[np.ndarray], np.ndarray], images: torch.Tensor) -> torch.Tensor:
@@ -77,7 +154,7 @@ def answers(finder: Callable[[np.ndarray], np.ndarray], images: torch.Tensor) ->
             continue
         ys, xs = mask.nonzero()
         row[0], row[1] = xs.mean() / image.shape[1], ys.mean() / image.shape[0]
-        row[2 + name_of(mask).value] = 1
+        row[2 + (name_of_rough if finder is sum_over_areas else name_of)(mask).value] = 1
     return out
 
 
