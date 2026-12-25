@@ -2723,7 +2723,20 @@ filter with stride 4 never looks at every fourth row and column: the last filter
 
 **Refuted if** 8 cells stay more than 2 px off for the smallest shapes. Then it is the number of cells.
 
-**Result:** open.
+**Result (December 25, 2026): not refuted. The cells were not too few, they never looked at half of the features.** Average miss for shapes of 20 to 40, 40 to 64, 64 to 96 and 96 to 128 px, three trainings (*grid8* and *grid4*: one so far):
+
+| | Miss | Correct, smallest shapes | Solved |
+|---|---|---:|---:|
+| 8 cells, stride 4 (*grid8*) | 4.19 / 1.75 / 0.95 / 0.79 px | 99.2% | |
+| **8 cells, nothing skipped** | **0.40 / 0.15 / 0.10 / 0.09 px** | 99.8% | 3 of 3 |
+| 4 cells, stride 4 (*grid4*) | 19.4 / 11.2 / 7.4 / 5.5 px | 83.0% | |
+| **4 cells, nothing skipped** | **1.96 / 0.59 / 0.32 / 0.28 px** | 99.2% | 2 of 3 |
+
+- *With 8 cells solved, and less than 0.5 px off on average:* yes, 0.19 px on average over the four sizes.
+- *With 4 cells more than 2 px off for the smallest shapes:* no, only just. 1.92, 1.90 and 2.07 px. So even 4 x 4 cells of 64 px are nearly enough to place a shape of 20 px.
+- The video session moved shapes through the image pixel by pixel: with the stride of 4, the error repeats every 32 px and jumps by up to 14 px from one position to the next. With nothing skipped, the pattern is gone.
+
+The parameters are the same in all four, 98,436.
 
 ## 96. How much of a pretrained network has to learn, until the center is exact?
 
