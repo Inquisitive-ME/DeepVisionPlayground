@@ -3050,3 +3050,25 @@ images. The starts are *pretrained*, *first_half*, *shuffled*, *frozen*, *frozen
 **Refuted if** *shuffled* gets within 2 points of *first_half*, or if four times as long reaches *pretrained* within 0.5 points. Then ImageNet brings nothing here that the learning rate or a longer training doesn't.
 
 **Result:** open.
+
+## 104. Few images, long trainings, and why every cell helps
+
+**Written:** December 25, 2026, before these trainings started. The questions come from the video session. Known: 102 for 1,000 images in the short training. With 1e-3, one rate for all, EfficientNet-B0 from scratch got 46% with 100 images only mirrored and 86% with YOLO's changes, and pretrained 94% (one training). The pooled head was
+1.81 px off and the grid 0.46 px (pretrained, 1,000 images).
+
+**Test.** The procedure of 102, a learning rate for every network, then three trainings with it.
+- *A:* EfficientNet-B0 with 100 images, from scratch only mirrored, from scratch with YOLO's changes, and pretrained.
+- *B:* *ours* with 1,000 images, only mirrored and with YOLO's changes, 4 and 15 times as long.
+- *C:* EfficientNet-B0 pretrained with the pooled head, 1,000 images. The grid comes from 103.
+- *D:* *ours_deep_fine* with 1,000 images and YOLO's changes, as it is, with every cell learning, and with every cell and batch normalization, three trainings each at the best rates known. During the training, on development images: how much of the weighted average lies on the shape, how many categories are correct, how far off
+the center is.
+
+**Prediction.**
+- *A:* 50 to 65% only mirrored, 88 to 95% with the changes, pretrained 94 to 98%.
+- *B, the video session:* with 15 times as long, the version with the changes is ahead by at least 5 points, because it never sees the same image twice and needs more time. Mine: the same, by more than 10 points, and about level at 4 times as long.
+- *C:* the pooled head stays at least 3 times as far off as the grid.
+- *D, the video session:* the network has to find the shape before it can learn the category. In numbers: without every cell, fewer than 50% of the categories are correct as long as less than half of the average lies on the shape. With every cell, they pass 50% before that.
+
+**Refuted if** the version with the changes is still behind in B at 15 times as long, if C gets closer than 2 times, or if in D the category is learned with less than a quarter of the average on the shape.
+
+**Result:** open.
