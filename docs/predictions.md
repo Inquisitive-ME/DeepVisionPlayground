@@ -3399,14 +3399,17 @@ So networks trained on ImageNet mostly go by texture. "Transformers less so" is 
 
 **Can it be fixed?** The authors published three more ResNet-50, loaded here so that only numbers are read from the files. Shape bias, and what they see in the five images of a cat with the skin of an elephant:
 
-| Trained on | Shape bias | In the paper | Cat with elephant skin |
+| Trained on | Shape bias | Published by the authors | Cat with elephant skin |
 |---|---:|---:|---|
 | Normal photos | 21.5% | 22.1% | 5 of 5 elephant |
 | The same photos in random painting styles, so the texture says nothing | **81.4%** | 81.4% | **5 of 5 cat** |
 | Both | 34.6% | 34.7% | 1 cat, 4 elephant |
 | Both, then normal photos again | 20.5% | 20.5% | 5 of 5 elephant |
 
-So a random texture in the training fixes it, and further training on normal photos undoes it completely. In the five images, the plain vision transformer with 32 px patches says elephant, too.
+So a random texture in the training fixes it, if there are no normal photos in the training. In the five images, the plain vision transformer with 32 px patches says elephant, too.
+
+*Corrected on December 25, 2026:* this said that further training on normal photos undoes the fix completely. Wrong: the last network continues from the third one, trained on both, not from the one that only saw painting styles. So what is measured is 34.6% back to 20.5%. Nobody has shown us yet what happens to the 81.4%.
+For the image cat2-elephant1, the best single predictions are, in the order of the table: African elephant 49%, Persian cat 59%, Persian cat 87%, Indian elephant 96%. On normal photos, the four get 76.1, 60.2, 74.6 and 76.7% correct (the paper). The one with the most shape is the worst there.
 
 ## 113. Color, texture or shape: what does a network go by if all three give the answer?
 
