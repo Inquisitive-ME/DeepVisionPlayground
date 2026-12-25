@@ -8,7 +8,7 @@ PIL pipeline with batched torch ops that run on the GPU:
 - Sample every numeric parameter (positions, sizes, colors, classes, optional
   rotation angles) on the CPU with cheap Python / NumPy.
 - Push those parameters to the GPU as small tensors.
-- Fill backgrounds, then rasterize ellipses (axis-aligned) and polygons
+- Fill backgrounds, then rasterize ellipses and polygons
   (rectangles + triangles, optionally rotated) with vectorized point-in-shape
   masks. An outline is the shape minus the same shape shrunk by the outline width.
 - Add noise and blur to the finished images.
@@ -18,8 +18,8 @@ PIL pipeline with batched torch ops that run on the GPU:
 
 Scope: every ``DatasetConfig`` setting. Two details match the CPU dataset:
 
-- Ellipses are axis-aligned even when ``rotate_shapes`` is True (matches the
-  CPU dataset).
+- Ellipses stay upright even when ``rotate_shapes`` is True (matches the
+  CPU dataset), unless ``turned_ellipses`` is set.
 - Rectangles and triangles can be rotated; rotation is computed on the CPU
   before rendering so the GPU kernel doesn't need to know. Like the CPU
   dataset, rotations are retried to stay in-bounds and ``max_overlap`` is
@@ -62,6 +62,11 @@ from data.annotations import (
 )
 from data.cup import cup
 
+LINE_CLASS = len(ShapeType) + 1  # in semantic masks, after the shapes and the background
+# With color_tells_shape: rectangles are reddish, circles greenish, triangles bluish.
+SHAPE_COLORS: tuple[ColorRange, ...] = tuple(
+    tuple((170, 255) if channel == shape else (0, 85) for channel in range(3)) for shape in range(3))
+
 
 @dataclass
 class _ShapeBatchPlan:
@@ -78,11 +83,13 @@ class _ShapeBatchPlan:
     poly_v_count: torch.Tensor       # (B, N_max) long — number of real vertices (3 or 4)
     ellipse_center: torch.Tensor     # (B, N_max, 2) float
     ellipse_radii: torch.Tensor      # (B, N_max, 2) float
+    ellipse_angle: torch.Tensor      # (B, N_max) float, radians
     colors: torch.Tensor             # (B, N_max, 3) uint8
     corner_colors: torch.Tensor      # (B, N_max, 4, 3) float, blended across each shape's box
     boxes: torch.Tensor              # (B, N_max, 4) float — x_min, y_min, x_max, y_max
     outline_width: torch.Tensor      # (B, N_max) float — 0 = filled
     textured: torch.Tensor           # (B,) bool — background is per-pixel color noise
+    lines: torch.Tensor              # (B, 7) float — x at half height, slope, bend, width (0 = no line), color
     cups: torch.Tensor               # (B, C, 7) float — center x, y, half size (0 = no cup), angle, color
     noise_seeds: list[int]           # one per image, for texture and noise; empty if neither is on
     classes: torch.Tensor            # (B, N_max) long — ShapeType.value per slot (for seg masks)
@@ -165,6 +172,23 @@ def _rotate_in_bounds(points: list[tuple[float, float]],
     return points
 
 
+def _turn_ellipse(center: tuple[float, float], rx: float, ry: float, w: int, h: int,
+                  rng: random.Random) -> tuple[float, tuple[float, float, float, float]]:
+    """A random angle that keeps the ellipse inside the image, chosen as in ``_rotate_in_bounds``, and the
+    sides of its box."""
+    max_angle = 2 * math.pi
+    for _ in range(10):
+        angle = rng.uniform(0, max_angle)
+        half_w = math.hypot(rx * math.cos(angle), ry * math.sin(angle))
+        half_h = math.hypot(rx * math.sin(angle), ry * math.cos(angle))
+        if half_w <= center[0] <= w - half_w and half_h <= center[1] <= h - half_h:
+            break
+        max_angle *= 0.25
+    else:
+        angle, half_w, half_h = 0.0, rx, ry
+    return angle, (center[0] - half_w, center[1] - half_h, center[0] + half_w, center[1] + half_h)
+
+
 def _bbox_overlap_ratio(a: tuple[int, int, int, int],
                         b: tuple[int, int, int, int]) -> float:
     """Intersection area over the smaller box area (same measure the CPU
@@ -210,6 +234,16 @@ def plan_batch(
     largest: float = 0.5,
     multicolor_chance: float = 0.0,
     unmarked_cups: tuple[int, int] = (0, 0),
+    line_chance: float = 0.0,
+    line_width: tuple[float, float] = (3.0, 3.0),
+    color_tells_shape: float = 0.0,
+    color_shift: int = 0,
+    center_jitter: float = 0.0,
+    center_shift: float = 0.0,
+    wrong_names: float = 0.0,
+    turned_ellipses: float = 0.0,
+    odd_one_out: bool = False,
+    boxes: bool = False,
     with_noise: bool = False,
 ) -> _ShapeBatchPlan:
     """Sample annotations on CPU and pack into fixed-size tensors.
@@ -230,9 +264,10 @@ def plan_batch(
     poly_v_count = np.zeros((batch_size, n_max), dtype=np.int64)
     ellipse_center = np.zeros((batch_size, n_max, 2), dtype=np.float32)
     ellipse_radii = np.zeros((batch_size, n_max, 2), dtype=np.float32)
+    ellipse_angle = np.zeros((batch_size, n_max), dtype=np.float32)
     colors = np.zeros((batch_size, n_max, 3), dtype=np.uint8)
     corner_colors = np.zeros((batch_size, n_max, 4, 3), dtype=np.float32)
-    boxes = np.zeros((batch_size, n_max, 4), dtype=np.float32)
+    box_px = np.zeros((batch_size, n_max, 4), dtype=np.float32)
     # Per-slot class for segmentation label maps; unused slots stay background
     # (= len(ShapeType), the class index just past the real shape classes).
     background_class = len(ShapeType)
@@ -240,6 +275,7 @@ def plan_batch(
     outline_width = np.zeros((batch_size, n_max), dtype=np.float32)
     textured = np.zeros(batch_size, dtype=bool)
     cups = np.zeros((batch_size, unmarked_cups[1], 7), dtype=np.float32)
+    lines = np.zeros((batch_size, 7), dtype=np.float32)
     noise_seeds: list[int] = []
     annotations: list[list[dict]] = []
 
@@ -265,9 +301,12 @@ def plan_batch(
         # with fewer than n shapes.
         existing_boxes: list[tuple[int, int, int, int]] = []
         slot = 0
-        for _ in range(n):
-            shape = rng.choice(shape_types)
-            color = _sample_color_avoiding(rng, bg, color_threshold, shape_color_range, max_color_distance)
+        odd_and_usual = rng.sample(shape_types, 2) if odd_one_out else []
+        for k in range(n):
+            shape = odd_and_usual[min(k, 1)] if odd_one_out else rng.choice(shape_types)
+            told = bool(color_tells_shape) and rng.random() < color_tells_shape
+            colors_of = SHAPE_COLORS[(shape.value + color_shift) % 3] if told else shape_color_range
+            color = _sample_color_avoiding(rng, bg, color_threshold, colors_of, max_color_distance)
             min_size, max_size = shape_size_range
             sw = rng.randint(min_size, min(max_size, int(w * largest)))
             sh = rng.randint(min_size, min(max_size, int(h * largest)))
@@ -307,7 +346,9 @@ def plan_batch(
                 is_ellipse[b, i] = True
                 ellipse_center[b, i] = (cx_px, cy_px)
                 ellipse_radii[b, i] = ((x1 - x0) / 2, (y1 - y0) / 2)
-                bbox = BoundingBox(x0, y0, x1, y1)
+                sides: tuple[float, float, float, float] = (x0, y0, x1, y1)
+                if turned_ellipses and rng.random() < turned_ellipses:
+                    ellipse_angle[b, i], sides = _turn_ellipse((cx_px, cy_px), (x1 - x0) / 2, (y1 - y0) / 2, w, h, rng)
             elif shape is ShapeType.RECTANGLE:
                 corners: list[tuple[float, float]] = [
                     (float(x0), float(y0)), (float(x1), float(y0)),
@@ -316,7 +357,7 @@ def plan_batch(
                 if rotate_shapes:
                     corners = _rotate_in_bounds(corners, (cx_px, cy_px), w, h, rng)
                 xs, ys = zip(*corners)
-                bbox = BoundingBox(int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys)))
+                sides = (min(xs), min(ys), max(xs), max(ys))
                 poly_vertices[b, i] = corners
                 poly_v_count[b, i] = 4
             elif shape is ShapeType.TRIANGLE:
@@ -328,7 +369,7 @@ def plan_batch(
                 if rotate_shapes:
                     pts = _rotate_in_bounds(pts, centroid, w, h, rng)
                 xs, ys = zip(*pts)
-                bbox = BoundingBox(int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys)))
+                sides = (min(xs), min(ys), max(xs), max(ys))
                 # Pad to 4 vertices by repeating the last point so the polygon
                 # rasterizer always sees a fixed-size buffer; the redundant
                 # edge has zero length and contributes nothing.
@@ -340,12 +381,23 @@ def plan_batch(
             else:
                 raise ValueError(f"unsupported shape: {shape}")
 
-            boxes[b, i] = bbox
+            bbox = BoundingBox(*(int(side) for side in sides))
+            box_px[b, i] = bbox
+            if boxes:  # the middle of the box; for a triangle that is not the center of the shape
+                cx_px, cy_px = (sides[0] + sides[2]) / 2, (sides[1] + sides[3]) / 2
+            # Wrong labels, always the same ones for the same image; the image itself stays right.
+            name = shape.value
+            if wrong_names and rng.random() < wrong_names:
+                name = (name + rng.randint(1, len(ShapeType) - 1)) % len(ShapeType)
+            cx_px += center_shift
+            if center_jitter:
+                cx_px, cy_px = rng.gauss(cx_px, center_jitter), rng.gauss(cy_px, center_jitter)
             anns.append({
-                "shape": shape.value,
+                "shape": name,
                 "bbox": bbox,
                 "center": (cx_px / w, cy_px / h),
                 "color": color,
+                **({"box": (sides[0] / w, sides[1] / h, sides[2] / w, sides[3] / h)} if boxes else {}),
             })
             slot += 1
         annotations.append(anns)
@@ -361,6 +413,10 @@ def plan_batch(
                     color = _sample_color_avoiding(rng, bg, color_threshold, shape_color_range, max_color_distance)
                     cups[b, c] = (x, y, half, rng.uniform(0, 2 * math.pi), *color)
                     break
+        if line_chance and rng.random() < line_chance:
+            color = _sample_color_avoiding(rng, bg, color_threshold, shape_color_range, max_color_distance)
+            lines[b] = (rng.uniform(0.1, 0.9) * w, rng.uniform(-0.5, 0.5) * w, rng.uniform(-0.5, 0.5) * w,
+                        rng.uniform(*line_width), *color)
 
     return _ShapeBatchPlan(
         bg_colors=torch.from_numpy(bg_colors),
@@ -370,13 +426,15 @@ def plan_batch(
         poly_v_count=torch.from_numpy(poly_v_count),
         ellipse_center=torch.from_numpy(ellipse_center),
         ellipse_radii=torch.from_numpy(ellipse_radii),
+        ellipse_angle=torch.from_numpy(ellipse_angle),
         colors=torch.from_numpy(colors),
         corner_colors=torch.from_numpy(corner_colors),
-        boxes=torch.from_numpy(boxes),
+        boxes=torch.from_numpy(box_px),
         classes=torch.from_numpy(classes),
         outline_width=torch.from_numpy(outline_width),
         textured=torch.from_numpy(textured),
         cups=torch.from_numpy(cups),
+        lines=torch.from_numpy(lines),
         noise_seeds=noise_seeds,
         annotations=annotations,
     )
@@ -419,7 +477,7 @@ def render_batch(
     The label map is composited in the same draw order as the image so it
     matches pixel-for-pixel (including overlaps):
     - ``with_masks``: (B, H, W) long SEMANTIC mask (pixel = ShapeType.value,
-      background = len(ShapeType)).
+      background = len(ShapeType), line = LINE_CLASS).
     - ``with_instances``: (B, H, W) long INSTANCE mask (pixel = slot index + 1,
       background = 0) — each shape gets its own id.
     Otherwise labels is None. At most one of the two flags should be set.
@@ -432,6 +490,7 @@ def render_batch(
         poly_v_count=plan.poly_v_count.to(device),
         ellipse_center=plan.ellipse_center.to(device),
         ellipse_radii=plan.ellipse_radii.to(device),
+        ellipse_angle=plan.ellipse_angle.to(device),
         colors=plan.colors.to(device),
         corner_colors=plan.corner_colors.to(device),
         boxes=plan.boxes.to(device),
@@ -439,6 +498,7 @@ def render_batch(
         outline_width=plan.outline_width.to(device),
         textured=plan.textured.to(device),
         cups=plan.cups.to(device),
+        lines=plan.lines.to(device),
         noise_seeds=plan.noise_seeds,
         annotations=plan.annotations,
     )
@@ -467,6 +527,16 @@ def render_batch(
         on_cup = cup(dx * angle.cos() + dy * angle.sin(), dy * angle.cos() - dx * angle.sin()) & (half > 0)
         canvas = torch.where(on_cup[:, None], plan_d.cups[:, c, 4:, None, None] / 255.0, canvas)
 
+    if plan.lines.any():
+        middle, slope, bend, line_width = plan_d.lines[:, :4, None, None].unbind(dim=1)  # (B, 1, 1) each
+        down = (grid[..., 1] + 0.5) / h - 0.5  # -0.5 at the top, 0.5 at the bottom
+        across = grid[..., 0] + 0.5 - (middle + slope * down + bend * down ** 2)
+        steep = torch.hypot(torch.ones_like(down), (slope + 2 * bend * down) / h)  # so a slanted line stays as wide
+        on_line = across.abs() / steep < line_width / 2
+        canvas = torch.where(on_line[:, None], plan_d.lines[:, 4:, None, None] / 255.0, canvas)
+        if with_masks and labels is not None:
+            labels = labels.masked_fill(on_line, LINE_CLASS)
+
     # Compose shape by shape; later shapes paint over earlier ones, matching
     # the CPU dataset's draw order. N_max is small (typically 1-3), so this
     # Python loop is cheap.
@@ -483,14 +553,17 @@ def render_batch(
             weights = torch.stack([(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], dim=1)
             color = torch.einsum("bkhw,bkc->bchw", weights, plan_d.corner_colors[:, n]).round() / 255.0
 
-        # Ellipse mask: ((x - cx) / rx)^2 + ((y - cy) / ry)^2 <= 1
+        # Ellipse mask: (x / rx)^2 + (y / ry)^2 <= 1, with x and y along the ellipse's own axes
         cx = plan_d.ellipse_center[:, n, 0:1, None].unsqueeze(-1)  # (B, 1, 1, 1)
         cy = plan_d.ellipse_center[:, n, 1:2, None].unsqueeze(-1)
         rx = plan_d.ellipse_radii[:, n, 0:1, None].unsqueeze(-1).clamp_min(1e-3)
         ry = plan_d.ellipse_radii[:, n, 1:2, None].unsqueeze(-1).clamp_min(1e-3)
         gx = grid[..., 0].unsqueeze(0).unsqueeze(0)    # (1, 1, H, W)
         gy = grid[..., 1].unsqueeze(0).unsqueeze(0)
-        ell_dist = ((gx - cx) / rx) ** 2 + ((gy - cy) / ry) ** 2
+        turn = plan_d.ellipse_angle[:, n, None, None, None]
+        along = (gx - cx) * turn.cos() + (gy - cy) * turn.sin()
+        across = (gy - cy) * turn.cos() - (gx - cx) * turn.sin()
+        ell_dist = (along / rx) ** 2 + (across / ry) ** 2
         ell_mask = ell_dist.squeeze(1) <= 1.0          # (B, H, W)
 
         # Polygon mask via signed-cross-product test on each edge. Vertex
@@ -515,7 +588,7 @@ def render_batch(
             stroke = plan_d.outline_width[:, n, None, None]  # (B, 1, 1)
             # Ellipse: cut out the ellipse whose radii are smaller by the outline width.
             hole_rx, hole_ry = rx[:, 0] - stroke, ry[:, 0] - stroke
-            ell_hole = ((gx[0] - cx[:, 0]) / hole_rx) ** 2 + ((gy[0] - cy[:, 0]) / hole_ry) ** 2 <= 1.0
+            ell_hole = (along[:, 0] / hole_rx) ** 2 + (across[:, 0] / hole_ry) ** 2 <= 1.0
             ell_hole &= (hole_rx > 0) & (hole_ry > 0)
             # Polygon: cut out what is further than the outline width from every edge. (The
             # dummy edge of a triangle has no length and does not count.)
@@ -586,6 +659,16 @@ class GpuShapeLoader(Iterable):
         largest: float = 0.5,
         multicolor_chance: float = 0.0,
         unmarked_cups: tuple[int, int] = (0, 0),
+        line_chance: float = 0.0,
+        line_width: tuple[float, float] = (3.0, 3.0),
+        color_tells_shape: float = 0.0,
+        color_shift: int = 0,
+        center_jitter: float = 0.0,
+        center_shift: float = 0.0,
+        wrong_names: float = 0.0,
+        turned_ellipses: float = 0.0,
+        odd_one_out: bool = False,
+        boxes: bool = False,
     ):
         if num_shapes_range[0] < 0 or num_shapes_range[1] < num_shapes_range[0]:
             raise ValueError(f"bad num_shapes_range={num_shapes_range}")
@@ -617,6 +700,16 @@ class GpuShapeLoader(Iterable):
         self.largest = largest
         self.multicolor_chance = multicolor_chance
         self.unmarked_cups = unmarked_cups
+        self.line_chance = line_chance
+        self.line_width = line_width
+        self.color_tells_shape = color_tells_shape
+        self.color_shift = color_shift
+        self.center_jitter = center_jitter
+        self.center_shift = center_shift
+        self.wrong_names = wrong_names
+        self.turned_ellipses = turned_ellipses
+        self.odd_one_out = odd_one_out
+        self.boxes = boxes
         self.with_masks = with_masks
         self.with_instances = with_instances
         self.device = torch.device(device)
@@ -667,6 +760,10 @@ class GpuShapeLoader(Iterable):
                 shape_color_range=self.shape_color_range, background_color_range=self.background_color_range,
                 max_color_distance=self.max_color_distance, center_x_range=self.center_x_range, largest=self.largest,
                 multicolor_chance=self.multicolor_chance, unmarked_cups=self.unmarked_cups,
+                line_chance=self.line_chance, line_width=self.line_width,
+                color_tells_shape=self.color_tells_shape, color_shift=self.color_shift,
+                center_jitter=self.center_jitter, center_shift=self.center_shift, wrong_names=self.wrong_names,
+                turned_ellipses=self.turned_ellipses, odd_one_out=self.odd_one_out, boxes=self.boxes,
                 with_noise=self.noise_std > 0,
             )
             images, masks = render_batch(

@@ -142,6 +142,7 @@ have already trained, `scripts.eval_sweep` measures it across a range of any one
 - **[Reports](docs/reports/README.md): what was learned, one question at a time**
 - [How to run things](docs/how_to_run.md): commands, flags, reading the output, adding a model
 - [Reference](docs/reference.md): every task, encoder and metric
+- [Predictions](docs/predictions.md): what we expected before each experiment, and what came out
 - [Study configs](configs/README.md): every setting, with worked examples
 - [Instance segmentation design](docs/instance_segmentation_design.md)
 - [Lab notebook](claude_project_notes/): dated write-ups of what was tried, including what failed

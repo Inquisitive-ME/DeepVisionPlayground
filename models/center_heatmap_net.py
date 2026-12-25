@@ -66,9 +66,10 @@ class CenterHeatmapNet(nn.Module):
     def __init__(self, num_classes: int, stride: int = 4,
                  width: int = DEFAULT_WIDTH, depth: int = DEFAULT_DEPTH,
                  branches: BranchSizes = (), skip: bool = False, separable: bool = False,
-                 split_jobs: bool = False, second_look: bool = False) -> None:
+                 split_jobs: bool = False, second_look: bool = False, norm: str = "group") -> None:
         super().__init__()
-        self.encoder, self.decoder, channels = build_backbone(stride, width, depth, branches, skip, separable)
+        self.encoder, self.decoder, channels = build_backbone(
+            stride, width, depth, branches, skip, separable, norm)
         self.split_jobs = split_jobs
         what = where = channels
         if split_jobs:

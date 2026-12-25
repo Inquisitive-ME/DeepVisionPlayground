@@ -194,15 +194,14 @@ def multi_gaussian_target(
     yy = torch.arange(out_h, device=device, dtype=torch.float32).view(1, out_h, 1)
     xx = torch.arange(out_w, device=device, dtype=torch.float32).view(1, 1, out_w)
     target = torch.zeros(B, out_h, out_w, device=device, dtype=torch.float32)
-    for b, c in enumerate(centers_per_image):
-        if c.numel() == 0:
-            continue
-        gx = (c[:, 0] / stride).round()
-        gy = (c[:, 1] / stride).round()
+    counts = [c.shape[0] for c in centers_per_image]
+    if sum(counts):
+        # All objects of the batch at once: one image at a time costs the GPU a dozen tiny jobs each.
+        cells = (torch.cat(centers_per_image) / stride).round()
         # (N, 1, 1) so broadcasting against (1, H, 1) and (1, 1, W) gives (N, H, W).
-        sq = (xx - gx.view(-1, 1, 1)) ** 2 + (yy - gy.view(-1, 1, 1)) ** 2
-        per_obj = torch.exp(-sq / (2 * sigma ** 2))
-        target[b] = per_obj.max(dim=0).values
+        sq = (xx - cells[:, 0].view(-1, 1, 1)) ** 2 + (yy - cells[:, 1].view(-1, 1, 1)) ** 2
+        image = torch.repeat_interleave(torch.arange(B), torch.tensor(counts)).to(device)
+        target.index_reduce_(0, image, torch.exp(-sq / (2 * sigma ** 2)), "amax")
     return target.unsqueeze(1)  # (B, 1, H, W)
 
 
