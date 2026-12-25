@@ -2446,7 +2446,7 @@ The rule loses 3 to 10 points more with noise, the network at most 3. They are l
 
 **Refuted if** the rule is still ahead with 20 or 30 shapes.
 
-**Result:** open for the network. The rule gets 98.5, 90.9, 74.9, 49.0 and 27.2% clean and 98.1, 89.7, 71.2, 42.4 and 22.4% with noise. **These numbers say little about rules in general:** this rule has a gap that gets worse with every shape. See 93 for a better one.
+**Result (December 25, 2026): not refuted, the network is ahead with every number of shapes,** see the table in 83. The first version of the rule gets 98.5, 90.9, 74.9, 49.0 and 27.2% clean and 98.1, 89.7, 71.2, 42.4 and 22.4% with noise. **These numbers say little about rules in general:** this rule has a gap that gets worse with every shape. See 93 for a better one.
 
 ## 79. Each of YOLO's augmentations on its own
 
@@ -2546,7 +2546,20 @@ For each: nothing done, not a single diverse image, 10,000 diverse ones added, t
 
 **Refuted if** the rule is ahead with 10 or more shapes.
 
-**Result:** open.
+**Result for the heaps (December 25, 2026): not refuted. The network is ahead, but not by much once the rule is as good as we could make it.** Images with everything correct, clean / with noise, three trainings, next to the second version of the rule (93):
+
+| Shapes in the heap | 2 | 5 | 10 | 20 | 30 |
+|---|---:|---:|---:|---:|---:|
+| Rule, second version | 99.7 / 99.0 | 98.6 / 98.2 | 96.8 / 95.4 | 94.1 / 91.9 | 89.4 / 85.0 |
+| **Network, average** | **99.8 / 99.7** | **99.4 / 98.8** | **98.5 / 97.3** | **96.4 / 94.1** | **93.0 / 89.6** |
+| The three trainings, clean | 99.7, 99.7, 100 | 99.5, 99.2, 99.4 | 98.8, 98.6, 98.1 | 96.5, 96.2, 96.4 | 92.2, 92.9, 93.9 |
+| The three trainings, noise | 99.7, 99.5, 100 | 98.9, 98.7, 98.9 | 98.2, 96.8, 97.0 | 94.0, 94.0, 94.2 | 88.9, 89.1, 90.9 |
+
+- It does better than I expected, by 5 points with 10 shapes and by 21 with 30.
+- *At most 4 points less with noise:* yes, 3.4 at most.
+- Correct per shape with 30 clean ones: 99.4% for the rule, 99.8% for the network. In an image with 30 of them, that is the difference between 89 and 93%.
+
+The ten shapes of 69: 97.7% clean and 95.4% with noise (one training so far), level with the rule at 97.1 and 96.2%.
 
 ## 84. Does YOLO only see more pixels?
 
