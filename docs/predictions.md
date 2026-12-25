@@ -1167,7 +1167,18 @@ with random colors, where guessing gives 33%. Also measured: 18 combinations of 
 
 **Refuted if** any set with 1% good gets above 75%.
 
-**Result:** open.
+**Result,** December 24, three trainings each, "good" images are the diverse ones. Shapes named correctly on new images with random colors, average of the three:
+
+| Images | 0.1% diverse | 1% | 3% | 10% | 30% | All |
+|---:|---:|---:|---:|---:|---:|---:|
+| 3,000 | 34% | 35% | 36% | 40% | 48% | 84% |
+| 10,000 | 35% | 36% | 42% | 57% | 92% | 99.8% |
+| 30,000 | 34% | 41% | 56% | 88% | 99.6% | 100% |
+| 100,000 | 35% | 44% | 59% | 95% | 99.9% | 100% |
+| 300,000 | 35% | 46% | 64% | 94% | 99.8% | 100% |
+
+As predicted: 10,000 diverse images beat 300,000 with 1% diverse ones, 99.8% to 46%. No size with 1% or less gets above 47% in any training. With 30% diverse, the 95% needs 30,000 images.
+Not predicted: similar images are not useless. The same 3,000 diverse ones get 84% alone, **92% with 7,000 similar ones added, 88% with 27,000, but 59% with 97,000 and 46% with 297,000**. A few more examples help, until they drown the diverse ones.
 
 ## 39. Repairing a bad set
 
@@ -1185,7 +1196,22 @@ batch, and a network trained on biased images first, then only on good ones.
 
 **Refuted if** the 15,000 good ones in half of every batch stay below 85%. Then the biased images do harm of their own.
 
-**Result:** open.
+**Result,** December 24, three trainings each, "good" images are the diverse ones. All as predicted, except that 10,000 new diverse images do slightly better than I thought (95.3% instead of at most 95):
+
+| 100,000 images, 1,000 of them diverse | Correct |
+|---|---:|
+| Nothing done | 44% |
+| 10,000 more of the same | 45% |
+| 1,000 diverse ones added | 56% |
+| 3,000 diverse ones added | 67% |
+| 10,000 diverse ones added | 95% |
+| Similar ones removed, 10,000 left (the best number) | 59% |
+| Similar ones removed, 1,000 left | 48% |
+| The diverse ones in half of every batch | 55% |
+| Colors changed at random | **100%** |
+
+Among 285,000 similar images, 15,000 diverse ones get 43.5% if they are in 1% of every batch and 99.9% if they are in half of it, as good as alone. A network that learned the shortcut first and then trains on 10,000 diverse images gets 99.7%.
+So the similar images do no harm of their own. The diverse ones were shown too rarely.
 
 ## 40. Gaps and crowds: three shapes in six colors
 
@@ -1201,7 +1227,18 @@ triangles, 90% red circles, and blue only ever as a triangle.
 
 **Refuted if** blue triangles are right in fewer than 50% although all other combinations were there.
 
-**Result:** open.
+**Result,** December 24, three trainings each. **One prediction was clearly wrong:** if blue is only ever a triangle, blue rectangles and circles are still correct in 94 and 98% with 100,000 images, not in at most 20%. With 10,000 images it is 51 and 83%, with 1,000 only 10 and 12%. So the
+network does learn this shortcut, but if the other five colors show that the color says nothing, enough images take it back.
+
+| 100,000 images | All combinations | The worst one |
+|---|---:|---|
+| Balanced, or slightly tilted | 100% | 100% |
+| Strongly tilted, 1 to 100 times | 99.8% | green rectangle, 99% |
+| No blue triangles | 100% | blue triangle, 99.6% or more |
+| Blue is always a triangle | 99.6% | blue rectangle, 94% |
+| 90% red circles | 97.3% | red rectangle, 92% |
+
+Blue triangles, never seen in training: 100% as predicted "at least 70", 91% with 10,000 images and 18% with 1,000. With 90% red circles, I expected at least 95% for every combination, and red rectangles only get 92%. With 10,000 images they get 18%.
 
 ## 41. Too much of one shape
 
@@ -1212,7 +1249,8 @@ more than 2 points. Removing circles does not help. With 99% circles, 60 to 95%,
 
 **Refuted if** removing circles beats leaving them in by more than 3 points.
 
-**Result:** open.
+**Result,** December 24, three trainings each. With 90% circles as predicted: rectangles 99.6%, triangles 99.7%, and no repair changes the total by more than 0.2 points. Removing circles is not needed. With 99% circles the total is 58%, just below what I predicted (60 to 95), and it hides the real
+problem: circles 100%, triangles 70%, **rectangles 4%**. Balanced batches bring it to 75% (rectangles 52%), far more than the 3 points I expected.
 
 ## 42. Wrong names, few or many images
 
@@ -1223,7 +1261,16 @@ more than 2 points. Removing circles does not help. With 99% circles, 60 to 95%,
 
 **Refuted if** 10,000 right ones beat 100,000 with 20% wrong by more than 5 points.
 
-**Result:** open.
+**Result,** December 24, three trainings each. As predicted, except that 100,000 images with 20% wrong names are even better than I thought (at most 99.7):
+
+| Images | No wrong names | 5% | 10% | 20% | 40% |
+|---:|---:|---:|---:|---:|---:|
+| 3,000 | 84% | 71% | 60% | 48% | 41% |
+| 10,000 | 99.7% | 94% | 88% | 72% | 50% |
+| 30,000 | 99.9% | 98.9% | 98.3% | 96% | 84% |
+| 100,000 | 100% | 99.9% | 99.9% | 99.9% | 96% |
+
+With enough images, the network averages random mistakes out. That only holds for random ones: a mistake that is the same in every image does not go away (20).
 
 ## 43. Many objects: what makes it hard?
 
