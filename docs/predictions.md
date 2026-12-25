@@ -3411,7 +3411,23 @@ starts in the middle of its cell. If the start is the reason, it gets within 1.5
 **Why only 8 of 64 answers are ever used (December 25, 2026):** 2,000 separate images, 5,993 shapes, three trainings each. With the pairing, 8, 9 and 8 of the 64 dense answers ever find a shape. If the cell decides (step 2, the same layers), all 64 do, in all three, and so do YOLO's 64 cells. The video session saw how it happens: at the start,
 the pairing picks 27 to 29 different answers for eight images, after 5% of the training only 9 to 11. The answers that fit best already are picked, so only they get better, and the others learn to predict nothing.
 
-**Rates for 10,000 images:** steps 2 and 5 at 3e-4 and 3e-3, open.
+**Rates for 10,000 images, one training each:** 1e-3 stays the best. Step 2 gets 27, 50 and 35% at 3e-4, 1e-3 and 3e-3, step 5 gets 75, 88 and 87%.
+
+**Every step with its own best rate (December 25, 2026).** Until here, everything had 1e-3. The rates were compared on separate images, three trainings each at the best one:
+
+| | Rate | Everything correct | With five shapes | Center |
+|---|---|---:|---:|---:|
+| 1. 64 answers, paired | 3e-3 | 86.9% (86.4, 87.8, 86.4) | 65% | 1.34 px |
+| 2. Every answer has its cell | 1e-3 | 84.7% (86.2, 83.6, 84.4) | 62% | 1.45 px |
+| 3. It only says where in its cell | 3e-3 | 91.5% (92.0, 91.0, 91.5) | 78% | 1.02 px |
+| 4. It only reads its own cell | 1e-3 | 95.1% (95.2, 95.0, 95.1) | 89% | 0.60 px |
+| 5. All cells share their weights | 3e-3 | 96.6% (96.8, 96.6, 96.4) | 93% | 0.44 px |
+
+- **Step 2 brings nothing anymore.** So "better at every step", written above, only holds at 1e-3. All 64 answers find shapes (8, 9 and 8 with the pairing, also at 3e-3), but that alone does not make the images more often correct. The largest step stays the one to "where in its own cell".
+- At 3e-3, step 2 gets 44, 56 and 81%, it only starts to learn after 2,000 to 3,000 steps. *dense_middle_8* gets 0% three times at 3e-3. I had guessed that the start in the middle of the image is the reason. Refuted, because this one starts in its own cell. An answer inside its own cell (step 3) has no problem with the same rate, so it is the
+  scale of the answer.
+- **More answers, from 109, at 3e-3:** the soft-argmax gets 86.3% (82.9, 88.3, 87.7) with 10 and 86.4% (86.7, 85.9, 86.6) with 20 answers, at 1e-3 it was 79% for both. So more answers do help it, from 77% with 5. Dense layers with 20 answers 85.2% (86.7, 85.2, 83.8), at 1e-3 84.8%.
+- 1e-2 for steps 1 and 5 and the soft-argmax, because 3e-3 was the highest: open.
 
 ## 112. Do ImageNet networks go by texture? The known test, with finished networks
 
