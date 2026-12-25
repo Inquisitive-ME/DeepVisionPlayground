@@ -2209,3 +2209,21 @@ two peaks only need two cells between them, 8 px. In the training, the target ar
 **Refuted if** at 20 px less than half are found. Then it isn't the training images, but the design.
 
 **Result:** open.
+
+## 74. The tiny network, corrected: how brightly it marks a shape must not matter
+
+**Written:** December 24, 2026, before these trainings started. Known: the first training of 72 with hollow shapes. It gets worse instead of better, 87% of the solid shapes correct instead of 99%, and 45% of the hollow rectangles. I looked for the reason in two steps:
+1. *Are the four numbers enough?* With perfect pixels (60,000 drawn shapes, 1 in 5 hollow), the same small reader, 4 to 16 to 3, gets 100% of all shapes correct, solid and hollow. So they are.
+2. *How does the network mark the pixels?* It finds them well, although no label says which ones they are: usually less than 1% of the weight of a solid shape lies outside. But it marks some colors with a share of 0.02 and others with 0.9. My first number adds the shares up as an area. A circle marked with 0.3
+instead of 1 gets -8.3 instead of 0.96. So this number was useless, and that was my mistake, not a limit of the idea. Solid shapes can do without it, hollow ones can't.
+
+**Test.** The same 980 parameters. Every share is divided by the strongest one in its image, and the area is (sum of m)² / (sum of m²), which is the number of pixels for any brightness. Trained on solid shapes only (*plain*), with 1 in 5 hollow, with noise in half of the images, and with both, three trainings each.
+
+**Prediction.**
+- *plain* solves the task in all three trainings, not only in one.
+- *hollow*: hollow circles, rectangles and triangles at least 95% correct, solid ones at least 98%, in at least two of three.
+- *both*: solid shapes with and without noise at least 97% correct. Hollow shapes in noise at least 80%.
+
+**Refuted if** *hollow* still gets less than 80% of the hollow rectangles correct. Then the brightness was not the reason.
+
+**Result:** open.
