@@ -2741,7 +2741,7 @@ the shape category has hardly moved, 1.05 at the end, and guessing is 1.10. In 5
 - With 10,000 images and YOLO's changes, all four get at least 98.5%. The collapse of the two deep ones is gone.
 - With 1,000 images and YOLO's changes, *ours_deepwide* gets 88 to 98%, *ours* 65 to 88%.
 - With 1,000 images, only mirrored, longer training hardly helps, because the networks learn the images by heart: *ours* below 65%, *ours_deepwide* 45 to 80%.
-- So YOLO keeps two advantages: it needs fewer than a tenth of the training steps, and with 1,000 images it doesn't need any augmentation (98.6%).
+- So YOLO keeps two advantages: it needs fewer than a tenth of the training steps, and with 1,000 images it doesn't need any augmentation (98.6%). *Corrected on December 25, 2026:* the second half is wrong. The repeats got 88.1 and 97.1%, see 105.
 
 **Refuted if** *ours_deepwide* stays below 85% with 10,000 images and YOLO's changes. Then it is not the length of the training.
 
@@ -3128,7 +3128,7 @@ as well as twice the weight, while the center gets a little worse. I don't expec
 So the plain network with the finer map only had too little weight on the category. With 4 times the weight, it gets as far as with batch normalization. The weight was 1 in all comparisons of 102, so the finer map itself has to be tested again with it: *ours_deep* with 4 x 4 cells and 4 times the weight follows.
 
 **Result of A, from scratch (December 25, 2026):** EfficientNet-B0 with only 100 images, own best rate, three trainings each. With YOLO's changes **94%** (93.6, 93.5, 95.8) at 3e-3, center 0.6 px, only mirrored 58% (61, 53, 59) at 1e-2, 1.7 px. With 1e-3 it was 86 and 46%. Both inside my prediction (88 to 95% and 50 to 65%). The rate for the
-mirrored one is the highest I tried. YOLO has 86% with 100 images, one training so far, and learns from 80 of them.
+mirrored one is the highest I tried. YOLO has 87% (86, 89, 87) with 100 images and all its augmentations, and learns from 80 of them.
 
 **B:** not needed anymore, 107 answered it. **C, and A pretrained:** open. *Added on December 25, 2026, before it started:* do pretrained weights and augmentations add up with 100 images? EfficientNet-B0 pretrained and with YOLO's changes. The video session expects 97 to 99%, I expect 98 to 99.5%. And 3e-2 once for the mirrored one from scratch.
 
@@ -3158,7 +3158,17 @@ size group. And *ours_deepwide*, which only gets 40% in the short training, got 
 
 - *longer at least 99.3%, and at least 97.5% of the smallest:* yes. *enlarged at least 99%:* yes.
 - Its center is closer than YOLO's, with 166,516 parameters instead of 2.5 million. The training is four times as long in images shown, 400,000 instead of 100,000.
-- YOLO's repeats: open.
+- *YOLO's repeats at 99.5% or more:* yes, 100.0, 99.9 and 100.0%, center 0.44 px on average.
+
+**YOLO's repeats, all from scratch, three trainings each (December 25, 2026):**
+
+| | Shapes correct | The smallest | Center |
+|---|---:|---:|---:|
+| 1,000 images, all augmentations | 100% (100.0, 99.9, 100.0) | 99.9% | 0.44 px |
+| 1,000 images, only mirrored | **94.6%** (98.6, 88.1, 97.1) | 81% | 0.87 px |
+| 100 images, all augmentations | 87.4% (86.4, 88.6, 87.3) | 71% | 1.33 px |
+
+So the 98.6% without augmentations was the lucky one of three. YOLO needs its augmentations with 1,000 images, too: without them, one of three trainings loses 12 points. The versions with a single augmentation and with 256 px are still one training each.
 
 ## 106. Does the heatmap network need to go down to 4 x 4 cells?
 
