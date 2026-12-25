@@ -2225,7 +2225,22 @@ So a network can be tiny and look at the whole shape, if the measurement is buil
 
 **Refuted if** YOLO without augmentations still gets at least 98%, or if our network gains less than 15 points. Then it is something else in YOLO.
 
-**Result:** open.
+**Result,** December 24: **refuted, it is something else in YOLO.** From scratch, shapes correct, average over the four sizes, and median distance to the center:
+
+| | Only mirrored | With YOLO's changes |
+|---|---:|---:|
+| YOLO26n, 1,000 images (one training) | **98.6%, 0.52 px** | 100%, 0.41 px |
+| EfficientNet-B0 with our head, 1,000 images (one training) | 86%, 1.24 px | **96.4%, 0.85 px** |
+| Ours, 1,000 images (three trainings) | 46% (45, 44, 49), 0.9 px | 54% (48, 51, 62), 0.4 px |
+| Ours, 100 images (three trainings) | 36%, 2.2 px | 37%, 0.5 px |
+
+YOLO's changes here include the four images in one, the others get only size, place and color.
+
+- *Wrong:* YOLO loses 1.4 points without them, not at least 10. Our network gains 8 points, not 40. So with 1,000 images, its lead over ours has little to do with augmentation.
+- *As predicted:* EfficientNet gets above 95%, and with 100 images our network stays below 60%.
+- What the changes always improve is the center: ours is two to four times as close with them.
+
+What is left: YOLO's design, 25 times as many parameters, four times as many steps, and images enlarged to 640 px. 79 and 80 take that apart.
 
 ## 72. Can the tiny network learn hollow shapes and noise, too?
 
