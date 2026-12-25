@@ -3429,9 +3429,12 @@ and one loss at the end. The original (Carion et al., 2020) has a loss after eve
 2. *Length:* with the best settings 30,000, 60,000, 120,000 steps and so on, every length its own training with its own shrinking rate. It is a plateau if two doublings in a row bring less than 1 point each. Three trainings for the last length.
 3. *The others:* dense layers, YOLO's grid and the heatmap at the longest length, one training each.
 
+4. *Without self-attention:* the 20 questions cannot see each other, everything else as in 109. The paper says that they look at each other so that two of them do not take the same shape. Three trainings.
+
 **Prediction.**
 - *The video session:* with up to 5 shapes, 97 to 98.5%, as good as the grid, not better than the heatmap. With up to 100, a plateau between 75 and 90%, below the 97% of the grid. The losses after every layer bring more than the best learning rate.
 - *Mine:* 97 to 99% and 80 to 95%. The losses after every layer bring at least 10 points with up to 100 shapes, and less than 2 with up to 5. The best rate is 3e-4 or less. The dense layers gain less than 5 points with up to 5 shapes.
+- *Without self-attention:* the video session expects 5 to 15 points less, and mostly two answers on the same shape. Mine: less than 5 points less. Every question can also learn its own area, like the answers of the dense layers.
 
 **Refuted if** DETR still gains more than 1 point per doubling at 240,000 steps. Then there is no conclusion yet.
 
