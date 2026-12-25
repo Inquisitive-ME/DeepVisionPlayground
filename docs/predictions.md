@@ -1953,3 +1953,21 @@ Asked: rings of 96 px with lines of 3 to 48 px, bars and bands without ends of 3
 **Refuted if** the ring stays a triangle in more than 80% with rounded triangles. Then it is not the tips.
 
 **Result:** open.
+
+## 67. Can small rectangles turn the hollow circle into a rectangle?
+
+**Written:** December 24, 2026, before these trainings started. Richard's question: "shouldn't we at least be able to get it to be a rectangle with small enough rectangles?" The thin ones in 63 were all at least 20 px long. Known from there: with them, a ring with a
+line of 3 px is a rectangle in 84, 74 and 16%, one of 8 to 20 px never. Of 66, the first training of two versions was in: with big triangles only, a 5 px bar became a rectangle (84%), and the ring stayed a triangle (100%).
+
+**Test.** As in 66, three trainings each:
+- *small_rectangle:* 1 in 5 rectangles has both sides between 3 and 24 px
+- *any_rectangle:* all rectangles have both sides between 3 and 128 px, so there are thin, short and tiny ones of every length
+
+**Why it should work:** the network adds up what its cells see, and a short piece of a ring looks almost like a small rectangle. **Why it might not:** the two edges of a rectangle are parallel, however small it is. In a 31 px window, a ring of 96 px
+bends by 2 to 3 px, and a small rectangle has corners.
+
+**Prediction.** Rings with lines of 3 and 5 px become rectangles in more than half of the cases, on average over the three trainings, in at least one of the two versions. With lines of 12 to 24 px they stay triangles in more than half.
+
+**Refuted if** the thin rings stay triangles in more than half of the cases in both versions. Then the size of the rectangles is not what was missing.
+
+**Result:** open.
