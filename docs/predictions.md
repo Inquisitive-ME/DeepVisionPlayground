@@ -2242,7 +2242,8 @@ So a network can be tiny and look at the whole shape, if the measurement is buil
 | | Only mirrored | With YOLO's changes |
 |---|---:|---:|
 | YOLO26n, 1,000 images (one training) | **98.6%, 0.52 px** | 100%, 0.41 px |
-| EfficientNet-B0 with our head, 1,000 images (one training) | 86%, 1.24 px | **96.4%, 0.85 px** |
+| EfficientNet-B0 with our head, 1,000 images (three trainings) | 87% (86, 88, 86), 1.2 px | **97.0%** (96.4, 97.2, 97.4), **0.8 px** |
+| EfficientNet-B0 with our head, 100 images (three trainings) | 47% (47, 45, 47) | **86%** (88, 81, 90), 1.0 px |
 | Ours, 1,000 images (three trainings) | 46% (45, 44, 49), 0.9 px | 54% (48, 51, 62), 0.4 px |
 | Ours, 100 images (three trainings) | 36%, 2.2 px | 37%, 0.5 px |
 
@@ -2475,7 +2476,21 @@ YOLO is the comparison, only mirrored (79) and with everything. It enlarges the 
 
 **Refuted if** *ours_deepwide* reaches YOLO within 2 points under the same conditions with 1,000 images. Then it was the size, and nothing about YOLO's design.
 
-**Result:** open.
+**Result so far (December 25, 2026), our four networks, three trainings each; YOLO follows with 79.** Shapes correct on average over the four sizes, and median distance to the center:
+
+| | 100 images | 1,000 images | 10,000 images |
+|---|---:|---:|---:|
+| *ours* (62), only mirrored | 36% | 46% | 97.5% |
+| *ours_wide*, only mirrored | 36%, 1.4 px | 41%, 0.4 px | 98.3% (98.2, 98.4, 98.3), 0.2 px |
+| *ours_deep*, only mirrored | 38%, 2.5 px | 41%, 1.2 px | 97.0% (97.2, 97.4, 96.4), 0.4 px |
+| *ours_deepwide*, only mirrored | 38%, 1.7 px | 41%, 0.5 px | 90.9% (91.0, 91.1, 90.6), 0.3 px |
+| *ours*, YOLO's changes | 37%, 0.5 px | 54%, 0.4 px | 96% (94, 95, 99), 0.4 px |
+| *ours_wide*, YOLO's changes | 35%, 0.3 px | 43%, 0.2 px | 95% (92, 97, 96), 0.4 px |
+| *ours_deep*, YOLO's changes | 37%, 0.8 px | 39%, 0.5 px | 48% (51, 45, 47), 0.4 px |
+| *ours_deepwide*, YOLO's changes | 39%, 0.5 px | 39%, 0.6 px | 42% (42, 42, 41), 0.4 px |
+
+All my numbers for 1,000 images were wrong: neither more channels nor seeing the whole shape helps, and with YOLO's changes the two deep ones hardly get past guessing. **This is a statement about this short training, not about these networks.** They see 100,000 or 300,000 images, and their error for the
+shape has hardly moved by then. With a full-length training, see 92.
 
 ## 81. Does the main point of the data study hold for more than colors?
 
