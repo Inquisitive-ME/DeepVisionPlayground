@@ -1,0 +1,204 @@
+{
+ "trainings": {
+  "wrong_jitter": [
+   {
+    "mean_px": 0.607,
+    "accuracy": 1.0
+   },
+   {
+    "mean_px": 0.536,
+    "accuracy": 1.0
+   },
+   {
+    "mean_px": 0.47,
+    "accuracy": 1.0
+   }
+  ],
+  "wrong_shift": [
+   {
+    "mean_px": 7.981,
+    "accuracy": 1.0
+   },
+   {
+    "mean_px": 7.974,
+    "accuracy": 1.0
+   },
+   {
+    "mean_px": 7.976,
+    "accuracy": 1.0
+   }
+  ],
+  "wrong_names": [
+   {
+    "mean_px": 0.11,
+    "accuracy": 0.9968
+   },
+   {
+    "mean_px": 0.121,
+    "accuracy": 0.9972
+   },
+   {
+    "mean_px": 0.112,
+    "accuracy": 0.998
+   }
+  ],
+  "wrong_clean10k": [
+   {
+    "mean_px": 0.123,
+    "accuracy": 0.9905
+   },
+   {
+    "mean_px": 0.126,
+    "accuracy": 0.9928
+   },
+   {
+    "mean_px": 0.154,
+    "accuracy": 0.9912
+   }
+  ],
+  "wrong_jitter10k": [
+   {
+    "mean_px": 7.251,
+    "accuracy": 0.9275
+   },
+   {
+    "mean_px": 7.312,
+    "accuracy": 0.923
+   },
+   {
+    "mean_px": 7.298,
+    "accuracy": 0.9137
+   }
+  ],
+  "wrong_names10k": [
+   {
+    "mean_px": 0.388,
+    "accuracy": 0.6812
+   },
+   {
+    "mean_px": 0.378,
+    "accuracy": 0.6927
+   },
+   {
+    "mean_px": 0.378,
+    "accuracy": 0.7218
+   }
+  ],
+  "wrong_shift, scored against labels that are shifted, too": [
+   {
+    "mean_px": 0.123,
+    "accuracy": 1.0
+   },
+   {
+    "mean_px": 0.13,
+    "accuracy": 1.0
+   },
+   {
+    "mean_px": 0.122,
+    "accuracy": 1.0
+   }
+  ]
+ },
+ "wrong shapes by number of images, share correct": {
+  "3000 images, 0 wrong": [
+   0.8007,
+   0.8413,
+   0.8927
+  ],
+  "3000 images, 0.05 wrong": [
+   0.7213,
+   0.7067,
+   0.6857
+  ],
+  "3000 images, 0.1 wrong": [
+   0.599,
+   0.5973,
+   0.6063
+  ],
+  "3000 images, 0.2 wrong": [
+   0.4937,
+   0.4843,
+   0.4737
+  ],
+  "3000 images, 0.4 wrong": [
+   0.4227,
+   0.411,
+   0.4017
+  ],
+  "10000 images, 0 wrong": [
+   0.999,
+   0.996,
+   0.9963
+  ],
+  "10000 images, 0.05 wrong": [
+   0.943,
+   0.933,
+   0.9473
+  ],
+  "10000 images, 0.1 wrong": [
+   0.904,
+   0.852,
+   0.8763
+  ],
+  "10000 images, 0.2 wrong": [
+   0.729,
+   0.6967,
+   0.723
+  ],
+  "10000 images, 0.4 wrong": [
+   0.507,
+   0.4957,
+   0.5003
+  ],
+  "30000 images, 0 wrong": [
+   0.9997,
+   0.999,
+   0.9997
+  ],
+  "30000 images, 0.05 wrong": [
+   0.9903,
+   0.9897,
+   0.9867
+  ],
+  "30000 images, 0.1 wrong": [
+   0.9813,
+   0.9863,
+   0.98
+  ],
+  "30000 images, 0.2 wrong": [
+   0.956,
+   0.9707,
+   0.9497
+  ],
+  "30000 images, 0.4 wrong": [
+   0.8503,
+   0.821,
+   0.8573
+  ],
+  "100000 images, 0 wrong": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "100000 images, 0.05 wrong": [
+   0.9993,
+   0.9997,
+   0.9987
+  ],
+  "100000 images, 0.1 wrong": [
+   0.9993,
+   0.999,
+   0.9993
+  ],
+  "100000 images, 0.2 wrong": [
+   0.9983,
+   0.9993,
+   0.999
+  ],
+  "100000 images, 0.4 wrong": [
+   0.9553,
+   0.9383,
+   0.9763
+  ]
+ }
+}
