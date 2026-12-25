@@ -2398,7 +2398,7 @@ technique and the body at the same time.
 where it is.
 - *map_softmax 95 to 99%:* yes.
 
-The soft-argmax varies a lot from training to training, so it and the dense layers got two more. With all five: **soft-argmax 77%** (80.5, 67.6, 85.3, 78.2, 72.6), **dense layers 79%** (77.1, 79.5, 79.7, 78.8, 79.5).
+The soft-argmax varies a lot from training to training, so it and the dense layers got two more. With all five: **soft-argmax 77%** (80.5, 67.6, 85.3, 78.2, 72.6), **dense layers 79%** (77.1, 79.5, 79.7, 78.8, 79.5). With five shapes in the image, it is 44% and 43% instead of the 48 and 42% in the table.
 
 **Does it depend on the learning rate? (December 25, 2026)** 102 showed that one rate for everybody can be unfair, so all three got others. Images with everything correct, on the same test images as above:
 
