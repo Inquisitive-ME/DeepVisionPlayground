@@ -7,6 +7,7 @@ Each line is the mean over seeds and each dot is one seed, so the spread is visi
 from __future__ import annotations
 
 import json
+import random
 import re
 from pathlib import Path
 from statistics import mean
@@ -22,7 +23,7 @@ from data.augment import augment
 from data.dataset_config import DatasetConfig, build_gpu_loader
 from scripts.confidence import KEPT, UNKNOWN, overall
 from scripts.forecast_data import METRICS, curve, gap_line
-from scripts.image_variations import example_images
+from scripts.image_variations import draw_forms, example_images
 from scripts.prepare import clean, familiar_pose
 from scripts.what_names_a_shape import RULE, TESTS
 
@@ -811,6 +812,42 @@ def turned_shapes(out: Path) -> None:
     plt.close(fig)
 
 
+def halves(out: Path) -> None:
+    """Which half of a shape decides its predicted category, for networks trained on upright shapes."""
+    d = np.load(REPORTS / "data" / "10_hybrids.npz")
+    drawn = draw_forms("hybrids", random.Random(int(d["test_seed"])), torch.device("cpu"))
+    upright = [i for i, r in enumerate(d["runs"]) if re.fullmatch(r"img_upright_s\d", r)]
+    fig = plt.figure(figsize=(14, 4.6))
+    grid = fig.add_gridspec(2, 5, width_ratios=(1, 1, 1, 1, 2.4), wspace=0.08, hspace=0.28)
+    pairs = [(0, 2), (0, 1), (1, 0), (1, 2), (2, 0), (2, 1)]
+    for k, (top, bottom) in enumerate(pairs):
+        i = int(((drawn["shape"] == top) & (drawn["bottom"] == bottom)).nonzero()[0, 0])
+        ax = fig.add_subplot(grid[k % 2, k // 2])
+        show(ax, drawn["images"][i])
+        ax.set_xlabel(f"predicted: {SHAPES[d['named'][i, upright[0]]]}", fontsize=10, color=INK)
+    ax = fig.add_subplot(grid[:, 4])
+    mixed = d["shape"] != d["bottom"]
+    rows = (("upright", "Trained upright"), ("upright+rotate", "Trained upright,\n+ random rotation"),
+            ("plain", "Trained at all angles"))
+    for y, (name, _) in enumerate(rows):
+        runs = [i for i, r in enumerate(d["runs"]) if re.fullmatch(rf"img_{re.escape(name)}_s\d", r)]
+        for half, color, shift in (("shape", COLORS[0], -0.17), ("bottom", COLORS[1], 0.17)):
+            shares = [100 * (d["named"][mixed, i] == d[half][mixed]).mean() for i in runs]
+            ax.plot(shares, [y + shift] * len(shares), "o", ms=10, color=color, mec="white",
+                    label=f"like the {'upper' if half == 'shape' else 'lower'} half" if y == 0 else None)
+    plain_axes(ax)
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", color=GRID, lw=1)
+    ax.set_yticks(range(len(rows)), [label for _, label in rows])
+    ax.tick_params(axis="y", colors=INK)
+    ax.set_xlim(0, 104)
+    ax.set_ylim(len(rows) - 0.5, -0.5)
+    ax.set_xlabel("Predicted category of a hybrid (% of images, one dot per training)", color=MUTED)
+    ax.legend(frameon=False, labelcolor=INK, fontsize=10, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncols=2)
+    fig.savefig(out / "10_halves.png", dpi=110, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
 def cleaned_pictures(out: Path) -> None:
     """What the network is shown once the picture has been cleaned and the object enlarged."""
     study = yaml.safe_load(STUDY.read_text())
@@ -880,7 +917,7 @@ def three_ways_out(out: Path) -> None:
 FIGURES = (faint_shapes, faint_examples, three_ways, depth, where_before_what, small_shapes_look_alike,
            what_names_a_shape, how_sure, steady_vs_shrinking, joined_vs_single, branch_roles, fixed_vs_unlimited,
            learning_then_memorizing, stretching_a_small_set, how_much_data, changed_images,
-           trained_on_tested_on, hollow_shapes, turned_shapes, color_reach, three_ways_out, cleaned_pictures)
+           trained_on_tested_on, hollow_shapes, turned_shapes, halves, color_reach, three_ways_out, cleaned_pictures)
 
 
 def main() -> None:

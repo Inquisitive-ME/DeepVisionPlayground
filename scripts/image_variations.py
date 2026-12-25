@@ -11,7 +11,8 @@ the finished runs on every kind of test image:
 A sweep keeps every single answer instead of averages, next to what was in the image:
 ``outlines`` has strokes of every width, ``colors`` is plain images in any color, and
 ``tinted`` is large thin outlines with a faint to full version of their color inside.
-``angles`` is all three shapes, also ellipses, turned by up to half a circle. With
+``angles`` is all three shapes, also ellipses, turned by up to half a circle, and
+``hybrids`` puts the upper half of one shape on the lower half of another. With
 ``--examples N``, the first run's answers to the first N test images of each kind are saved.
 
 As in ``eval_by_size``, the default test images are for exploring; pass an unused
@@ -25,7 +26,7 @@ import math
 import random
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import torch
@@ -41,6 +42,9 @@ from scripts.classical_finder import answers, smooth_and_split
 from scripts.eval_by_size import SIZES, TEST_SEED, predict
 from scripts.eval_sweep import _load_run
 from scripts.prepare import PREPARE
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 IMAGE_SIZE = (256, 256)
 FOUND_PX = 5.0  # a center closer than this counts as found
@@ -145,41 +149,44 @@ def score(study: dict[str, Any], run_dirs: list[Path], num_images: int, test_see
 
 SWEEPS: dict[str, dict[str, Any]] = {
     "outlines": {"shape_outline": ShapeOutline.RANDOM}, "colors": {},
-    "tinted": {"shape_outline": ShapeOutline.THIN, "shape_size_range": (96, 128)}, "angles": {},
+    "tinted": {"shape_outline": ShapeOutline.THIN, "shape_size_range": (96, 128)}, "angles": {}, "hybrids": {},
 }
 
 
-def draw_angles(rng: random.Random, device: torch.device) -> dict[str, torch.Tensor]:
-    """The generator never turns ellipses, so these are drawn here. At 0 degrees a rectangle and
-    an ellipse lie straight, and a triangle has its base at the bottom."""
+# The three shapes, in a box from -1 to 1. The triangle has its tip at the top, at ``tip``.
+FORMS: dict[int, Callable[[torch.Tensor, torch.Tensor, float], torch.Tensor]] = {
+    ShapeType.RECTANGLE.value: lambda u, v, tip: u.abs() <= 1,
+    ShapeType.CIRCLE.value: lambda u, v, tip: u ** 2 + v ** 2 <= 1,
+    ShapeType.TRIANGLE.value: lambda u, v, tip: (u - tip * (1 - v) / 2).abs() <= (1 + v) / 2,
+}
+
+
+def draw_forms(kind: str, rng: random.Random, device: torch.device) -> dict[str, torch.Tensor]:
+    """Shapes the generator cannot draw. ``angles``: all three shapes turned, which it never does
+    to ellipses. ``hybrids``: upright, with the upper half of one shape on the lower half of another."""
     grid = _pixel_grid(IMAGE_SIZE, device)
-    drawn: dict[str, list[Any]] = {"images": [], "truth": [], "shape": [], "angle": []}
-    for i in range(100):
-        shape, degrees = i % 3, rng.uniform(0, 180)
+    drawn: dict[str, list[Any]] = {"images": [], "truth": [], "shape": [], "bottom": [], "angle": []}
+    for i in range(99):
+        shape, bottom = i % 3, i // 3 % 3 if kind == "hybrids" else i % 3
+        degrees = 0.0 if kind == "hybrids" else rng.uniform(0, 180)
         a, b = rng.uniform(40, 90) / 2, rng.uniform(40, 90) / 2
         room = math.hypot(a, b) + 1
         cx, cy = (rng.uniform(room, side - 1 - room) for side in IMAGE_SIZE)
-        dx, dy, turn = grid[..., 0] - cx, grid[..., 1] - cy, math.radians(degrees)
+        dx, dy, turn, tip = grid[..., 0] - cx, grid[..., 1] - cy, math.radians(degrees), rng.uniform(-1, 1)
         u, v = (dx * math.cos(turn) + dy * math.sin(turn)) / a, (dy * math.cos(turn) - dx * math.sin(turn)) / b
-        if shape == ShapeType.CIRCLE.value:
-            mask = u ** 2 + v ** 2 <= 1
-        elif shape == ShapeType.TRIANGLE.value:  # from the tip at the top, both sides widen towards the base
-            tip, down = rng.uniform(-1, 1), (v + 1) / 2
-            mask = (down >= 0) & (down <= 1) & (u >= tip - (1 + tip) * down) & (u <= tip + (1 - tip) * down)
-        else:
-            mask = torch.maximum(u.abs(), v.abs()) <= 1
+        mask = (v.abs() <= 1) & torch.where(v < 0, FORMS[shape](u, v, tip), FORMS[bottom](u, v, tip))
         ground = (rng.randint(0, 255), rng.randint(0, 255), rng.randint(0, 255))
         colors = torch.tensor([ground, _sample_color_avoiding(rng, ground)], device=device) / 255
         for key, value in (("images", colors[mask.long()].permute(2, 0, 1)), ("truth", grid[mask].mean(dim=0)),
-                           ("shape", shape), ("angle", degrees)):
+                           ("shape", shape), ("bottom", bottom), ("angle", degrees)):
             drawn[key].append(value)
     return {k: torch.stack(v) if isinstance(v[0], torch.Tensor) else torch.tensor(v) for k, v in drawn.items()}
 
 
 def draw_sweep(kind: str, rng: random.Random, device: torch.device) -> dict[str, torch.Tensor]:
-    """100 images, their true centers, and what is in them."""
-    if kind == "angles":
-        return draw_angles(rng, device)
+    """About 100 images, their true centers, and what is in them."""
+    if kind in ("angles", "hybrids"):
+        return draw_forms(kind, rng, device)
     settings: dict[str, Any] = {"shape_size_range": (20, 128), **SWEEPS[kind]}
     plan = plan_batch(batch_size=100, image_size=IMAGE_SIZE, num_shapes_range=(1, 1),
                       shape_types=tuple(ShapeType), rotate_shapes=True, rng=rng, **settings)
@@ -265,7 +272,8 @@ def main() -> None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         if args.sweep:
             answers = sweep(args.sweep, args.score, args.num_images, args.test_seed)
-            np.savez_compressed(args.out, runs=np.array([d.name for d in args.score]), **answers)
+            names = np.array([d.name for d in args.score])
+            np.savez_compressed(args.out, runs=names, test_seed=args.test_seed, **answers)
         elif args.examples:
             args.out.write_text(json.dumps(examples(study, args.score[0], args.examples, args.test_seed)) + "\n")
         else:

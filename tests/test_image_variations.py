@@ -82,6 +82,15 @@ def test_the_rule_is_scored_like_a_network(monkeypatch, prepare):
 def test_turned_shapes(monkeypatch):
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
     out = sweep("angles", [Path("rule")], num_images=100, test_seed=0)
-    assert np.bincount(out["shape"]).tolist() == [34, 33, 33]
+    assert np.bincount(out["shape"]).tolist() == [33, 33, 33]
     assert 0 <= out["angle"].min() and out["angle"].max() > 150
     assert out["error_px"].max() < 0.6 and (out["named"][:, 0] == out["shape"]).mean() > 0.95
+
+
+def test_hybrids_have_every_pair_of_halves(monkeypatch):
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    out = sweep("hybrids", [Path("rule")], num_images=99, test_seed=0)
+    assert np.bincount(3 * out["shape"] + out["bottom"]).tolist() == [11] * 9
+    whole = out["shape"] == out["bottom"]
+    assert (out["named"][whole, 0] == out["shape"][whole]).mean() > 0.9
+    assert out["error_px"].max() < 0.6 and (out["angle"] == 0).all()
