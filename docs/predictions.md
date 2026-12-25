@@ -1945,7 +1945,21 @@ until it's like 99% correct". Known from 18 and 24: with random colors in 1, 5 a
 
 **Refuted if** 50% stays below 99%.
 
-**Result:** open.
+**Result** (December 24, 2026, 4,000 new images, three trainings each):
+
+| Images with random colors | Shapes correct, random colors | Each training | Every shape in another one's color | The matching colors |
+|---:|---:|---:|---:|---:|
+| 1% (18) | 43% | | 1% | 100% |
+| **5%** | **77%** | 84.4, 75.2, 72.1 | 35% | 99.9% |
+| 10% (18) | 94% | | 73% | 99.9% |
+| **20%** | **99.7%** | 99.75, 99.85, 99.58 | 97.6% | 100% |
+| 30% | 99.9% | 99.90, 99.95, 99.92 | 99.5% | 100% |
+| 50% | 100% | 100, 100, 100 | 99.9% | 100% |
+
+- *20% at 97 to 98.5%:* no, better, 99.7%. *30% at 98.5 to 99.5%:* better, too, 99.9%. *50% at least 99.5%:* yes.
+- *The two new trainings with 5% within 4 points of 84%:* no, 75 and 72%. The first one was a lucky one. The same training again on the other computer, with the same seed: 76.9%.
+
+Not refuted. With the matching colors, all of them look perfect, even the one with 1%.
 
 ## 66. The hollow circle, once more: is it the tips of the triangles?
 
