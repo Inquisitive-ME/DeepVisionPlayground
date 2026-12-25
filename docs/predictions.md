@@ -3029,6 +3029,6 @@ With only 100 images, *ours_deep_fine* with batch normalization and every cell g
 - With these augmentations, enlarging the images helps more than the finer map alone: 93 against 87%. Only mirrored, they are level.
 - In this short training, the augmentations alone bring our networks little or nothing. *ours* even loses 16 points. They pay off together with batch normalization and every cell: 92 to 98%.
 - Only mirrored, the best rate on the development images for that version was 1e-2, but one of its three trainings failed (93, 94, 65). So the table has the rate next to it, 3e-3.
-- More parameters don't help in any pair.
+- With these augmentations, more parameters don't help in any pair. Only mirrored, they bring 5 points with 4 x 4 cells (45 against 40%).
 
 Still open: batch normalization and every cell on the other networks. So far, only the ones with the finer map had them.
