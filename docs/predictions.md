@@ -3320,4 +3320,7 @@ trained with 10,000 instead of 100,000 images, and there step 5 should gain more
 
 **Refuted if** the steps do not get better in this order by more than the differences between trainings, or if another step brings more than the one from 3 to 4.
 
+**Added after the first training of each step (82.0, 86.2, 90.8, 95.2 and 96.5%):** step 3 brings more than the video session and I expected. Two things change in it: every answer starts in its own cell and not in the middle of the image, and what it says is divided by 8, so it can be more precise. *dense_middle_8* is step 2, but every answer
+starts in the middle of its cell. If the start is the reason, it gets within 1.5 points of step 3. My guess: it closes less than half of the gap, and the scale does the rest. Three trainings.
+
 **Result:** open.
