@@ -2930,7 +2930,21 @@ The video session's guess, also written before the first result: *cells* is the 
 
 **Refuted if** *ours_deepwide_fine* stays below 60% with 3e-4. Then it is not the learning rate.
 
-**Result:** open.
+**Result (December 25, 2026): not refuted. The learning rate was too high for some of them, but it is only a part of the answer.** 1,000 images with YOLO's changes, shapes correct on average over the four sizes, three trainings each:
+
+| | 1e-3 | 3e-4 | 1e-3, batch normalization and every cell |
+|---|---:|---:|---:|
+| *ours_deep_fine*, 16 x 16 cells | 76% (93, 53, 83) | 88% (91, 88, 86) | **97%** (97, 98, 95), 0.9 px |
+| *ours_deepwide_fine*, 14 times as many parameters | 40% (40, 40, 39) | 69% (59, 64, 85) | **98%** (97, 99, 98), 0.5 px |
+| *ours_deep*, 4 x 4 cells | 39% (39, 40, 39) | 40% (39, 40, 41) | |
+| *ours_deep_fine*, only 100 images | 54% (61, 44, 58) | | 74% (68, 74, 80), 1.2 px |
+
+- *ours_deep_fine 85 to 95% with 3e-4:* yes. *ours_deepwide_fine 85 to 97%:* no, 69%, but far more than the 40 before.
+- *ours_deep 45 to 70%:* no. With 4 x 4 cells, a smaller learning rate changes nothing. So the finer map of 98 is not just a matter of the learning rate.
+- *Both together at least 97%, the wide one 98%:* 96.8 and 97.7%, so just about.
+- *80 to 92% with 100 images:* no, 74%. YOLO gets 86%.
+
+So three things together bring a network with 166,516 parameters from 39 to 97% in the short training: cells that are fine enough, batch normalization, and every cell learning the category. All three are in YOLO. 102 checks this with the best learning rate for each.
 
 ## 102. The comparison of 54 to 100 again, with the best learning rate for every network
 
