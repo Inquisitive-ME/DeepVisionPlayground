@@ -2253,7 +2253,7 @@ YOLO's changes here include the four images in one, the others get only size, pl
 - *As predicted:* EfficientNet gets above 95%, and with 100 images our network stays below 60%.
 - What the changes always improve is the center: ours is two to four times as close with them.
 
-What is left: YOLO's design, 25 times as many parameters, four times as many steps, and images enlarged to 640 px. 79 and 80 take that apart.
+What is left: YOLO's design, 25 times as many parameters, and images enlarged to 640 px. 79 and 80 take that apart. (*Corrected on December 25:* I had written that YOLO also takes four times as many steps, because its batches have 16 images. It collects the gradients of four batches first, so it updates its weights after 64 images, like our networks.)
 
 ## 72. Can the tiny network learn hollow shapes and noise, too?
 
@@ -2865,5 +2865,34 @@ In the full-length training of 92, the network with 4 x 4 cells learns the shape
 **Prediction.** With 1,000 images and augmentations 94 to 98.5%, and closer to the center than YOLO's 0.41 px. With 100 images 60 to 85%, YOLO 86%. With 10,000 at least 99.5%, with and without augmentations.
 
 **Refuted if** it stays below 90% with 1,000 images and augmentations. Then there is something in YOLO that we have not found yet.
+
+**Result (December 25, 2026): refuted. Something in YOLO is still missing.** Shapes correct on average over the four sizes, three trainings each:
+
+| Images | Only mirrored | With YOLO's changes |
+|---:|---:|---:|
+| 100 | | 54% (61, 44, 58), 0.6 px |
+| 1,000 | 87% (88, 88, 85), 0.5 px (98) | **76%** (93, 53, 83), 0.6 px |
+| 10,000 | 99.0% (99.1, 98.8, 99.0), 0.2 px | 96.6% (99.3, 92.0, 98.5), 0.3 px |
+
+- *1,000 images with augmentations, 94 to 98.5%:* no, 76%, and the three trainings are far apart. In this short training, the augmentations make it worse everywhere: every image looks different each time, and there is not enough time to learn from that.
+- *100 images, 60 to 85%:* no, 54%.
+- *10,000 images, at least 99.5%:* no, 99.0% without and 96.6% with augmentations.
+
+So the finer map is a big part of learning fast (98), and it is not all of it.
+
+## 100. What else makes YOLO learn so fast?
+
+**Written:** December 25, 2026, before these trainings started. Known: 99, *ours_deep_fine* gets 76% (93, 53, 83) with 1,000 images and augmentations in the short training, YOLO 100% (one training). Both update their weights after 64 images and see the same number of them.
+
+**Test.** *ours_deep_fine* with 1,000 images and YOLO's changes, one thing changed at a time, three trainings each:
+- *norm:* batch normalization with YOLO's settings instead of group normalization.
+- *ema:* the test uses averaged weights, with YOLO's formula.
+- *cells:* every cell in the middle half of the box learns the shape category, not only the weighted average of the features. In YOLO, up to ten cells learn from every object.
+- *wide:* 2.32 million parameters instead of 0.17, about as many as YOLO.
+- *batch16:* four times as many steps with a quarter of the images each. YOLO does not do that, but it shows how much is only the number of steps.
+
+**Prediction.** *cells* helps most, at least 90%, because our average first has to find the shape before its category gets a clear signal. *batch16* at least 88%. *norm* 75 to 90%, *ema* within 8 points of 76%, *wide* 60 to 85%.
+
+**Refuted if** *cells* stays below 80%. Then the signal for the category is not what is missing.
 
 **Result:** open.
