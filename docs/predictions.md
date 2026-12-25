@@ -2538,3 +2538,16 @@ images. Also the color shortcut with exactly 1,000 diverse images and a random h
 **Refuted if** the dense layers stay below 65% with every shape in the middle. Then the place is not the reason.
 
 **Result:** open.
+
+## 89. How much of a shape is left in 16 x 16 colors?
+
+**Written:** December 25, 2026, before these trainings started. Known from the video session: if every 16 px patch only has its average color, a transformer with patches still finds the center to within 0.7 to 0.9 px. After a normal training it names 49% of the shapes on such images, almost as many as on normal ones (50 and 54%), so it had hardly used
+anything inside the patches yet. The open question: is the shape still in these images at all?
+
+**Test.** 100,000 images, but every 16 px patch only has its average color, in training and test. Dense layers and soft-argmax on the body that sees the whole image, and the averaging network whose cells see 31 px, three trainings each.
+
+**Prediction.** The large bodies name 70 to 88% of the shapes, because shapes larger than about 50 px can still be told apart, and are at most 1 px off. The small network gets 45 to 65%.
+
+**Refuted if** a large body gets at least 95%. Then the average colors are enough for the shape, too, and the edges inside the patches are not what the transformer was missing.
+
+**Result:** open.
