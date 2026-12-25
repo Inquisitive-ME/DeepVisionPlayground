@@ -2398,7 +2398,18 @@ technique and the body at the same time.
 where it is.
 - *map_softmax 95 to 99%:* yes.
 
-The soft-argmax varies a lot from training to training, so it gets two more. They will be added here.
+The soft-argmax varies a lot from training to training, so it and the dense layers got two more. With all five: **soft-argmax 77%** (80.5, 67.6, 85.3, 78.2, 72.6), **dense layers 79%** (77.1, 79.5, 79.7, 78.8, 79.5).
+
+**Does it depend on the learning rate? (December 25, 2026)** 102 showed that one rate for everybody can be unfair, so all three got others. Images with everything correct, on the same test images as above:
+
+| Learning rate | Dense layers | Soft-argmax | Heatmap |
+|---|---:|---:|---:|
+| 3e-4 (one training) | 57% | 76% | 97% |
+| 1e-3 (as above) | **79%** (five) | **77%** (five) | **99%** |
+| 3e-3 (three trainings) | 79% (78.5, 79.0, 78.8) | 65% (86.7, 30.0, 79.0) | 99% (99.2, 99.2, 99.3) |
+| 1e-2 (one training) | 69% | 77% | 98% |
+
+The result holds at every rate. The worst heatmap training of all has 96.8%, the best one of the other two techniques 86.7%. For the soft-argmax, the higher rate gave the best single training and also by far the worst one, so 1e-3 stays.
 
 ## 77. Ten shapes: a second try for the network
 
