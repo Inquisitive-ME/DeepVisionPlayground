@@ -69,14 +69,14 @@ a learning rate that shrinks to zero.
 | | Epochs | Smallest shapes named correctly | Median error, all sizes |
 |---|---:|---:|---:|
 | As it is | 500 | 97.5% to 98.9% | 0.38 to 0.54 px |
-| Side connections that carry fine detail past the deep layers | 500 | 95.9% to 99.1% | 0.36 to 0.49 px |
+| Skip connections, which carry fine detail past the deep layers | 500 | 95.9% to 99.1% | 0.36 to 0.49 px |
 | Naming counts five times more in training | 500 | 97.3% to 98.9% | 0.96 to 1.28 px |
 | Both of these | 500 | 98.0% to 98.9% | 0.70 to 0.95 px |
 | A map twice as fine | 500 | 40% to 63% | 1.16 to 1.45 px |
 | **Three times more training** | 1,500 | **99.9% to 100%** | **0.19 to 0.26 px** |
-| More training and side connections | 1,500 | 99.8% to 100% | 0.20 to 0.26 px |
+| More training and skip connections | 1,500 | 99.8% to 100% | 0.20 to 0.26 px |
 
-- **More training was the only thing that worked,** and it made side connections unnecessary.
+- **More training was the only thing that worked,** and it made skip connections unnecessary.
 - **Making the name count more did not improve the names,** and it more than doubled the position error.
   ([Report 5](05_training_settings.md) saw better names in 10 of 12 comparisons, but with one training each and a
   steady learning rate.)
@@ -105,14 +105,62 @@ surprised us most, at 80 px:
 - **Whether corners matter depends on the size.** Take away 30% of a square's outline. At 80 px, 80% are still rectangles
   without their corners, and 92% without the middle of their edges. At 40 px it is 15% and 65%.
 
-**A turned ellipse is a rectangle too, and that is our fault.** Our generator turns rectangles and triangles, but never
-ellipses. Three times as long as wide and upright, all of them are circles to all four networks. Turned by 45 degrees,
-92% to 100% are rectangles. Networks of [report 9](09_fixed_vs_unlimited_data.md) whose training images were also turned
-at random call all of them circles. So a network uses any hint in the images, also one we did not know about.
+**A turned ellipse is a rectangle too, and that is our fault.** Our generator turns rectangles and triangles, but
+never ellipses. Three times as long as wide and upright, all of them are circles to all four networks. Turned by 45
+degrees, 92% to 100% are rectangles. Networks of [report 9](09_fixed_vs_unlimited_data.md) whose training images were
+also turned at random call all of them circles. So a network uses any hint in the images, also one we did not know
+about. This is known as *shortcut learning* ([Geirhos et al., 2020](https://arxiv.org/abs/2004.07780)).
 
-Our reading is that the networks look for local signs, like sharp right angles or slanted edges, and not for the whole
-form. That is a guess, not a result. To test it, draw a circle with a finely stepped edge, and a square with an edge of
-small round bumps. If local signs decide, the first is a rectangle and the second a circle.
+**Do they look for right angles? We guessed so, and that was wrong.** We made the edge of a circle rougher step by step, at
+the same area. With a staircase edge, in steps of 8 px on a circle as large as an 80 px square, the dense, average and map
+networks call 65% a rectangle on average. But pointed teeth do the same without a single right angle: 61%, with teeth
+that stray as far from the circle as square ones of 8 px. Round bumps of 8 px do much less, 75% are still circles.
+
+**What counts is the size of the teeth in pixels.** Square teeth of 4 to 5 px are enough for the dense and the average
+network to stop saying circle half of the time, and about 7 px for the map. That holds for circles as large as a 60 px
+square and as an 80 px square. That speaks for a local sign: small, and of a fixed size, however large the shape is.
+
+**It does not work the other way.** A square with round bumps all around has no corner left, but it does not become a
+circle. Our twelve networks gave 129,600 answers to bumpy squares, and none was "circle". A smooth edge is not
+enough either: the turned ellipse has one, and is called a rectangle. Our reading, not tested, is that "circle" takes an
+edge that looks like those of the circles in training all the way around. A few places that look different are enough for
+another name.
+
+## When the color gives it away
+
+How strong can such a hint get? We added one on purpose. In most training images, rectangles are reddish, circles greenish and triangles
+bluish. The other images have random colors. The averaging network, 1.5 million new images each time, three trainings each, shapes named correctly:
+
+| Training images with random colors | Test: random colors | Every shape in another one's color | The matching colors |
+|---:|---:|---:|---:|
+| 1% | **43%** | 1% | 100% |
+| 5% | 77% (84, 75, 72%) | 35% | 99.9% |
+| 10% | 94% | 73% | 99.9% |
+| 20% | **99.7%** | 98% | 100% |
+| 50% | 100% | 99.9% | 100% |
+
+- **1% of images with random colors is not enough, 20% is.** With 1%, a red circle is a rectangle, every time. The centers stay within 0.2 px, only the name is wrong.
+- **You cannot see it on images like those of the training.** There, all of them look perfect.
+- **A random hue takes the hint away.** Trained on 100,000 images in which every single color gives the shape away, but with the hue of every image shifted at random,
+  the network names 99.9 to 100% correctly. A small shift, a tenth of the color wheel, did not help.
+
+## Why is a hollow circle a triangle?
+
+All our networks call it one. We changed one thing at a time in the training images, three trainings each, and asked about a ring of 96 px with a line of 3 to 12 px:
+
+| Training images | The ring is a |
+|---|---|
+| as always | triangle, 100% |
+| triangles only from 80 to 128 px | triangle, 100% |
+| the same, with rounded tips | **rectangle, 100%** |
+| 1 in 5 rectangles and triangles hollow, circles never | triangle, 86 to 100% |
+| 1 in 5 of all shapes hollow | **circle, 100%** |
+
+**It is the tips of the triangles.** A cell of the last grid sees 31 px, so on a thin line it sees both edges at once. In our images, two edges that are close together and not parallel only
+exist at the tip of a triangle. The second and third row differ in nothing but the tips. Small and thin rectangles do not help: the network learns them and the ring stays a triangle,
+because the edges of a rectangle are parallel. And the more a straight line is bent, the more often it becomes a triangle.
+
+"Hollow" does not carry over either: in the fourth row, hollow rectangles and triangles are named correctly, hollow circles never.
 
 ## What this shows
 
@@ -134,9 +182,20 @@ small round bumps. If local signs decide, the first is a rectangle and the secon
   the way from triangle to rectangle, less on holes and lost corners, as the bands in the graph show. On the turned
   ellipses, the networks of report 9 leave little doubt: with turned images in training 100% are circles, without them
   fewer than 1%, in three trainings each. Those images were also zoomed and recolored.
+- **The trainings do not always agree.** One of the three dense networks minds which way a long ellipse leans. Turned by 30
+  to 60 degrees, it calls those that fall from left to right a circle (899 of 900), and those that rise a rectangle (895
+  of 900). To the other two, nearly all of both are rectangles.
+- **Rough edges:** three trainings of each network, 300 shapes per step, and big differences between the designs. With steps
+  of 8 px, 98% of the circles are rectangles to the average network, 90% to the dense one, and 8% to the map.
 - After 1,500 epochs only 16 mistakes in 30,000 were left, too few to say much about.
 
+- **The color and the hollow circle:** three trainings each, scores in [`data/03_color_shortcut.json`](data/03_color_shortcut.json) and
+  [`data/03_hollow_circle.json`](data/03_hollow_circle.json). For lines of 16 px and more, the version with rounded tips gives mixed answers. What we expected before
+  each of these experiments is in the [predictions](../predictions.md), numbers 18, 52, 63 and 65 to 67.
+
 ## Reproduce it
+
+The color shortcut has its own [tutorial](../../videos/wrong_reason/).
 
 ```bash
 python -m scripts.run_training --task heatmap --width 16 --depth 6 --gpu-data \
@@ -154,5 +213,11 @@ python -m scripts.what_names_a_shape runs/<each run> --out docs/reports/data/03_
 python -m scripts.what_names_a_shape runs/<each run> --sides 40 60 \
     --tests turned_ellipse_1 turned_ellipse_1.5 turned_ellipse_2 turned_ellipse_3 \
     --out docs/reports/data/03_turned_ellipses.json
+# The same networks, without the plain joined ones, on rough edges, and the dense ones on ellipses that lean one way:
+python -m scripts.what_names_a_shape runs/<each run> --sides 40 60 80 \
+    --tests circle_steps circle_cogs circle_teeth circle_bumps square_bumps square_bumps_corners \
+    --out docs/reports/data/03_rough_edges.json
+python -m scripts.what_names_a_shape runs/<each dense run> --sides 60 --tests leaning_ellipse_3 \
+    --out docs/reports/data/03_leaning_ellipses.json
 python -m scripts.make_report_figures
 ```

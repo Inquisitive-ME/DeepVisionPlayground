@@ -8,9 +8,9 @@ the network does not know: two of our networks call random pixels a triangle, wi
 
 ## The question
 
-A network that names shapes gives each name a share, and the shares add up to 100%. The largest share is its
-*confidence*. It is tempting to read it as a probability: 90% sure, so right nine times out of ten. Is that so? And does
-it drop when the network sees something it does not know?
+A network that names shapes gives each name a share, with a softmax, and the shares add up to 100%. The largest share
+is its *confidence*. It is tempting to read it as a probability: 90% sure, so right nine times out of ten. A network
+where that is true is called *calibrated*. Is ours? And does it drop when the network sees something it does not know?
 
 ## What was run
 
@@ -20,7 +20,8 @@ much more: noise, blur, textures, outlines and larger shapes.
 
 - **Normal shapes:** 1,000 images in each of four size groups, 20 to 128 px, clean and with noise of 10, 25 and 50 levels
   out of 255.
-- **Other things:** 1,000 images each of hexagons, cups, outlines, random pixels, and empty images in one plain color.
+- **Other things, *out of distribution*:** 1,000 images each of hexagons, cups, outlines, random pixels, and empty
+  images in one plain color.
 
 As a threshold we took, for each network, the confidence that 95% of its clean normal shapes reach. Then we counted what
 else reaches it. For the map we did the same with the height of its peak.
@@ -57,8 +58,8 @@ Share that reaches the threshold, mean of three trainings:
 | Trained on everything | 29% | 26% | 68% (it knows them) | 0% | 5% |
 | Map, by the height of its peak | 94% | 96% | 58% | 6% | 16% |
 
-- **Hexagons are doubted, but not enough.** Shown a hexagon and a normal shape, the networks are surer of the normal one
-  85% to 95% of the time. Still, 19% to 41% of the hexagons pass.
+- **Hexagons are doubted, but not enough.** Shown a hexagon and a normal shape, the networks are surer of the normal
+  one 85% to 95% of the time (the *AUROC*). Still, 19% to 41% of the hexagons pass.
 - **Outlines and random pixels pass as triangles.** The dense and the average network are surer of an outline than of
   most normal shapes. [Report 3](03_naming_the_shape.md#what-does-it-go-by) looks at what they go by.
 - **The peak answers another question.** It says whether something is there, not whether the network knows it. Hexagons and

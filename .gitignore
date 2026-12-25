@@ -21,3 +21,4 @@ shape_dataset/
 .ruff_cache/
 # Rendered animations
 animations/out/
+animations/voice/

@@ -9,6 +9,14 @@
 - ``widened``: a triangle whose top gets wider until it is a rectangle.
 - ``turned_ellipse_2`` and so on: an ellipse, here twice as long as wide, turned step by step. The training images
   only have upright ones. Its long side is near horizontal or near vertical, so 45 degrees is the most it can be turned.
+  ``leaning_ellipse_3`` turns all of them the same way, all the way around: at 45 degrees they fall from left to right,
+  at 135 they rise.
+- ``circle_steps``, ``circle_cogs``, ``circle_teeth``, ``circle_bumps``: a circle whose edge gets rougher. Steps are a
+  staircase, cogs are square teeth all around. Both have right angles. Teeth are pointed (60 degrees) and bumps are half
+  circles, so they have none. All three kinds around the edge are equally many, and the teeth stray from the circle as
+  much as the cogs do.
+- ``square_bumps``: a square with the same bumps all around, also at the corners. ``square_bumps_corners``: the same,
+  but the fifth of each edge next to a corner is straight.
 
 Every step shows the same places, angles and colors, and a turned ellipse the same places and colors. The control is a
 rule with one number, how much of its tightest box a shape fills (``classical_finder.name_of``). It is given the exact
@@ -20,6 +28,7 @@ import argparse
 import json
 import math
 import random
+from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -35,6 +44,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     Form = Callable[[torch.Tensor, torch.Tensor], torch.Tensor]
+    Rough = Callable[[torch.Tensor, torch.Tensor, float, Any], torch.Tensor]
 
 SIDES = (20, 40, 80)  # px, the side of a square with the same area
 IMAGE_SIZE = 256
@@ -89,10 +99,63 @@ def erased(x: torch.Tensor, y: torch.Tensor, share: float, corners: bool) -> tor
     return square(x, y) & ~gone
 
 
+def around(x: torch.Tensor, y: torch.Tensor, count: int) -> torch.Tensor:
+    """Which way a point lies from the middle, from -0.5 to 0.5 around the nearest of ``count`` directions."""
+    turn = torch.atan2(y, x) * count / (2 * math.pi)
+    return turn - turn.round()
+
+
+def rough_circle(x: torch.Tensor, y: torch.Tensor, height: float, edge: str) -> torch.Tensor:
+    """``height`` of the steps, cogs or bumps. Cogs are as wide as they are high, half circles twice as wide."""
+    radius = 1 / math.sqrt(math.pi)
+    if not height:
+        return circle(x, y)
+    if edge == "steps":  # drawn with square blocks
+        return circle(((x / height).floor() + 0.5) * height, ((y / height).floor() + 0.5) * height)
+    count = round(math.pi * radius / height)
+    off, far = around(x, y, count), torch.hypot(x, y)
+    if edge == "cogs":
+        return far <= radius + height * ((off.abs() < 0.25).float() - 0.5)
+    if edge == "teeth":  # a zigzag strays from its middle by its height / sqrt(12), cogs by half their height
+        return far <= radius + math.sqrt(3) * height * (0.5 - 2 * off.abs())
+    middles = radius - math.pi / 4 * height  # half circles are pi / 4 of their height on average
+    from_bump = far ** 2 + middles ** 2 - 2 * far * middles * (2 * math.pi / count * off).cos()
+    return (far <= middles) | (from_bump <= (middles * math.sin(math.pi / count)) ** 2)
+
+
+def bumpy_square(x: torch.Tensor, y: torch.Tensor, height: float, corners: bool) -> torch.Tensor:
+    """Half circles along all edges and at the corners. With ``corners``, a fifth of an edge is straight next to one."""
+    if not height:
+        return square(x, y)
+    x, y = x.abs(), y.abs()
+    middles = 0.5 - math.pi / 4 * height
+    bump = middles / round(middles / height)  # so that a whole number fits
+    out = torch.maximum(x, y) <= middles
+    for across, along in ((x, y), (y, x)):
+        nearest = (((along + middles) / (2 * bump)).round() * 2 * bump - middles).clamp(max=middles)
+        out |= torch.hypot(across - middles, along - nearest) <= bump
+    if corners:
+        outer = middles + bump
+        out |= (torch.maximum(x, y) <= outer) & (torch.minimum(x, y) >= 0.6 * outer)
+    return out
+
+
+@lru_cache
+def _size(form: Rough, height: float, option: str | bool) -> float:
+    """By how much to shrink a form so that its area is 1."""
+    y, x = torch.meshgrid(*[torch.linspace(-1, 1, 2001)] * 2, indexing="ij")
+    return math.sqrt(form(x, y, height, option).double().mean().item() * 2.001 ** 2)
+
+
+def same_area(form: Rough, option: str | bool) -> Callable[[torch.Tensor, torch.Tensor, float], torch.Tensor]:
+    return lambda x, y, height: form(x * _size(form, height, option), y * _size(form, height, option), height, option)
+
+
 # The point of the triangle that is equally far from all edges, seen from the middle of its height.
 TRIANGLE_MIDDLE = math.sqrt(2) * (0.5 - 1 / (1 + math.sqrt(5)))
 RATIOS = (1.0, 1.5, 2.0, 3.0)
 TURNS = (0, 15, 30, 45)
+ROUGH = tuple(range(0, 13, 2))
 # name: (steps in %, the form at a share from 0 to 1). All in units of ``SIDES``. Turned ellipses have degrees as steps.
 TESTS: dict[str, tuple[tuple[int, ...], Callable[[torch.Tensor, torch.Tensor, float], torch.Tensor]]] = {
     "rounded": (TENTHS, rounded),
@@ -103,7 +166,12 @@ TESTS: dict[str, tuple[tuple[int, ...], Callable[[torch.Tensor, torch.Tensor, fl
     "erased_edges": (TENTHS[:6], lambda x, y, s: erased(x, y, s, corners=False)),
     "widened": (TENTHS, widened),
     **{f"turned_ellipse_{ratio:g}": (TURNS, lambda x, y, _, ratio=ratio: ellipse(x, y, ratio)) for ratio in RATIOS},
+    **{f"circle_{edge}": (ROUGH, same_area(rough_circle, edge)) for edge in ("steps", "cogs", "teeth", "bumps")},
+    "leaning_ellipse_3": (tuple(range(0, 180, 15)), lambda x, y, _: ellipse(x, y, 3.0)),
+    "square_bumps": (ROUGH, same_area(bumpy_square, False)),
+    "square_bumps_corners": (ROUGH, same_area(bumpy_square, True)),
 }
+STANDARD = list(TESTS)[:7]  # the graph of report 3
 
 
 def draw(test: str, share: float, side: int, num_images: int, seed: int) -> tuple[torch.Tensor, torch.Tensor]:
@@ -115,6 +183,8 @@ def draw(test: str, share: float, side: int, num_images: int, seed: int) -> tupl
         angle = rng.uniform(0, 2 * math.pi)
         if test.startswith("turned"):
             angle = rng.choice((0, math.pi / 2)) + rng.choice((-1, 1)) * math.radians(100 * share)
+        elif test.startswith("leaning"):
+            angle = math.radians(100 * share)
         cx, cy = (rng.uniform(side + 1, IMAGE_SIZE - 2 - side) for _ in range(2))
         background = (rng.randint(0, 255), rng.randint(0, 255), rng.randint(0, 255))
         colors = torch.tensor([background, _sample_color_avoiding(rng, background)], dtype=torch.float32) / 255
@@ -151,7 +221,10 @@ def score_runs(
     run_dirs: Sequence[Path], tests: Sequence[str], sides: Sequence[int], num_images: int, seed: int,
 ) -> list[dict[str, Any]]:
     """Per run: how many shapes got each name, in the order of ``ShapeType``, and how many got the rule's name."""
-    models = {d.name: _load_run(d)[:2] for d in run_dirs}
+    models = {}
+    for d in run_dirs:
+        model, cfg, *_ = _load_run(d)
+        models[d.name] = (model.cpu(), cfg)  # where the shapes are drawn
     rows: list[dict[str, Any]] = [
         {"run": name, "params": sum(p.numel() for p in model.parameters()) if model else 0, "seed": seed,
          "shapes_per_step": num_images, "called": {}, "same_as_rule": {}}
@@ -179,7 +252,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("run_dirs", nargs="+", type=Path)
     p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--tests", nargs="+", choices=TESTS, default=[t for t in TESTS if not t.startswith("turned")])
+    p.add_argument("--tests", nargs="+", choices=TESTS, default=STANDARD)
     p.add_argument("--sides", nargs="+", type=int, default=SIDES, help="px, of a square with the same area")
     p.add_argument("--num-images", type=int, default=300, help="Shapes per step")
     p.add_argument("--test-seed", type=int, default=20270301, help="Which places, angles and colors")

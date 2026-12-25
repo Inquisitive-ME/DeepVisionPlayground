@@ -47,18 +47,19 @@ Together they come within 0.03 px of a single network 2.5 times their size.
 
 ![The deep branch alone finds shapes to within 1 px, but names read from it are little better than guesses. The shallow branch alone is 4 to 63 px off, but knows nearly every name](docs/reports/images/07_branch_roles.png)
 
-**Good training was worth more than a bigger model.** Trained three times longer, with a learning rate that
-shrinks, a 46,350-parameter network solves the task in three runs out of three. One four times that size, trained the simple way, never did.
+**Good training was worth more than a bigger model.** Trained three times longer, with learning rate decay, a
+46,350-parameter network solves the task in three runs out of three. One four times that size, trained the simple way,
+never did.
 
-**A model can score perfectly and have learned almost nothing.** Trained on the same 1,000 images over
-and over, a 72,342-parameter network recalled nearly every one of them exactly, and could only guess
-the names of new shapes. This network needed about 3,000 different images to learn *where* a shape is and
-10,000 to learn *what* it is. From 100,000 on, a fixed set was as good as an endless supply.
+**A model can score perfectly and have learned almost nothing.** That is overfitting. Trained on the same 1,000 images
+over and over, a 72,342-parameter network recalled nearly every one of them exactly, and could only guess the names of
+new shapes. This network needed about 3,000 different images to learn *where* a shape is and 10,000 to learn *what* it
+is. From 100,000 on, a fixed set was as good as an endless supply.
 
-**Changing images at random was worth a hundred times more of them.** Zoomed, turned, moved and recolored
-each time they were shown, 100 images did as well as 10,000 plain ones.
+**Augmentation was worth a hundred times more images.** Zoomed, turned, moved and recolored each time they were shown,
+100 images did as well as 10,000 plain ones.
 
-![Error and names on new images by number of training images. As they are, sets below 10,000 fail. Changed at random, even 100 images nearly solve the task](docs/reports/images/09_stretching_a_small_set.png)
+![Error and names on new images by number of training images. As they are, sets below 10,000 fail. With augmentation, even 100 images nearly solve the task](docs/reports/images/09_stretching_a_small_set.png)
 
 Every number is an average or a count over at least three training runs, scored on images no model
 has seen. The full write-ups, one question each, are in the [reports](docs/reports/README.md). More are
@@ -137,9 +138,11 @@ have already trained, `scripts.eval_sweep` measures it across a range of any one
 
 ## Read more
 
+- **[Try it yourself](videos/README.md): the experiments from the videos, step by step**
 - **[Reports](docs/reports/README.md): what was learned, one question at a time**
 - [How to run things](docs/how_to_run.md): commands, flags, reading the output, adding a model
 - [Reference](docs/reference.md): every task, encoder and metric
+- [Predictions](docs/predictions.md): what we expected before each experiment, and what came out
 - [Study configs](configs/README.md): every setting, with worked examples
 - [Instance segmentation design](docs/instance_segmentation_design.md)
 - [Lab notebook](claude_project_notes/): dated write-ups of what was tried, including what failed

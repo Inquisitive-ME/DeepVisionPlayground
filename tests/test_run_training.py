@@ -197,3 +197,10 @@ def test_lr_decay():
     assert cosine[-1] == pytest.approx(0.0)
     with pytest.raises(ValueError, match="lr_decay"):
         make_lr_schedule(torch.optim.Adam([torch.zeros(1)]), "linear", steps=10)
+
+
+def test_norm_and_frozen_features_are_not_silently_ignored():
+    with pytest.raises(ValueError, match="norm"):
+        check_model_knobs_are_used(RunConfig(task="single", norm="position"))
+    with pytest.raises(ValueError, match="freeze_features"):
+        check_model_knobs_are_used(RunConfig(task="single", freeze_features=True))

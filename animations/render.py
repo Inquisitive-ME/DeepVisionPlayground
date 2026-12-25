@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
 from pathlib import Path
 
 import av
@@ -38,16 +39,46 @@ def render(name: str, part: str, quality: str, reuse: bool) -> Path:
     return clip
 
 
+def sound(clips: list[Path], rate: int = 48000) -> np.ndarray | None:
+    """The sound of all clips in a row, with silence where a clip has none. None if no clip has any."""
+    found, some = [], False
+    for clip in clips:
+        with av.open(str(clip)) as src:
+            video = src.streams.video[0]
+            samples = np.zeros((2, round(video.frames / float(video.average_rate or 30) * rate)), np.float32)
+            some |= bool(src.streams.audio)
+            resampler = av.AudioResampler("fltp", "stereo", rate)
+            for frame in src.decode(audio=0) if src.streams.audio else ():
+                for part in resampler.resample(frame):
+                    start = round(float((part.pts or 0) * part.time_base) * rate)
+                    new = part.to_ndarray()[:, max(0, -start):]
+                    room = samples[:, max(0, start):][:, :new.shape[1]]
+                    room[:] = new[:, :room.shape[1]]
+        found.append(samples)
+    return np.concatenate(found, axis=1) if some else None
+
+
 def join(clips: list[Path], out: Path) -> None:
+    samples = sound(clips)
     with tempfile.NamedTemporaryFile("w", suffix=".txt") as listing:
         listing.writelines(f"file '{c}'\n" for c in clips)
         listing.flush()
         with av.open(listing.name, format="concat", options={"safe": "0"}) as src, av.open(str(out), "w") as dst:
             stream = dst.add_stream_from_template(src.streams.video[0])
+            if samples is not None:
+                voice = dst.add_stream("aac", rate=48000, layout="stereo")
+                whole = av.AudioFrame.from_ndarray(np.ascontiguousarray(samples), "fltp", "stereo")
+                whole.sample_rate, whole.pts, whole.time_base = 48000, 0, Fraction(1, 48000)
+                spoken = [*voice.encode(whole), *voice.encode(None)]
+            else:
+                spoken = []
             for packet in src.demux(video=0):
                 if packet.dts is not None:
+                    while spoken and spoken[0].dts * spoken[0].time_base <= packet.dts * packet.time_base:
+                        dst.mux(spoken.pop(0))
                     packet.stream = stream
                     dst.mux(packet)
+            dst.mux(spoken)
 
 
 def gif(clips: list[Path], out: Path, width: int, fps: int, colors: int = 96, noise: int = 12,

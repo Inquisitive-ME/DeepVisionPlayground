@@ -1,10 +1,10 @@
 # 1. How should a network say where something is?
 
-**Short answer: keep the picture a picture, and make sure position counts.** On clean images, the best
-network we found turns the image into a small grid, colors in the cells that lie on the shape, and answers with their
-average position. It is typically 0.04 to 0.12 px off, with 98,436 parameters. A network that gives up the
+**Short answer: keep the picture a picture, and make sure position counts.** On clean images, the best network we
+found turns the image into a small grid, colors in the cells that lie on the shape, and answers with their average
+position, a *soft-argmax*. It is typically 0.04 to 0.12 px off, with 98,436 parameters. A network that gives up the
 grid and works the position out with dense layers needs 86 times as many, and is less precise. On faint shapes in
-heavy noise the average is no longer the best: a map finds them more precisely and names more of them.
+heavy noise the average is no longer the best: a map (a *heatmap*) finds them more precisely and names more of them.
 
 ![Median center error by shape size for four networks. Dense layers trained our first way: 2 to 4 px. A map: about 0.2 px. Dense layers with position counting more: 0.14 to 0.34 px. The average: 0.04 to 0.12 px](images/01_three_ways.png)
 
@@ -14,37 +14,38 @@ heavy noise the average is no longer the best: a map finds them more precisely a
 
 ## The question
 
-There is one shape in the image. Where is its center? All our networks start the same way: a few layers
-shrink the image step by step, until a small grid is left in which each cell describes one patch of the
-picture. They differ in how they get from that grid to a position.
+There is one shape in the image. Where is its center? All our networks start the same way: a few convolutional layers
+downsample the image step by step, until a small grid is left, the *feature map*, in which each cell describes one
+patch of the picture. They differ in how they get from that grid to a position.
 
-**1. Dense layers.** Lay the grid's 32,768 numbers out in one long list, and let every unit of the next layer look
-at all of them. A last layer adds the results up to x and y. Adding can give a position: if cell 3 has weight 3
-and cell 6 has weight 6, then the sum tells you which one is lit. But nobody tells the network those
-weights. It has to find 8.4 million of them from examples, and in the list it can no longer see which cells
-were neighbors.
+**1. Dense layers.** Flatten the grid's 32,768 numbers into one long vector, and let every unit of the next layer look
+at all of them. A last layer adds the results up to x and y. Adding can give a position: if cell 3 has weight 3 and
+cell 6 has weight 6, then the sum tells you which one is lit. But nobody tells the network those weights. It has to
+find 8.4 million of them from examples, and in the vector it can no longer see which cells were neighbors.
 
 **2. A map.** Scale the grid back up into a small picture that is bright where the center is, and read off the
 brightest point. A second output corrects for the map being coarser than the image.
 
-**3. The average.** Keep the grid. One small layer (128 weights plus 1, the same for every cell) gives each cell a
-score: does this look like part of the shape? A softmax turns the 256 scores into shares that add up to 1. Then
-comes a dense layer whose weights are written in by hand and locked: the position of each cell, 8, 24,
-40 and so on. Multiply and add, and out comes the average position of everything on the shape, which is its
-center. We know where the cells are, so there is nothing to learn about that.
+**3. The average.** Keep the grid. One small layer (a 1x1 convolution: 128 weights plus 1, the same for every cell)
+gives each cell a score: does this look like part of the shape? A softmax turns the 256 scores into shares that add up
+to 1. Then comes a dense layer whose weights are written in by hand and locked: the position of each cell, 8, 24, 40
+and so on. Multiply and add, and out comes the average position of everything on the shape, which is its center. We
+know where the cells are, so there is nothing to learn about that. Building such knowledge into a network is called an
+*inductive bias*.
 
 The third way is not our invention. It is known as a *soft-argmax*, and has been used to find people's joints in photos
 ([Sun et al., 2018](https://arxiv.org/abs/1711.08229), [Nibali et al., 2018](https://arxiv.org/abs/1801.07372)).
 
-Every network also names the shape: rectangle, circle or triangle.
+Every network also names the shape: rectangle, circle or triangle. The averaging network reads the name from the
+features of the cells, averaged with the same shares. That is known as *attention pooling*.
 
 ## What was run
 
-One shape per 256 px image, 20 to 128 px in size, randomly placed and colored. Rectangles and triangles are
-also turned at random, ellipses are not, which has a side effect ([report 3](03_naming_the_shape.md)). Each network trained for
-1,500 epochs of 1,000 newly generated images, with Adam and a learning rate that shrinks from 1e-3 to zero. Three
-seeds each. All were scored on the same 10,000 images per size group, generated after the last of them was
-trained.
+One shape per 256 px image, 20 to 128 px in size, randomly placed and colored. Rectangles and triangles are also
+turned at random, ellipses are not, which has a side effect ([report 3](03_naming_the_shape.md)). Each network trained
+for 1,500 epochs of 1,000 newly generated images, with Adam and a learning rate that shrinks from 1e-3 to zero (cosine
+decay). Three seeds each. All were scored on the same 10,000 images per size group, generated after the last of them
+was trained.
 
 ## Results
 
@@ -72,7 +73,7 @@ Two things made the difference, one after the other:
   first was trained with squared error on positions from 0 to 1, where a 2.5 px miss costs 0.0001. Next to the
   naming part of the grade, position counted for almost nothing, and the network treated it that way. In
   the second, the plain distance counts instead of its square, in units of 4 px, so a small miss costs far more. The price is in the names: the smallest shapes
-  drop from 99.9% to about 98%, and in noise the loss is far bigger (below). Report 12 takes this apart.
+  drop from 99.9% to about 98%, and in noise the loss is far bigger (below). [Report 12](12_wrong_error.md) takes this apart.
 - **Keeping the grid: another 3 times, with 86 times fewer parameters.**
 
 Neither is enough alone. The averaging network trained with the old grading is 8 to 9 px off (one run).
@@ -111,9 +112,9 @@ Shapes named correctly on the same images, in % (33% is guessing):
 - **The average is the most precise on clean, blurred and faint images,** and the only one that still finds the center of
   large outlines. Its answer comes from all around the shape, so an empty middle does not matter. The map has to find a middle
   that looks just like the background.
-- **On noise and textures it has never seen, trust the map.** In an average every cell has a vote, and in a noisy image
-  hundreds of background cells each get a tiny one. Together they pull the answer away. The map only looks at its
-  highest point.
+- **On noise and textures it has never seen, trust the map.** This is a *distribution shift*. In an average every cell
+  has a vote, and in a noisy image hundreds of background cells each get a tiny one. Together they pull the answer
+  away. The map only looks at its highest point.
 - **Finding is not naming.** The average finds outlines to within about 1 px, but only guesses what they are. So do the
   dense layers, and the map does only a little better.
 - **Making position count more costs names in noise.** With light noise, the dense network in the table names 34 to 91%,
@@ -131,12 +132,30 @@ networks with several averages.
 It also works because "center" means the center of mass here, for all three shapes. It would not find the
 handle of a cup.
 
+## Trained only on the left half
+
+What does a network learn about positions? We trained both kinds again, but with every shape's center in the left half of the image, and then tested
+them on both halves (mean error and shapes named correctly, three trainings each, 4,000 new images per row):
+
+| Center of the shape in the | Dense layers | Average |
+|---|---:|---:|
+| left half, as in training | 0.21 px, 99.8% | 0.09 px, over 99.9% |
+| right half | **32.8 px, 66.8%** | **0.09 px, over 99.9%** |
+| right 30% of the image | 65.0 px, 52.1% | 0.11 px, 99.9% |
+
+A dense layer has its own weights for every position, so it learns every position separately. The weights for the right side of the image never saw
+a shape, and the further right a shape lies, the worse it gets. The 1x1 convolution has the same 129 weights for every cell, so what it learns on the left also works
+on the right. [Try it yourself](../../videos/left_half/).
+
+That is only about positions. On shapes larger than any in the training, the dense layers did better than the average: 0.85 against 4.7 px
+(trained on 20 to 64 px, tested on 96 to 128 px, three trainings each).
+
 ## Does this need a network at all?
 
-**Not on these images.** Here is a hand-written finder with no training at all: blur the image a little, split the pixels
-into two groups by how far they are from the background color, keep the largest piece, fill its holes, and take the
-average position. Its median error in px on the same kinds of images, next to the best of our networks (the larger
-shapes come last, as above; 0 means less than 0.005):
+**Not on these images.** Here is a hand-written finder with no training at all: blur the image a little, split the
+pixels into two groups by how far they are from the background color (Otsu's method), keep the largest connected
+component, fill its holes, and take the average position. Its median error in px on the same kinds of images, next to
+the best of our networks (the larger shapes come last, as above; 0 means less than 0.005):
 
 | | Hand-written | Best network |
 |---|---:|---:|
@@ -191,9 +210,10 @@ The lesson we took from it: **when one approach loses badly, find out why before
 - **The changed images** show large differences, but some depend on the seed. With medium noise, one averaging network
   was typically 1.5 px off on the smallest shapes and another 12.
 - **None of them were trained for those changes, and that matters.** Trained on noise and textures instead (every image noisy,
-  half of them textured), the average is typically 0.1 to 0.3 px off on both, and closer than a map trained the same way. That
-  is one training each so far, scored in [`data/01_trained_on_noise.json`](data/01_trained_on_noise.json); repeats are running. It does not
-  help with changes that were not in the training: outlines stay as hard as before.
+  half of them textured), the average is typically 0.1 to 0.3 px off on both, and closer than a map (0.3 to 0.4 px) or
+  dense layers (0.2 to 0.7 px) trained the same way. The order is the same in all three trainings, scored in
+  [`data/01_trained_on_noise.json`](data/01_trained_on_noise.json). It does not help much with changes that were not in the
+  training: on outlines, all three still only guess the name.
 - **The average stops being the best when shapes are faint as well as noisy.** For [report 0](00_rules_or_network.md) we
   trained both on heavy noise and faint colors, three trainings each. The average was typically further off than the map
   in 19 of the 20 combinations of size and color we tested, and named fewer shapes correctly in 19 of 20. One example:
@@ -225,6 +245,7 @@ python -m scripts.classical_finder --test-seed 20270114 --test-images '{"add_noi
 python -m scripts.make_report_figures
 ```
 
-The scores on changed images are in [`data/01_changed_images.json`](data/01_changed_images.json), those of the hand-written
+The left-half test is in [`data/01_left_half.json`](data/01_left_half.json), and the files to train both networks are in
+[`videos/left_half`](../../videos/left_half/). The scores on changed images are in [`data/01_changed_images.json`](data/01_changed_images.json), those of the hand-written
 finders in [`data/01_hand_written.json`](data/01_hand_written.json). The numbers behind the two
 earlier versions are in [`data/01_coordinates_vs_heatmap.json`](data/01_coordinates_vs_heatmap.json).

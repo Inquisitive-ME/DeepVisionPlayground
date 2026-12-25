@@ -1,13 +1,20 @@
 from enum import Enum, auto
 
+import torch
 import torch.nn as nn
 import torchvision.models as models
+
+from models.backbone import PositionNorm
 
 
 class EncodeType(Enum):
     simple = auto()
     simple_bn = auto()
     simple_gn = auto()
+    simple_pn = auto()
+    simple_vit = auto()
+    simple_vit_conv = auto()
+    simple_vit_patch8 = auto()
     simple_gap = auto()
     simple_bn_gap = auto()
     simple_gn_gap = auto()
@@ -15,6 +22,32 @@ class EncodeType(Enum):
     resnet18_spatial = auto()
     resnet34 = auto()
     resnet34_spatial = auto()
+
+
+class PatchTransformer(nn.Module):
+    """A small vision transformer: every 16 px patch becomes one cell at once, then three layers in which all cells
+    look at each other. Same grid (16x16) and channels (128) as the convolutions, so the same layers can follow.
+
+    ``first_step="conv"`` makes the cells with the four convolutions of ``simple_gn`` instead. "patch8" cuts patches of
+    8 px, and averages every 2x2 cells after the last layer."""
+
+    def __init__(self, channels: int = 128, layers: int = 3, first_step: str = "patch16") -> None:
+        super().__init__()
+        patch = 8 if first_step == "patch8" else 16
+        self.patches: nn.Module = nn.Conv2d(3, channels, kernel_size=patch, stride=patch)
+        if first_step == "conv":
+            self.patches = _simple_stack(norm="group")
+        self.grid = 256 // patch
+        self.place_code = nn.Parameter(0.02 * torch.randn(self.grid ** 2, channels))
+        layer = nn.TransformerEncoderLayer(channels, 4, 2 * channels, dropout=0.0, batch_first=True, norm_first=True)
+        self.layers = nn.TransformerEncoder(layer, layers, nn.LayerNorm(channels), enable_nested_tensor=False)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        cells = self.patches(x).flatten(2).transpose(1, 2) + self.place_code
+        seen = self.layers(cells).transpose(1, 2)
+        if self.grid != 16:
+            seen = nn.functional.adaptive_avg_pool2d(seen.unflatten(2, (self.grid, self.grid)), 16)
+        return seen.flatten(1)
 
 
 def _simple_block(in_ch: int, out_ch: int, norm: str) -> list[nn.Module]:
@@ -27,6 +60,8 @@ def _simple_block(in_ch: int, out_ch: int, norm: str) -> list[nn.Module]:
         # 8-group GroupNorm: per-sample, so train and eval behave identically
         # (no running-stats drift). All channel counts here are multiples of 8.
         layers.append(nn.GroupNorm(8, out_ch))
+    elif norm == "position":
+        layers.append(PositionNorm(out_ch))
     elif norm != "none":
         raise ValueError(f"unknown norm: {norm}")
     layers.append(nn.ReLU(inplace=True))
@@ -69,6 +104,22 @@ def encoder(encoder_type: EncodeType) -> tuple[nn.Module, int]:
         model = nn.Sequential(
             _simple_stack(norm="group"), nn.AdaptiveAvgPool2d((16, 16)), nn.Flatten(),
         )
+        features_out_size = 128 * 16 * 16
+    elif encoder_type is EncodeType.simple_pn:
+        # Same stack, but every position is normalized by itself, so no cell of the
+        # last grid learns anything about places outside its window.
+        model = nn.Sequential(
+            _simple_stack(norm="position"), nn.AdaptiveAvgPool2d((16, 16)), nn.Flatten(),
+        )
+        features_out_size = 128 * 16 * 16
+    elif encoder_type is EncodeType.simple_vit:
+        model = PatchTransformer()
+        features_out_size = 128 * 16 * 16
+    elif encoder_type is EncodeType.simple_vit_conv:
+        model = PatchTransformer(first_step="conv")
+        features_out_size = 128 * 16 * 16
+    elif encoder_type is EncodeType.simple_vit_patch8:
+        model = PatchTransformer(first_step="patch8")
         features_out_size = 128 * 16 * 16
     elif encoder_type is EncodeType.simple_gap:
         # GAP'd to 128 features. Removes the 8M-parameter FC head you'd

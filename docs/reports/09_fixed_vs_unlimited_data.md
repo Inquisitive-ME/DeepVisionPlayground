@@ -1,17 +1,16 @@
 # 9. Does unlimited training data beat a fixed training set?
 
-**Short answer: it beats a small one completely and a large one not at all.** Trained on the same
-1,000 images again and again, the model memorizes them perfectly and learns almost nothing it can use on
-new ones. With 10,000 different images it nearly solves the task. With 100,000 it does as well as with
-an endless supply.
+**Short answer: it beats a small one completely and a large one not at all.** Trained on the same 1,000 images again
+and again, the model memorizes them perfectly and learns almost nothing it can use on new ones. It *overfits*. With
+10,000 different images it nearly solves the task. With 100,000 it does as well as with an endless supply.
 
 **How many images it takes depends on the question, and on the network.** For the network tested here, about 3,000
 were enough to learn *where* a new shape is to within 2 px. Learning *what* it is took about 10,000. The averaging
 network of [report 1](01_coordinates_vs_heatmap.md) was typically 1.7 px off after only 100 images, though it could
 hardly name them (one training).
 
-**A small set can be stretched a very long way.** Zoomed, turned, moved and recolored at random each
-time they were shown, just 100 images did as well as 10,000 plain ones.
+**Augmentation stretches a small set a very long way.** Zoomed, turned, moved and recolored at random each time they
+were shown, just 100 images did as well as 10,000 plain ones.
 
 ![Two graphs against the number of different training images. With 100 or 1,000 images the model is perfect on the images it trained on, but 9 to 21 px off and only guessing names on new ones. From 100,000 images on, the two lines meet](images/09_fixed_vs_unlimited.png)
 
@@ -53,9 +52,9 @@ Ranges over three seeds:
 
 ### Perfect on paper
 
-The 0.00 px looked like a mistake, so we checked it. The set really holds 1,000 different images, and the
-model recalls most of their centers to about a thousandth of a pixel. A network of 72,342
-parameters learned the answers to 1,000 images by heart. Shown a new one, it can only guess the name.
+The 0.00 px looked like a mistake, so we checked it. The set really holds 1,000 different images, and the model
+recalls most of their centers to about a thousandth of a pixel. A network of 72,342 parameters memorized the answers
+to 1,000 images. Shown a new one, it can only guess the name. This is overfitting.
 
 If we had tested only on training images, this would have looked like our best model ever.
 
@@ -63,10 +62,11 @@ If we had tested only on training images, this would have looked like our best m
 
 ![Error on new images during training. With 1,000 images it falls to about 7 px in the first 20 epochs, then climbs to between 8.6 and 10 px. With 3,000 or more it keeps falling](images/09_learning_then_memorizing.png)
 
-With 1,000 images, the model does start by learning something general: within the first 20 epochs it
-finds new shapes to within about 7 px. From then on it gets *worse* on new images, by 21% to 32%, while
-its score on the old ones climbs to perfect. Names go the same way: correct ones peak early at about 40%
-and fall back to about 35%. More training on too little data did harm.
+With 1,000 images, the model does start by learning something general: within the first 20 epochs it finds new shapes
+to within about 7 px. From then on it gets *worse* on new images, by 21% to 32%, while its score on the old ones
+climbs to perfect. Names go the same way: correct ones peak early at about 40% and fall back to about 35%. More
+training on too little data did harm. This is what *early stopping* is for: end the training when the error on a
+validation set, images kept out of the training, starts to rise.
 
 ### The awkward middle
 
@@ -92,10 +92,11 @@ Eleven set sizes, three trainings each:
 From 50,000 images on, the error on new images stays between 0.39 and 0.46 px, which is no more than three trainings on
 the same set differ. Only the names still improve a little.
 
-**The gap between the two errors is the part that comes from memorizing.** Once it is closed, more images of the same
-kind cannot help, and the remaining error has another cause. Here much of it was training time (see [below](#how-sure-we-are)).
-While the gap is open, more images can remove even more than the gap: at 5,000 images it is 0.53 px, and going to
-100,000 took off 0.72 px, because the error on the trained images fell too.
+**The gap between the two errors, the *generalization gap*, is the part that comes from memorizing.** Once it is
+closed, more images of the same kind cannot help, and the remaining error has another cause. Here much of it was
+training time (see [below](#how-sure-we-are)). While the gap is open, more images can remove even more than the gap:
+at 5,000 images it is 0.53 px, and going to 100,000 took off 0.72 px, because the error on the trained images fell
+too.
 
 **Can you foresee how many images you need?** Train on parts of what you have, and extend the gap as a straight line on
 log scales. For the position this came close only from 10,000 images on, when most of the gap was gone: the line then
@@ -116,27 +117,26 @@ so that the model never sees quite the same picture twice. We trained the smalle
 zooming (half to double size), turning, moving and recoloring the images at random. Each time an image was
 shown, it had an even chance of being zoomed, of being turned and of being recolored.
 
-![Error and names on new images, with and without random changes. With them, sets of 100 to 10,000 images all reach about 0.5 to 0.8 px and 96% to 99.8% named. Without them, sets below 10,000 fail](images/09_stretching_a_small_set.png)
+![Error and names on new images, with and without augmentation. With it, sets of 100 to 10,000 images all reach about 0.5 to 0.8 px and 96% to 99.8% named. Without it, sets below 10,000 fail](images/09_stretching_a_small_set.png)
 
-| Different training images | Error on new images, as they are | Changed at random | Names right, as they are | Changed at random |
+| Different training images | Error on new images, as they are | With augmentation | Names right, as they are | With augmentation |
 |---:|---:|---:|---:|---:|
 | 100 | 19.7 to 21.0 px | **0.52 to 0.65 px** | 35% (guessing) | **97.7% to 99.0%** |
 | 1,000 | 9.1 to 10.5 px | **0.60 to 0.81 px** | 35% to 39% | **96.4% to 99.7%** |
 | 3,000 | 1.2 to 1.9 px | **0.49 to 0.57 px** | 46% to 49% | **99.5% to 99.7%** |
 | 10,000 | 0.50 to 0.59 px | 0.45 to 0.56 px | 95.6% to 98.9% | **99.6% to 99.8%** |
 
-The size of the set almost stopped mattering. It did not quite replace new images, though. Those still
-gave the best positions (0.4 px) and the most reliable names for the smallest shapes: 98% to 99%, against
-95% to 97% from the 100 changed images.
+The size of the set almost stopped mattering. It did not quite replace new images, though. Those still gave the best
+positions (0.4 px) and the most reliable names for the smallest shapes: 98% to 99%, against 95% to 97% from the 100
+augmented images.
 
 **This is close to a best case.** Size, angle, place and color are most of what varies between our images, so
-random changes can produce nearly everything the model will meet. Photographs also differ in ways no
-simple change can imitate. Which changes help, and what they cannot do, is the subject of report 10.
+augmentation can produce nearly everything the model will meet. Photographs also differ in ways no simple change can
+imitate. Which changes help, and what they cannot do, is the subject of report 10.
 
 ## What this shows
 
-- **Change your images before you collect more.** For this task, random changes were worth a hundred times
-  more images.
+- **Try augmentation before you collect more images.** For this task, it was worth a hundred times more images.
 - **A fixed set is fine if it is large enough.** For this task, network and training time, that is about 50,000 images.
   Beyond that, new images bought no position error we could measure, and only a few hundredths of a percent in names.
 - **Look at the gap before you collect more.** If a model does as well on new images as on its own, more of the same will
@@ -146,8 +146,8 @@ simple change can imitate. Which changes help, and what they cannot do, is the s
   *what*. The order is the same when a model learns: it finds shapes long before it can name them.
 - **A perfect training score means nothing by itself.** Only new images can tell learning from
   memorizing.
-- **A small model is no protection against memorizing.** This one has only 72,342 parameters, and 1,000
-  images were no trouble.
+- **A small model is no protection against overfitting.** This one has only 72,342 parameters, and 1,000 images were
+  no trouble.
 
 ## How sure we are
 

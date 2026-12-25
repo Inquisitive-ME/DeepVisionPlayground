@@ -2,11 +2,13 @@
 
 **Short answer: not to locate these shapes.** On plain images a few lines of OpenCV beat every network we have scored.
 In heavy noise a network won at first. Then we repaired the rules, and gave the network more training. Now about 20
-lines locate shapes better than our networks in nearly every case, faint ones included. A network is a little better
-at names after long training, and better at placing shapes that are partly hidden. And nobody had to work out its
-rules.
+lines locate shapes better than our networks in nearly every case, faint ones included, and 20 more name them just as
+well. A network is better at placing shapes that are partly hidden. And nobody had to work out its rules.
 
-![Average miss and share named correctly in heavy noise, for four shape sizes and five color differences. The first rule is good on strong colors, and far worse than the rest on small faint shapes. The better rule has the lowest miss nearly everywhere. The two networks with more training are a little better at names, but not for large shapes in the faintest colors](images/00_faint_shapes.png)
+*Corrected on December 25, 2026. The first version said that a network is a little better at names. That was only true
+for the way our rule compared the shapes, see "Names" below.*
+
+![Average miss and share named correctly in heavy noise, for four shape sizes and five color differences. The first rule is good on strong colors, and far worse than the rest on small faint shapes. The better rule has the lowest miss nearly everywhere. The better rule and the two networks with more training are about level at names](images/00_faint_shapes.png)
 
 ## The question
 
@@ -18,16 +20,20 @@ background. Where is its center, and which shape is it? We generate the images, 
 
 ## What was run
 
-**Rules.** Each marks the pixels of the shape and answers with their average position. The name comes from how
-much of its tightest box the shape fills: a triangle half, a circle 79%, a rectangle all of it.
+**Rules.** Each marks the pixels of the shape and answers with their centroid, the average position. The name comes
+from how much of its minimum area rectangle, the tightest box around it, the shape fills: a triangle half, a circle
+79%, a rectangle all of it. Only "sum over areas" fits a rectangle, an ellipse and a triangle around the shape, and
+takes the one with the largest IoU, the share of pixels they have in common.
 
-- **Same color:** the most common color along the border is background. Everything else is the shape.
-- **Blur and split** (the first rule in the graph): blur, split the pixels into two groups by their distance from the
-  background color, keep the largest piece.
-- **Sum over areas** (the better rule): blur the image six times, from a little to a lot. Take the point that stands
-  out most, allowing for the noise each blur leaves. Cut the shape out around it, halfway between its color and the
-  background.
-- **Peeling,** for several shapes: cut out the largest piece of the most common color that is left, and repeat.
+- **Same color:** the most common color along the border is background. Everything else is the shape. This is simple
+  background subtraction.
+- **Blur and split** (the first rule in the graph): a Gaussian blur, then Otsu's method, which splits the pixels into
+  two groups by their distance from the background color. Keep the largest connected component.
+- **Sum over areas** (the better rule): blob detection at six scales. Blur the image six times, from a little to a
+  lot. Take the point that stands out most, allowing for the noise each blur leaves. Cut the shape out around it,
+  halfway between its color and the background.
+- **Peeling,** for several shapes: cut out the largest connected component of the most common color that is left, and
+  repeat.
 
 **The network** has 184,086 parameters and draws a small map that is bright where a center is. Unless we say
 otherwise, it was trained on the kind of images it is tested on, for 1,500 epochs of 1,000 new images, three times
@@ -52,23 +58,24 @@ three times more. For shapes of 20 to 40 px with a color difference of 15 to 30:
 | | Average miss | Named correctly |
 |---|---:|---:|
 | First rule | 45 px | 41% |
-| Better rule | 3.0 px | 65% |
+| Better rule | 3.0 px | 66% |
 | Network, first try (three trainings) | 4.9 px | 58% |
 | Network, four times more training (one training) | 3.6 px | 68% |
 | Bigger network, three times more training (one training) | 3.3 px | 69% |
 
 The two rows for the rules join two settings, one chosen for the position and one for the names. With one setting for
-everything, the better rule is 2.9 px off and names 61%, the first one 54 px and 35%.
+everything, the better rule is 2.9 px off and names 63%, the first one 54 px and 35%.
 
 Over all 20 combinations of size and color, the better rule misses by less than both of the new networks in 18. In the
 faintest colors they are ahead on the smallest shapes, with 30 to 31 px against 35, and about level on the next size.
 
-**Names: more training puts the network a little ahead.** Our limits for "half", "79%" and "all" assumed clean
-outlines, and noise makes them ragged. We filled in dents and set new limits, which beat the first network at every
-size when the difference is below 30. But both new networks are ahead by more than a point in 9 of the 20
-combinations: by up to 4 points when the difference is below 60, and by 11 to 15 on the smallest shapes in stronger
-colors, where the new limits fit badly. The rule is ahead in two, the largest sizes in the faintest colors: 86% and
-95%, against 81 to 83% and 90%. The rest is within a point.
+**Names: about level, once the rule compares whole shapes.** Our limits for "half", "79%" and "all" assumed clean
+outlines, and noise makes them ragged. First we filled in dents and set new limits. But both new networks were ahead in 9
+of the 20 combinations, by 11 to 15 points on the smallest shapes in stronger colors: limits that fit one kind of edge
+do not fit another. So now the rule has no limits. It takes the rectangle, ellipse or triangle that fits best, and names 95
+to 100% of the smallest shapes when the difference is above 30. The two networks get 93 to 99%. Of all 20 combinations,
+the rule is ahead of both by more than a point in 4, and behind both in 1: the smallest shapes at 15 to 30, in the
+table above. The rest is closer than that.
 
 **Is there anything there at all?** Every finder gets a cutoff that lets 1 in 100 empty noisy images fool it. This is
 how many shapes of 20 to 40 px it still finds, to within 16 px:
@@ -102,7 +109,7 @@ tried to write a rule that completes a hidden shape.
 |---|---|
 | You can say what sets the object apart, and it stays true | Rules |
 | Faint objects in noise: where are they? | Rules that add up evidence over an area |
-| Faint objects in noise: what are they? | Either. With long training, a network was a little better |
+| Faint objects in noise: what are they? | Either: rules that compare whole shapes, or a network with long training |
 | Objects that hide parts of each other | A network, if position matters most |
 | Photos: a cat, a face | A network. Nobody can write that rule down |
 
@@ -113,19 +120,20 @@ show the case networks are really for.
 
 - **When one side loses, look at how it was built first.** On small faint shapes, repairs took the rule from 45 px to
   3.0, and more training took the network from 58% of the names to 68%. After either first try, we would have given
-  the wrong answer.
+  the wrong answer. After the second one we did: the first version of this report had the network ahead at names.
 - **What a network saves you is working out the rule.** Every repair of a rule took somebody who looked at the
   failures and knew what to change. The network needed more examples and more time.
 
 ## How sure we are
 
 - **Both sides had a second try on faint shapes, after we had seen the first scores.** We repaired the rules, knowing
-  which noise was coming, and then trained the two new networks, one training each. The networks for empty images and
-  several shapes had no second try. More training might help there too.
+  which noise was coming, and then trained the two new networks, one training each. The names of the rule had a third
+  try, the networks did not. The networks for empty images and several shapes had no second try. More training might help
+  there too.
 - **The rules got their best blur for each color difference,** one for position and one for names, chosen on other
   images. A network has one set of weights for everything. With one blur for everything, the better rule still misses
-  by less than both new networks in 17 of 20 combinations. On names it is then behind by more than a point in 10, and
-  ahead in 1.
+  by less than both new networks in 17 of 20 combinations. On names it is then behind by more than a point in 4, and
+  ahead in 4.
 - **The networks trained on color differences of 8 to 60.** Stronger ones, left of the gray area in the graph, were
   new to it.
 - **Three trainings** stand behind every other network number in noise, and they agree closely. On clean images with

@@ -88,9 +88,8 @@ def score_run(
         )
         by_size[f"{lo}-{hi}"] = score_images(model, cfg["task"], loader, device)
     keys = ("task", "encoder", "heatmap_stride", "width", "depth", "head_norm", "coord_head", "second_look",
-            "coord_loss", "branches",
-            "freeze_branches", "skip", "separable", "split_jobs", "train_set_size", "lr", "lr_decay",
-            "lambda_class", "epochs", "seed")
+            "coord_loss", "branches", "freeze_branches", "skip", "separable", "norm", "split_jobs", "freeze_features",
+            "box", "train_set_size", "lr", "lr_decay", "lambda_class", "epochs", "seed")
     out = {
         "test_seed": test_seed, "run": run_dir.name, "config": {k: cfg[k] for k in keys if k in cfg},
         "params": sum(p.numel() for p in model.parameters()), "by_size": by_size,

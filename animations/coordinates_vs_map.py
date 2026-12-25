@@ -1,11 +1,10 @@
-"""Report 1: two ways to say where something is, as two coordinates or as a map.
+"""Report 1, second video, in progress: coordinates or a map. ``two_numbers.py`` is the first.
 
 Every image, feature map, number and output here is real, written by ``export_coordinates_vs_map.py``.
 See ``animations/README.md`` for how to render this.
 """
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, Sequence
 
 import numpy as np
@@ -15,59 +14,31 @@ from manim import (
     FadeOut,
     LaggedStart,
     ValueTracker,
-    always_redraw,
-    linear,
-    smooth,
 )
 
 from animations.plates import (
-    BG,
     INK,
     MUTED,
     UNKNOWN,
     Drawn,
     Explainer,
-    Layer,
+    Laid,
     Panel,
-    Picture,
     View,
     cross,
     facing,
     heat,
     marker,
     plate_size,
-    spread,
+    put,
     text,
 )
+from animations.two_numbers import COORDS, LEFT_PANEL, MAP, TILT, TURN, D, build
 
-D = np.load(Path(__file__).parents[1] / "docs/reports/data/01_activations.npz")
-SHAPE = "circle"  # what is in D["image"]
-# the last three mean the same as in report 2's animation: the simple map network, the deeper one, and feature maps
-COORDS, MAP, DEEPER, MAPS = "#d95fb5", "#f47230", "#00b894", "#5aa9e6"
-LEFT_PANEL, RIGHT_PANEL = (-3.5, 0.5, 5.8), (3.5, 0.5, 5.8)  # (x, y, side)
-WIDE = 13.2  # width of the unrolled list on screen
-MIXED = (0, -1.5, WIDE, 0.5)  # where its 256 mixed numbers appear: x, y, width, height
-TURN, TILT = 38.0, 17.0  # steeper than in report 2, to fill the frame with a shorter network
-GRID, STRIP = (-4.0, 0.95, 4.6), -2.2  # where the 16x16 map sits before it is unrolled, and the height of its list
+DEEPER = "#00b894"  # the deeper of two map networks, as in report 2's animation
+RIGHT_PANEL = (3.5, 0.5, 5.8)  # x, y, side
 SIZES = ("20-40", "40-64", "64-96", "96-128")
-# layer sizes of each network, and which of the exported channels goes in front of its stack
-NETS = {
-    "coordinates": ((256, 128, 64, 32, 16), (0, 1, 2, 2, 3)),
-    "map": ((256, 128, 64, 32, 16, 32, 64, 64), (0, 1, 2, 1, 0, 2, 0, 0)),
-}
-
-
-def build(view: View, net: str) -> list[Layer]:
-    sizes, fronts = NETS[net]
-    maps = [[D["image"]]]
-    for i, front in list(enumerate(fronts))[1:5 if net == "coordinates" else 7]:
-        layer = [heat(m, MAPS, m[1:-1, 1:-1].max()) for m in D[f"{net}_layer{i}"]]
-        maps.append(layer[:front] + layer[front + 1:] + [layer[front]])
-    names = [f"{n}×{n}" for n in sizes]
-    if net == "map":
-        maps.append([heat(D["map_heatmap"], MAP)])
-        names[-1] = "output"
-    return [Layer(view, *args) for args in zip(maps, spread(sizes, TURN), map(plate_size, sizes), names)]
+ZOOM = 3.0  # how far the landscape is zoomed in around its peak
 
 
 class TwoWays(Explainer):
@@ -108,174 +79,11 @@ class TwoWays(Explainer):
         self.hide(target, rim, truth, run_time=0.4)
 
 
-class Shrink(Explainer):
-    """The coordinate network's layers, ending face to face with one 16x16 map."""
-
-    def construct(self) -> None:
-        view = View(0, 0, (0, 0, 0), 1)
-        view.pose.to(**facing(*LEFT_PANEL))
-        net = build(view, "coordinates")
-        for layer in net:
-            self.add(*layer.parts)
-        net[0].front.shown.set_value(1)
-        net[0].front.filled.set_value(1)
-        self.say("A network that answers in numbers first shrinks the image.", parts={"in numbers": COORDS})
-        end = net[-1].x.get_value()
-        self.play(view.pose.animate.to(plain=(TURN, TILT, 0), center=(end * 0.47, 0.5, 0), width=14.6), run_time=1.3)
-        self.play(*self.fade(1, net[0]), run_time=0.2)
-        self.play(self.flow(net[1:], 1.9))
-        self.hold(0.3)
-        self.play(*self.fade(0, net[:-1], net[-1].label, net[-1].rims, net[-1].plates[:-1], run_time=0.8),
-                  view.pose.animate(run_time=1.1).to(**facing(*GRID, plate_size(16))))
-
-
-class Unroll(Explainer):
-    """The last maps are laid out, row by row, as one long list."""
-
-    def construct(self) -> None:
-        front = D["coordinates_layer4"][NETS["coordinates"][1][4]]
-        colors = heat(front, MAPS, front[1:-1, 1:-1].max())
-        which = int(np.flatnonzero((D["list"] == front.ravel()).all(axis=1))[0])  # this map's place in the list
-        x, y, side = GRID
-        cell = side / 16
-        rows = [Picture(colors[r:r + 1], (x, y + (7.5 - r) * cell), (side, cell), shown=1) for r in range(16)]
-        back = Panel(np.full((16, 16, 3), UNKNOWN, np.uint8), (x, y), side, shown=1, z=-1)
-        rim, lines = back.frame(z=3), back.grid(color="#3a4552", width=1)
-        lines.set_z_index(-0.5)
-        image = Panel(D["image"], (-x, y), side)
-        band = ValueTracker(0)  # the row being unrolled, and the pixels of the image it stands for
-        where = Drawn(lambda m: m.set_loop(image.corners(16 * band.get_value() + np.array([0, 15]), (0, 255))),
-                      INK, 4, z=4)
-        notes = [text(s, 26, MUTED).move_to([at, y + side / 2 + 0.28, 0])
-                 for s, at in (("one of 128 maps, 16×16", x), ("the image", -x))]
-        self.add(back, lines, *rows, image, where)
-        self.play(*self.fade(1, rim, lines, image, where), *map(FadeIn, notes), run_time=0.4)
-        self.say("Then the grid is unrolled, row by row, into a list.")
-        self.play(LaggedStart(*(row.go((-WIDE / 2 + (r + 0.5) * WIDE / 16, STRIP), (WIDE / 16, 0.34))
-                                for r, row in enumerate(rows)), lag_ratio=0.35, run_time=3.5),
-                  band.animate(run_time=2.95, rate_func=linear).set_value(15))
-        self.hold(0.2)
-
-        self.say("All 128 maps together: 32,768 numbers.")
-        numbers = D["list"].astype(float)
-        high, middle = 5.2, 0.45
-        full = Picture(heat(numbers, MAPS, np.percentile(numbers[numbers > 0], 98)), (0, middle), (WIDE, high), z=2)
-        strip = Picture(colors.reshape(1, 256, 3), (0, STRIP), (WIDE, 0.34), shown=1, z=3)
-        self.add(full, strip)
-        self.remove(*rows)
-        self.play(*self.fade(0, back, rim, lines, image, where), *map(FadeOut, notes),
-                  strip.go((0, middle + high / 2 - (which + 0.5) * high / 128), (WIDE, high / 128)), run_time=0.8)
-        self.show(full, run_time=0.8)
-        self.hide(strip, run_time=0.2)
-        self.hold(0.9)
-        self.say(f"The {SHAPE} is still in there, as scattered stripes.")
-        self.hold(2.7)
-
-        # each new number is a weighted sum over the whole list, set to zero if it comes out negative
-        self.say("Then 256 new numbers, each a weighted mix of the whole list.")
-        top, bottom = 1.75, MIXED[1]
-        new = heat(D["hidden"][None], MAPS)
-        hidden = Picture(np.full_like(new, UNKNOWN), (0, bottom), MIXED[2:], z=3)
-        at = ValueTracker(0)
-
-        def reach(m: Drawn) -> None:
-            x = -WIDE / 2 + (at.get_value() + 0.5) * WIDE / 256
-            m.set_loop(np.array([[-WIDE / 2, top - 1.3, 0], [WIDE / 2, top - 1.3, 0], [x, bottom + 0.25, 0]]))
-        fan = Drawn(reach, MAPS, 1.5, fill=0.16, z=1)
-
-        def fill(_: Any) -> None:
-            hidden.cells = np.where((np.arange(256) <= at.get_value())[None, :, None], new, UNKNOWN).astype(np.uint8)
-        self.add(hidden, fan)
-        self.play(full.go((0, top), (WIDE, 2.6)), *self.fade(1, hidden, fan), run_time=0.8)
-        at.add_updater(fill)
-        self.add(at)
-        self.play(at.animate.set_value(255), run_time=2.2, rate_func=linear)
-        at.clear_updaters()
-        self.play(*self.fade(0, fan, full), run_time=0.4)
-        self.hold(0.1)
-
-
-class Sum(Explainer):
-    """Each coordinate is a sum of the 256 numbers' pushes, shown building up on the image."""
-
-    def construct(self) -> None:
-        x, y, side = -4.15, 0.55, 5.5
-        image = Panel(D["image"], (x, y), side)
-        pushes = D["weights"] * D["hidden"] * 256  # in px: how far each number moves x, and y
-        start = D["bias"] * 256
-        left, wide, base, scale = -0.9, 7.6, 0.75, 1.55 / abs(pushes).max()
-        slots = left + (np.arange(256) + 0.5) / 256 * wide
-        hidden = Picture(heat(D["hidden"][None], MAPS), MIXED[:2], MIXED[2:], shown=1, z=3)
-        self.add(image, hidden)
-        self.say("x is their weighted sum: each one pushes it left or right.", parts={"[0:1]": COORDS})
-        self.play(hidden.go((left + wide / 2, 3.25), (wide, 0.35)), *self.fade(1, image), run_time=0.8)
-
-        guess = [ValueTracker(start[0]), ValueTracker(start[1])]
-        rulers = []
-        for axis, name in ((0, "x"), (1, "y")):
-            done = ValueTracker(0)
-            tips = base + pushes[axis] * scale
-
-            def bars(m: Drawn, tips: np.ndarray = tips, done: ValueTracker = done, past: bool = True) -> None:
-                n = int(done.get_value())
-                pick = np.flatnonzero(abs(pushes[axis]) > 0.05)
-                pick = pick[pick < n] if past else pick[pick >= n]
-                if not len(pick):
-                    m.clear_points()
-                    return
-                m.set_segments(np.stack([slots[pick], 0 * pick + base, 0 * pick], axis=1),
-                               np.stack([slots[pick], tips[pick], 0 * pick], axis=1))
-            waiting = Drawn(lambda m, bars=bars: bars(m, past=False), "#5d6b7c", 5, z=4)
-            used = Drawn(bars, COORDS, 5, z=5, shown=1)
-            zero = Drawn(lambda m: m.set_segments(np.array([[left, base, 0]]), np.array([[left + wide, base, 0]])),
-                         MUTED, 1.5, z=3)
-
-            def ruler(m: Drawn, axis: int = axis) -> None:
-                v = guess[axis].get_value()
-                a, b = image.spot([v, v], [0, 256]) if axis == 0 else image.spot([0, 256], [v, v])
-                m.set_segments(a[None], b[None])
-            line = Drawn(ruler, COORDS, 5, z=6)
-            rulers.append(line)
-            ways = ("pushes right", "pushes left") if axis == 0 else ("pushes down", "pushes up")
-            signs = [text(w, 26, MUTED).move_to([left + wide - 0.9, base + h, 0]) for w, h in zip(ways, (1.85, -1.85))]
-            self.add(waiting, used, zero, line)
-
-            def total_at(name: str = name, axis: int = axis) -> Any:
-                value = f"{guess[axis].get_value():.0f}".replace("-", "\u2212")
-                return text(f"{name} = {value}", 64, COORDS).move_to([left + wide / 2, -1.9, 0])
-
-            def follow(_: Any, axis: int = axis, done: ValueTracker = done) -> None:
-                guess[axis].set_value(start[axis] + pushes[axis][:int(done.get_value())].sum())
-            if axis:
-                self.say("y is made the same way.", parts={"[0:1]": COORDS})
-            total = always_redraw(total_at)
-            self.play(*self.fade(1, waiting, zero, line), *map(FadeIn, signs), run_time=0.4)
-            done.add_updater(follow)
-            self.add(done, total)
-            self.play(done.animate.set_value(256), run_time=4 if axis == 0 else 1.9, rate_func=linear)
-            done.clear_updaters()
-            total.clear_updaters()
-            self.hold(0.6 if axis == 0 else 0.4)
-            self.play(*self.fade(0, waiting, used, zero), *map(FadeOut, signs), FadeOut(total), run_time=0.3)
-
-        center, answer = D["center"], D["coordinates_guess"]
-        assert np.allclose([g.get_value() for g in guess], answer, atol=0.01)
-        dot, truth = marker(image, answer, COORDS), cross(image, center)
-        miss = Drawn(lambda m: m.set_segments(image.spot(*center)[None], image.spot(*answer)[None]), "#ffffff", 4, z=15)
-        self.add(*dot, *truth, miss)
-        off = np.linalg.norm(answer - center)
-        self.play(*self.fade(1, dot, truth), *self.fade(0, rulers), run_time=0.4)
-        self.say(f"The answer lands {off:.0f} px from the true center.", COORDS)
-        self.play(*self.fade(1, miss), *self.fade(0, hidden, run_time=0.4),
-                  image.pose.animate.to(center=((center + answer) / 2).tolist() + [0], width=60), run_time=1.2)
-        words = [text(f"{off:.0f} px off", 76, COORDS).move_to([2.9, 1.0, 0]),
-                 text("typical for this network and shape size", 27, MUTED).move_to([2.9, 0.1, 0])]
-        self.play(*map(FadeIn, words), run_time=0.4)
-        self.hold(1.9)
-
-
 class TheMap(Explainer):
     """The map network: shrink, grow back, and end up with a picture."""
+
+    opening = "A network that answers with a map shrinks the image too,"
+    back_up = "then scales it back up into a picture."
 
     def construct(self) -> None:
         view = View(0, 0, (0, 0, 0), 1)
@@ -285,81 +93,99 @@ class TheMap(Explainer):
             self.add(*layer.parts)
         net[0].front.filled.set_value(1)
         self.play(*self.fade(1, net[0].front), run_time=0.4)
-        self.say("A network that answers with a map shrinks the image too,", parts={"with a map": MAP})
+        self.say(self.opening, parts={"a map": MAP})
         end = net[-1].x.get_value()
         self.play(view.pose.animate.to(plain=(TURN, TILT, 0), center=(end * 0.47, 0.2, 0),
                                        width=end * np.cos(np.radians(TURN)) + 3.6), run_time=1.3)
         self.play(*self.fade(1, net[0]), run_time=0.2)
         self.play(self.flow(net[1:5], 1.9))
-        self.say("then scales it back up into a picture.", MAP)
+        self.say(self.back_up, MAP)
         self.play(self.flow(net[5:], 1.6))
         self.hold(0.8)
         self.play(*self.fade(0, net[:-1], net[-1].label, net[-1].rims, run_time=0.4),
                   view.pose.animate(run_time=1.2).to(**facing(*RIGHT_PANEL, plate_size(64))))
 
 
-class ReadOff(Explainer):
-    """The brightest cell is the answer, and a second output places the point inside it."""
+class Peak(Explainer):
+    """The map laid out as a landscape over the image: one tall peak, and nothing elsewhere."""
 
     def construct(self) -> None:
-        output = D["map_heatmap"]
-        image = Panel(D["image"], LEFT_PANEL[:2], LEFT_PANEL[2])
-        out = Panel(heat(output, MAP), RIGHT_PANEL[:2], RIGHT_PANEL[2], shown=1, z=2)
-        over = Panel(out.cells, RIGHT_PANEL[:2], RIGHT_PANEL[2], z=3)  # a copy to lay over the image
-        over.opacity = np.clip(output.astype(float) / output.max() * 1.6, 0, 1)
-        rim = out.frame()
+        output = D["map_heatmap"].astype(float)
         row, col = np.unravel_index(output.argmax(), output.shape)
-        gap = ValueTracker(24)
+        middle = np.array([col, row]) * 4.0  # output cell c is centered on pixel 4c
+        laid, zoom = ValueTracker(0), ValueTracker(1)  # from flat on the screen to lying down; closer to the peak
+        grown = ValueTracker(0)
 
-        def closing(m: Drawn) -> None:
-            around = gap.get_value() * np.array([-1, 1])
-            m.set_loop(out.corners(row + around, col + around))
-        aim = Drawn(closing, INK, 4, z=9)
-        self.add(image, out, over, rim, aim)
-        self.show(image, rim, run_time=0.4)
-        self.say("Its answer is wherever that picture is brightest.")
-        self.play(*self.fade(1, aim), gap.animate.set_value(0.6), run_time=1.1)
-        self.hold(1.8)
+        def screen(px: Any, py: Any, up: Any = 0) -> np.ndarray:
+            """Where a place in the image is on screen, ``up`` units above it."""
+            px, py, up = np.broadcast_arrays(*(np.asarray(v, float) for v in (px, py, up)))
+            t, k = laid.get_value(), zoom.get_value()
+            wide = (5.8 + 2.6 * t) / 256 * k
+            deep, lean = 5.8 / 256 * k * (1 - 0.58 * t), 1.5 / 256 * k * t
+            z = (k - 1) / (ZOOM - 1)
+            focus = np.array([128, 128]) * (1 - z) + middle * z
+            dx, dy = px - focus[0], py - focus[1]
+            return np.stack([dx * wide - dy * lean, 0.5 - 1.45 * t - dy * deep + up, 0 * dx], axis=-1)
+        ground = Laid(D["image"], lambda: screen([0, 256, 0, 256], [0, 0, 256, 256]))
+        self.add(ground)
+        self.show(ground, run_time=0.4)
+        self.say("The map network gives one number for every place in the image.", parts={"map network": MAP})
+        self.hold(1)
+        self.play(laid.animate.set_value(1), run_time=1.4)
+        self.hold(0.5)
+        tall = 3.3
+        cells = [(r, c) for r, c in np.argwhere(output > 0.02)]
 
-        # output cell c is centered on pixel 4c, so in cells the picture is half a cell further along than px / 4
-        self.say(f"Laid over the image, that is right on the {SHAPE}.")
-        over.shown.set_value(1)
-        self.play(over.pose.animate.to(plain=LEFT_PANEL, center=(32.5, 32.5, 0)), over.solid.animate.set_value(0),
-                  run_time=1.2)
-        self.hold(1.5)
+        def pillar(m: Drawn, r: int, c: int, face: int) -> None:
+            """One face of the pillar over a cell: 0 the front, 1 the side, 2 the top."""
+            h = output[r, c] * tall * grown.get_value()
+            a, b, near, far = 4 * c - 1.9, 4 * c + 1.9, 4 * r + 1.9, 4 * r - 1.9
+            corners = {0: ([a, b, b, a], [near] * 4, [0, 0, h, h]),
+                       1: ([b, b, b, b], [near, far, far, near], [0, 0, h, h]),
+                       2: ([a, b, b, a], [near, near, far, far], [h] * 4)}[face]
+            m.set_loop(screen(*corners))
+        faces = [Drawn(lambda m, r=r, c=c, f=f: pillar(m, r, c, f), color, 0, fill=1, z=5 + r + 0.1 * f, shown=1)
+                 for r, c in cells for f, color in ((0, MAP), (1, "#a94c1c"), (2, "#ffb48c"))]
+        self.add(*faces)
+        self.say("Drawn as heights, almost everything is flat. There is one peak.")
+        self.play(grown.animate.set_value(1), run_time=1.2)
+        self.hold(2.2)
+        self.say("Its answer is the highest one.", MAP)
+        self.play(zoom.animate.set_value(ZOOM), run_time=1.5)
+        labels = []
+        for r, c in sorted(cells, key=lambda q: -output[tuple(q)])[:2]:
+            best = (r, c) == (row, col)
+            top = screen(4 * c, 4 * r, output[r, c] * tall)
+            word = text(f"{output[r, c]:.2f}", 48 if best else 30, INK)
+            labels.append(put(word, top[0] - (0 if best else 0.35), top[1] + 0.25).set_z_index(100))
+        self.play(LaggedStart(*map(FadeIn, labels), lag_ratio=0.3, run_time=0.9))
+        self.play(FadeIn(put(text("the highest", 32, MAP), labels[0].get_right()[0] + 1.45, labels[0].get_bottom()[1])
+                         .set_z_index(100)), run_time=0.3)
+        self.hold(3)
 
-        center, answer = D["center"], D["map_prediction"]
-        near, wide = (answer + center) / 2, 34
-        cells = {"center": (*(near / 4 + 0.5), 0), "width": wide / 4}
-        self.say("Each cell covers 4×4 pixels; a second output fine-tunes it.")
-        self.play(image.pose.animate.to(center=(*near, 0), width=wide), over.pose.animate.to(**cells),
-                  out.pose.animate.to(**cells), *self.fade(0, aim, run_time=0.4), run_time=1.4)
-        darker = "#{:02x}{:02x}{:02x}".format(*(D["image"][tuple(center[::-1].astype(int))] * 0.65).astype(int))
-        grids = [image.grid(color=darker, width=1), over.grid(color=BG, width=2), out.grid(color=BG, width=2)]
-        grids[0].set_z_index(1)
-        values = [text(f"{output[r, c]:.2f}", 22, BG if output[r, c] > 0.5 else INK)
-                  .move_to(out.spot(c + 0.5, r + 0.5)).set_z_index(6)
-                  for r in range(row - 3, row + 4) for c in range(col - 3, col + 4) if output[r, c] > 0.02]
-        self.add(*grids)
-        self.play(*self.fade(1, grids), *map(FadeIn, values), run_time=0.4)
-        self.hold(0.6)
-        slide = ValueTracker(0)
-        cell = np.array([col, row]) * 4.0
-        dot = marker(image, lambda: cell + (answer - cell) * slide.get_value(), MAP, 0.14)
-        self.add(*dot)
-        self.show(dot, run_time=0.3)
-        self.play(slide.animate.set_value(1), run_time=0.8, rate_func=smooth)
-        self.hold(0.9)
-        truth = cross(image, center, 0.22, z=30)
-        self.add(*truth)
-        off = np.linalg.norm(answer - center)
-        self.say(f"It lands {off:.0f} px from the true center.", MAP)
-        words = [text(f"{off:.0f} px off", 76, MAP).move_to([3.5, 1.0, 0]),
-                 text("typical for this network and shape size", 27, MUTED).move_to([3.5, 0.1, 0])]
-        self.play(*self.fade(1, truth), over.shown.animate.set_value(0.45), *self.fade(0, out, rim, grids[2]),
-                  *map(FadeOut, values), run_time=0.4)
-        self.play(*map(FadeIn, words), run_time=0.4)
-        self.hold(2.1)
+
+class AddOrFind(Explainer):
+    """The two ways next to each other, and where they end up."""
+
+    def construct(self) -> None:
+        center, side = D["center"], 4.3
+        shown: list[Any] = []
+        for x, title, how, guess, color in (
+                (-3.5, "ADDS UP", "x and y are sums of 256 pushes", D["coordinates_guess"], COORDS),
+                (3.5, "LOOKS FOR THE PEAK", "the answer is the highest place on a map", D["map_prediction"], MAP)):
+            panel = Panel(D["image"], (x, -0.05), side, center.tolist(), 90)
+            off = np.linalg.norm(guess - center)
+            words = [put(text(title, 44, color), x, 3.25), put(text(how, 25, MUTED), x, 2.6),
+                     put(text(f"{off:.1f} px off", 34, INK), x, -2.75)]
+            marks = [*marker(panel, guess, color, 0.08), *cross(panel, center, 0.12, width=4)]
+            self.add(panel, *marks)
+            shown.append(([panel, marks], words))
+        self.say("One network adds up. The other looks for the peak.",
+                 parts={"adds up": COORDS, "looks for the peak": MAP})
+        for things, words in shown:
+            self.play(*self.fade(1, things), *map(FadeIn, words), run_time=0.7)
+            self.hold(0.8)
+        self.hold(2.6)
 
 
 class Typical(Explainer):
@@ -520,4 +346,4 @@ class Next(Explainer):
         self.hold(3.8)
 
 
-PARTS = (TwoWays, Shrink, Unroll, Sum, TheMap, ReadOff, Typical, Misses, Next)  # in playing order
+PARTS = (TwoWays, TheMap, Peak, AddOrFind, Typical, Misses, Next)  # in playing order

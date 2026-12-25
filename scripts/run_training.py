@@ -31,7 +31,7 @@ from data.annotations import ShapeType
 from data.augment import AUGMENTATIONS, MOVES, augment
 from data.dataset_config import DatasetConfig, build_cpu_dataset, build_gpu_loader
 from data.synthetic_shapes_dataset import ShapeDataset, seed_worker
-from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, Branches
+from models.backbone import DEFAULT_DEPTH, DEFAULT_WIDTH, NORMS, Branches
 from models.center_heatmap_net import CenterHeatmapNet
 from models.encoders import EncodeType
 from models.instance_seg_net import InstanceSegNet
@@ -52,6 +52,7 @@ from utils.metrics import (
     segmentation_confusion,
 )
 from utils.perf import configure_for_speed, pick_device
+from utils.saved_answers import SavedAnswers
 from utils.seg_loss import InstanceSegLoss, SegLoss
 from utils.training_logger import TrainingLogger
 
@@ -67,6 +68,7 @@ class RunConfig:
     match the historical CLI behavior, so a config file can omit anything it
     doesn't change.
     """
+    name: str = ""  # what the run's folder under runs/ is called; "" describes the model instead
     task: str = "single"
     encoder: str = "simple_gn"
     epochs: int = 30
@@ -95,6 +97,11 @@ class RunConfig:
     coord_head: str = "dense"
     second_look: bool = False
     coord_loss: str = "mse"
+    box: str = ""  # or "size" or "sides", task single: also answer with the box around the shape
+    box_weight: float = 1.0  # how much a px of box error counts against a px of center error
+    learned_weights: bool = False
+    line_weight: float = 1.0
+    save_answers: int = 0  # task single: at how many moments to save what it answers on 24 fixed images
     start_from: str = ""  # a trained run to continue from, with fresh optimizer and settings
     # Combine small models into one: sizes as "WIDTHxDEPTH", or trained runs to start
     # from (their sizes are then filled in here), optionally kept frozen.
@@ -103,6 +110,8 @@ class RunConfig:
     freeze_branches: bool = False
     skip: bool = False
     separable: bool = False
+    norm: str = "group"  # or "position" or "none", task heatmap; see models/backbone.py
+    freeze_features: bool = False  # with start_from, task single: train only the layers after the last grid
     split_jobs: bool = False
     val_shape_counts: tuple[int, ...] = ()
     val_shape_sizes: tuple[tuple[int, int], ...] = ()
@@ -136,7 +145,8 @@ def parse_args() -> RunConfig:
     p.add_argument(
         "--encoder",
         choices=(
-            "simple", "simple_bn", "simple_gn",
+            "simple", "simple_bn", "simple_gn", "simple_pn", "simple_vit",
+            "simple_vit_conv", "simple_vit_patch8",
             "simple_gap", "simple_bn_gap", "simple_gn_gap",
             "resnet18", "resnet18_spatial",
             "resnet34", "resnet34_spatial",
@@ -227,7 +237,7 @@ def parse_args() -> RunConfig:
         help=(
             "Tasks single and multi: 'dense' mixes the whole last grid into x and y with dense layers; "
             "'average' takes the average position of its cells, weighted by a learned score (per "
-            "output, for multi); 'average_attention' (multi) lets the cells look at each other first."
+            "output, for multi); 'average_attention' lets the cells look at each other first."
         ),
     )
     p.add_argument(
@@ -240,6 +250,26 @@ def parse_args() -> RunConfig:
             "Tasks single and multi: the error function for coordinates, or several joined with +, e.g. "
             f"'l1' or 'mse_cells+l1'. One of mse, {', '.join(COORD_LOSSES)}; see utils/coord_loss.py."
         ),
+    )
+    p.add_argument(
+        "--box", default="", choices=("", "size", "sides"),
+        help=(
+            "Task single, with boxes in the training images: also learn the box. 'size' adds width and height, "
+            "'sides' lets each side vote for its place (--coord-head average). Can continue from a center network."
+        ),
+    )
+    p.add_argument("--box-weight", type=float, default=1.0, help="With --box: how many times the box error counts.")
+    p.add_argument(
+        "--save-answers", type=int, default=0, metavar="N",
+        help="Task single: save what it answers on 24 fixed images at N moments of the training, as answers.npz.",
+    )
+    p.add_argument(
+        "--learned-weights", action="store_true",
+        help="Task single: learn how much position and name count, one number each (Kendall et al., 2018).",
+    )
+    p.add_argument(
+        "--line-weight", type=float, default=1.0,
+        help="Task segmentation with lines: how many times an error on a line pixel counts.",
     )
     p.add_argument(
         "--start-from", default="", metavar="RUN",
@@ -280,6 +310,20 @@ def parse_args() -> RunConfig:
         help=(
             "Heatmap/segmentation models: add skip connections, which pass fine detail from "
             "the encoder straight to the decoder. Needs an output stride of at least 2."
+        ),
+    )
+    p.add_argument(
+        "--norm", default="group", choices=tuple(NORMS),
+        help=(
+            "Task heatmap: 'group' averages over the whole image, 'position' normalizes every position by "
+            "itself, 'none' leaves it out. For task single, use --encoder simple_pn or simple."
+        ),
+    )
+    p.add_argument(
+        "--freeze-features", action="store_true",
+        help=(
+            "Task single with --start-from: keep the convolutions as they are, and train only what follows them. "
+            "With --box, keep the whole network and train only the new box layer."
         ),
     )
     p.add_argument(
@@ -368,6 +412,11 @@ def parse_args() -> RunConfig:
         coord_head=args.coord_head,
         second_look=args.second_look,
         coord_loss=args.coord_loss,
+        box=args.box,
+        box_weight=args.box_weight,
+        learned_weights=args.learned_weights,
+        save_answers=args.save_answers,
+        line_weight=args.line_weight,
         start_from=args.start_from,
         depth=args.depth,
         branches=tuple(b for b in args.branches.split(",") if b),
@@ -375,6 +424,8 @@ def parse_args() -> RunConfig:
         freeze_branches=args.freeze_branches,
         skip=args.skip,
         separable=args.separable,
+        norm=args.norm,
+        freeze_features=args.freeze_features,
         split_jobs=args.split_jobs,
         val_shape_counts=val_shape_counts,
         val_shape_sizes=tuple(val_shape_sizes),
@@ -438,13 +489,25 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
         raise ValueError(f"coord_head and coord_loss only apply to tasks 'single' and 'multi', not {cfg.task!r}")
     if cfg.second_look and cfg.task not in ("single", "heatmap"):
         raise ValueError("second_look needs task 'single' or 'heatmap'")
-    if cfg.coord_head == "average_attention" and cfg.task != "multi":
-        raise ValueError("coord_head 'average_attention' is for task 'multi'")
     check_coord_loss(cfg.coord_loss)
+    if cfg.box and (cfg.task != "single" or cfg.second_look or not cfg.train.boxes):
+        raise ValueError("box needs task 'single', no second_look, and boxes in the training images")
+    if cfg.box_weight != 1 and not cfg.box:
+        raise ValueError("box_weight needs box")
+    if cfg.save_answers and cfg.task != "single":
+        raise ValueError("save_answers needs task 'single'")
+    if cfg.learned_weights and (cfg.task != "single" or cfg.lambda_class != 1):
+        raise ValueError("learned_weights needs task 'single', and replaces lambda_class")
+    if cfg.line_weight != 1 and (cfg.task != "segmentation" or not cfg.train.line_chance):
+        raise ValueError("line_weight needs task 'segmentation' and lines in the training images")
     if cfg.head_norm and cfg.coord_head != "dense":
         raise ValueError("head_norm normalizes the dense layer, which coord_head 'average' does not have")
     if cfg.split_jobs and (cfg.task != "heatmap" or len(cfg.branches) != 2):
         raise ValueError("split_jobs needs task 'heatmap' and exactly two branches")
+    if cfg.norm != "group" and cfg.task != "heatmap":
+        raise ValueError("norm is for task 'heatmap'; for task 'single' choose the encoder simple_pn or simple")
+    if cfg.freeze_features and not (cfg.task == "single" and cfg.start_from):
+        raise ValueError("freeze_features needs task 'single' and start_from: untrained features would never learn")
     if cfg.task in ENCODER_TASKS:
         if (cfg.width, cfg.depth) != (DEFAULT_WIDTH, DEFAULT_DEPTH) or cfg.branches or cfg.skip or cfg.separable:
             raise ValueError(
@@ -583,17 +646,13 @@ def _build_sweep_loader(
 
 
 def build_targets_multi(annotations, device):
-    centers, classes, sizes = [], [], []
-    for ann in annotations:
-        if ann:
-            centers.append(torch.tensor([o["center"] for o in ann], dtype=torch.float32, device=device))
-            classes.append(torch.tensor([o["shape"] for o in ann], dtype=torch.long, device=device))
-            sizes.append(torch.tensor([_ann_size_px(o) for o in ann], dtype=torch.float32, device=device))
-        else:
-            centers.append(torch.zeros((0, 2), dtype=torch.float32, device=device))
-            classes.append(torch.zeros((0,), dtype=torch.long, device=device))
-            sizes.append(torch.zeros((0,), dtype=torch.float32, device=device))
-    return centers, classes, sizes
+    """Centers, classes and sizes, one tensor per image. They go to the device together: one transfer each is slow."""
+    counts = [len(ann) for ann in annotations]
+    objects = [o for ann in annotations for o in ann]
+    centers = torch.tensor([o["center"] for o in objects], dtype=torch.float32, device=device).view(-1, 2)
+    classes = torch.tensor([o["shape"] for o in objects], dtype=torch.long, device=device)
+    sizes = torch.tensor([_ann_size_px(o) for o in objects], dtype=torch.float32, device=device)
+    return tuple(list(t.split(counts)) for t in (centers, classes, sizes))
 
 
 def build_targets_single(annotations, device):
@@ -779,7 +838,7 @@ def evaluate_seg(model, loader, device, num_classes, class_names):
     resolution regardless of the model's output stride.
     """
     model.eval()
-    k = num_classes + 1  # + background
+    k = num_classes + 1  # + background, which comes before the lines if there are any
     conf = torch.zeros((k, k), dtype=torch.long)
     with torch.no_grad():
         for batch in loader:
@@ -792,7 +851,8 @@ def evaluate_seg(model, loader, device, num_classes, class_names):
                     pred.unsqueeze(1).float(), size=masks.shape[-2:], mode="nearest",
                 ).squeeze(1).long()
             conf += segmentation_confusion(pred, masks.to(pred.device), k)
-    metrics = evaluate_segmentation(conf, class_names=class_names + ("background",))
+    names = (*class_names, "background", "line")[:k]
+    metrics = evaluate_segmentation(conf, class_names=names)
     return metrics.to_dict()
 
 
@@ -863,12 +923,14 @@ def main() -> None:
     # instance-id map. Both arrive as the loader's 3rd batch element.
     need_masks = cfg.task == "segmentation"
     need_instances = cfg.task == "instance_seg"
+    if need_masks and (train_dc.line_chance or val_dc.line_chance):
+        num_classes += 1  # lines are a class of their own, after the background
 
     if cfg.train_set_size and not (cfg.gpu_data and train_seed is not None):
         raise ValueError("train_set_size needs gpu_data and a non-zero seed")
     if cfg.gpu_data:
         if device.type != "cuda":
-            raise RuntimeError("gpu_data requires CUDA")
+            print("No NVIDIA card found: drawing the images and training on the processor, which takes much longer.")
         train_loader: Any = build_gpu_loader(
             train_dc, batch_size=cfg.batch_size, num_images=cfg.num_train_images,
             image_size=img_size, seed=train_seed, device=device,
@@ -916,9 +978,10 @@ def main() -> None:
             head_norm=cfg.head_norm,
             coord_head=cfg.coord_head,
             second_look=cfg.second_look,
+            box=cfg.box,
         )
     elif cfg.task == "heatmap":
-        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, *size, cfg.split_jobs, cfg.second_look)
+        model = CenterHeatmapNet(num_classes, cfg.heatmap_stride, *size, cfg.split_jobs, cfg.second_look, cfg.norm)
     elif cfg.task == "multi_heatmap":
         model = MultiHeatmapNet(num_classes, cfg.heatmap_stride, *size)
     elif cfg.task == "segmentation":
@@ -937,14 +1000,24 @@ def main() -> None:
             coord_head=cfg.coord_head,
         )
     if cfg.start_from:
-        model.load_state_dict(torch.load(Path(cfg.start_from) / "model.pth", map_location="cpu"))
+        lacks, extra = model.load_state_dict(
+            torch.load(Path(cfg.start_from) / "model.pth", map_location="cpu"), strict=not cfg.box)
+        if extra or not all(k.startswith("box.") for k in lacks):
+            raise ValueError(f"{cfg.start_from} is another kind of network: {lacks} {extra}")
+    if cfg.freeze_features:
+        assert isinstance(model, SimpleCenterNet)
+        (model if cfg.box else model.features).requires_grad_(False)
+        if model.box is not None:
+            model.box.requires_grad_(True)
     for i, run in enumerate(cfg.branch_runs):
         assert isinstance(model.encoder, Branches)
         state = torch.load(Path(run) / "model.pth", map_location="cpu")
         model.encoder.load_branch(i, state, freeze=cfg.freeze_branches)
     model = model.to(device)
 
-    optimizer = optim.Adam(model.parameters(), lr=cfg.lr)
+    log_variances = torch.nn.Parameter(torch.zeros(2, device=device))  # of position and name, if learned
+    learned = [log_variances] if cfg.learned_weights else []
+    optimizer = optim.Adam([*model.parameters(), *learned], lr=cfg.lr)
     lr_schedule = make_lr_schedule(optimizer, cfg.lr_decay, steps=cfg.epochs * len(train_loader))
     mse = torch.nn.MSELoss()
     multi_loss = CenterPredictionLoss(
@@ -957,7 +1030,7 @@ def main() -> None:
     )
     heatmap_loss_fn = HeatmapLoss(lambda_class=cfg.lambda_class)
     multi_heatmap_loss_fn = MultiHeatmapLoss(lambda_class=cfg.lambda_class)
-    seg_loss_fn = SegLoss()
+    seg_loss_fn = SegLoss(last_class_weight=cfg.line_weight)
     instance_seg_loss_fn = InstanceSegLoss()
 
     n_params = sum(p.numel() for p in model.parameters())
@@ -969,13 +1042,20 @@ def main() -> None:
         model_tag += "_split" if cfg.split_jobs else ""
     else:
         model_tag = f"w{cfg.width}d{cfg.depth}" + ("_skip" if cfg.skip else "") + ("_sep" if cfg.separable else "")
-    run_name = f"{cfg.task}_{model_tag}_{img_size[0]}_bs{cfg.batch_size}"
+    run_name = cfg.name or f"{cfg.task}_{model_tag}_{img_size[0]}_bs{cfg.batch_size}"
     print(f"params: {n_params:,} ({n_trained:,} trained)")
 
     epoch_times: list[float] = []
     final_metrics: dict[str, float] = {}
     with TrainingLogger(root="runs", run_name=run_name) as logger:
         print(f"TB log dir: {logger.run_dir}")
+        saved_answers = None
+        if cfg.save_answers:
+            [(fixed_images, fixed_annotations)] = build_gpu_loader(
+                val_dc, batch_size=24, num_images=24, image_size=img_size, seed=cfg.val_seed + 1, device=device,
+                reseed_each_epoch=True)
+            saved_answers = SavedAnswers(fixed_images, fixed_annotations, cfg.epochs, cfg.save_answers)
+            saved_answers.look(model, 0)
         for epoch in range(cfg.epochs):
             t0 = time.time()
             model.train()
@@ -996,10 +1076,25 @@ def main() -> None:
                     images, anns = augment(images, anns, cfg.augment)
                 if cfg.task == "single":
                     centers, classes = build_targets_single(anns, device)
-                    out = model(images)
+                    if cfg.box:
+                        assert isinstance(model, SimpleCenterNet)
+                        out, box = model.with_box(images)
+                    else:
+                        out = model(images)
                     mse_term = mse(out[:, :2], centers)
                     ce_term = F.cross_entropy(out[:, 2:], classes)
-                    loss = coord_loss(cfg.coord_loss, out[:, :2], centers, img_size) + cfg.lambda_class * ce_term
+                    position_term = coord_loss(cfg.coord_loss, out[:, :2], centers, img_size)
+                    if cfg.learned_weights:
+                        for_position, for_name = (-log_variances).exp()
+                        loss = for_position / 2 * position_term + for_name * ce_term + log_variances.sum() / 2
+                    else:
+                        loss = position_term + cfg.lambda_class * ce_term
+                    if cfg.box:
+                        sides = torch.tensor([a[0]["box"] for a in anns], dtype=torch.float32, device=device)
+                        wanted = sides if box.shape[1] == 4 else sides[:, 2:] - sides[:, :2]
+                        pairs = zip(box.split(2, dim=1), wanted.split(2, dim=1))  # x and y, or width and height
+                        box_terms = [coord_loss(cfg.coord_loss, got, true, img_size) for got, true in pairs]
+                        loss = loss + cfg.box_weight * torch.stack(box_terms).mean()
                     sums["mse_centers"] += float(mse_term.detach()) * images.size(0)
                     sums["ce_class"] += float(ce_term.detach()) * images.size(0)
                 elif cfg.task == "heatmap":
@@ -1103,6 +1198,8 @@ def main() -> None:
             epoch_loss = sums["loss"] / max(n_train, 1)
             ips = n_train / dt
 
+            if saved_answers:
+                saved_answers.look(model, epoch + 1)
             logger.log_scalar("train/loss", epoch_loss, step=epoch)
             logger.log_scalar("train/lr", optimizer.param_groups[0]["lr"], step=epoch)
             logger.log_scalar("train/images_per_sec", ips, step=epoch)
@@ -1110,6 +1207,9 @@ def main() -> None:
             if cfg.task == "single":
                 logger.log_scalar("train/mse_centers", sums["mse_centers"] / max(n_train, 1), step=epoch)
                 logger.log_scalar("train/ce_class", sums["ce_class"] / max(n_train, 1), step=epoch)
+                if cfg.learned_weights:  # how much more the position counts than the name
+                    position, name = (-log_variances.detach()).exp().tolist()
+                    logger.log_scalar("train/position_counts", position / 2 / name, step=epoch)
             elif cfg.task in ("heatmap", "multi_heatmap"):
                 logger.log_scalar("train/hm_heatmap", sums["hm_heatmap"] / max(n_train, 1), step=epoch)
                 logger.log_scalar("train/hm_offset", sums["hm_offset"] / max(n_train, 1), step=epoch)
@@ -1244,6 +1344,8 @@ def main() -> None:
             "final_metrics_by_size": final_metrics_by_size,
             "final_metrics_by_overlap": final_metrics_by_overlap,
         }
+        if saved_answers:
+            saved_answers.save(Path(logger.run_dir) / "answers.npz")
         results_path = Path(logger.run_dir) / "results.json"
         results_path.parent.mkdir(parents=True, exist_ok=True)
         with open(results_path, "w") as f:

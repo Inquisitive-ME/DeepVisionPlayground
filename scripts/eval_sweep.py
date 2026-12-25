@@ -107,6 +107,8 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     img_size = (int(cfg["image_size"]), int(cfg["image_size"]))
     num_classes = len(ShapeType)
+    if cfg["task"] == "segmentation" and (cfg.get("train") or {}).get("line_chance"):
+        num_classes += 1
     encoder_type = EncodeType[cfg["encoder"]]
     size: dict[str, Any] = {
         "width": int(cfg.get("width", DEFAULT_WIDTH)), "depth": int(cfg.get("depth", DEFAULT_DEPTH)),
@@ -122,10 +124,11 @@ def _load_run(run_dir: Path) -> tuple[torch.nn.Module, dict[str, Any], _ValDefau
             head_norm=bool(cfg.get("head_norm", False)),
             coord_head=cfg.get("coord_head", "dense"),
             second_look=bool(cfg.get("second_look", False)),
+            box=cfg.get("box", ""),
         )
     elif cfg["task"] == "heatmap":
         model = CenterHeatmapNet(
-            num_classes=num_classes, stride=int(cfg["heatmap_stride"]), **size,
+            num_classes=num_classes, stride=int(cfg["heatmap_stride"]), norm=cfg.get("norm", "group"), **size,
             split_jobs=bool(cfg.get("split_jobs", False)),
             second_look=bool(cfg.get("second_look", False)),
         )

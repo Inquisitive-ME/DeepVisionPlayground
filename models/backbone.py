@@ -26,10 +26,11 @@ fewer parameters than letting every filter look at every channel.
 from __future__ import annotations
 
 from collections import OrderedDict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 DEFAULT_WIDTH = 32
 DEFAULT_DEPTH = 4
@@ -49,15 +50,34 @@ def group_norm(c: int) -> nn.GroupNorm:
     return nn.GroupNorm(min(8, c), c)
 
 
-def conv_steps(channels: int, out: int, conv: type[nn.Module], kernel: int, separable: bool) -> list[nn.Module]:
+class PositionNorm(nn.GroupNorm):
+    """Normalizes every position by itself, over its channels only. ``GroupNorm`` averages over the whole image,
+    so with it each position learns a little about places far outside its window; with this one it cannot."""
+
+    def __init__(self, channels: int) -> None:
+        super().__init__(1, channels)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x = F.layer_norm(x.movedim(1, -1), (self.num_channels,), self.weight, self.bias, self.eps)
+        return x.movedim(-1, 1)
+
+
+NORMS: dict[str, Callable[[int], nn.Module]] = {
+    "group": group_norm, "position": PositionNorm, "none": lambda channels: nn.Identity(),
+}
+
+
+def conv_steps(channels: int, out: int, conv: type[nn.Module], kernel: int, separable: bool,
+               norm: str = "group") -> list[nn.Module]:
     """One step down (Conv2d) or up (ConvTranspose2d) by a factor of 2."""
     look_at = channels if separable else out
     layers = [
-        conv(channels, look_at, kernel, stride=2, padding=1, groups=channels if separable else 1, bias=False),
-        group_norm(look_at), nn.ReLU(inplace=True),
+        conv(channels, look_at, kernel, stride=2, padding=1, groups=channels if separable else 1,
+             bias=norm == "none"),
+        NORMS[norm](look_at), nn.ReLU(inplace=True),
     ]
     if separable:
-        layers += [nn.Conv2d(channels, out, 1, bias=False), group_norm(out), nn.ReLU(inplace=True)]
+        layers += [nn.Conv2d(channels, out, 1, bias=False), NORMS[norm](out), nn.ReLU(inplace=True)]
     return layers
 
 
@@ -115,7 +135,7 @@ class SkipBackbone(nn.Module):
 
 def build_backbone(
     stride: int, width: int = DEFAULT_WIDTH, depth: int = DEFAULT_DEPTH, branches: BranchSizes = (),
-    skip: bool = False, separable: bool = False,
+    skip: bool = False, separable: bool = False, norm: str = "group",
 ) -> tuple[nn.Module, nn.Module, int]:
     """``(encoder, decoder, out_channels)``; the decoder output is at ``stride``.
 
@@ -123,6 +143,8 @@ def build_backbone(
     layer that joins them; ``width`` and ``depth`` are then unused."""
     if separable and (branches or skip):
         raise ValueError("separable cannot be combined with branches or skip yet")
+    if norm != "group" and (branches or skip):
+        raise ValueError("another norm cannot be combined with branches or skip yet")
     if branches:
         parts = Branches(stride, branches)
         join = nn.Sequential(
@@ -140,13 +162,13 @@ def build_backbone(
     channels = 3
     for i in range(depth):
         out = width * min(2 ** i, 4)
-        encoder += conv_steps(channels, out, nn.Conv2d, 3, separable and i > 0)
+        encoder += conv_steps(channels, out, nn.Conv2d, 3, separable and i > 0, norm)
         channels = out
     decoder: list[nn.Module] = []
     cur_stride = 2 ** depth
     while cur_stride > stride:
         out = width if decoder else 2 * width
-        decoder += conv_steps(channels, out, nn.ConvTranspose2d, 4, separable)
+        decoder += conv_steps(channels, out, nn.ConvTranspose2d, 4, separable, norm)
         channels = out
         cur_stride //= 2
     return nn.Sequential(*encoder), nn.Sequential(*decoder) if decoder else nn.Identity(), channels

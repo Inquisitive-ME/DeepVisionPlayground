@@ -118,8 +118,8 @@ def faint_shapes(out: Path) -> None:
                   color=MUTED, fontsize=10, y=0.02)
     fig.legend(*axes[0, 0].get_legend_handles_labels(), frameon=False, labelcolor=INK, fontsize=10,
                loc="upper center", bbox_to_anchor=(0.5, 0.0), ncols=3)
-    fig.suptitle("In heavy noise, the better rule is best at locating shapes. "
-                 "With more training, the network is a little better at names",
+    fig.suptitle("In heavy noise, the better rule is best at locating shapes, "
+                 "and level with the networks at names",
                  x=0.125, y=0.96, ha="left", color=INK, fontsize=12)
     fig.savefig(out / "00_faint_shapes.png", dpi=130, facecolor="white", bbox_inches="tight")
     plt.close(fig)
@@ -526,7 +526,7 @@ def stretching_a_small_set(out: Path) -> None:
     fig, (where, what) = plt.subplots(1, 2, figsize=(11, 4.4), gridspec_kw={"wspace": 0.2})
     for ax, metric, scale in ((where, "median_px", 1), (what, "accuracy", 100)):
         for runs, label, color in ((plain, "The images as they are", COLORS[1]),
-                                   (changed, "Zoomed, turned, moved and recolored at random", COLORS[2])):
+                                   (changed, "Augmented: zoomed, turned, moved, recolored", COLORS[2])):
             points = [[scale * r["memorization"]["new"][metric] for r in runs if r["config"]["train_set_size"] == n]
                       for n in SET_NAMES]
             points = [vs for vs in points if vs]
@@ -546,7 +546,7 @@ def stretching_a_small_set(out: Path) -> None:
     what.set_title("What: new images named correctly", loc="left", color=INK, fontsize=11)
     fig.legend(*where.get_legend_handles_labels(), frameon=False, labelcolor=INK, fontsize=10,
                loc="upper center", bbox_to_anchor=(0.5, 0.0), ncols=2)
-    fig.suptitle("Changed at random, a hundred images do the work of ten thousand",
+    fig.suptitle("With augmentation, a hundred images do the work of ten thousand",
                  x=0.125, y=1.0, ha="left", color=INK, fontsize=12)
     fig.savefig(out / "09_stretching_a_small_set.png", dpi=130, facecolor="white", bbox_inches="tight")
     plt.close(fig)
@@ -914,10 +914,146 @@ def three_ways_out(out: Path) -> None:
     plt.close(fig)
 
 
+def over_sizes(run: Run, metric: str) -> float:
+    """The plain mean of the four size groups."""
+    return mean(group[metric] for group in run["by_size"].values())
+
+
+def what_unsticks(out: Path) -> None:
+    runs = load("12_unstuck.json") + [r for r in load("12_bigger_network.json") if r["run"].startswith("dense_big")]
+    rows = (("After the first 1,500 epochs", "coord_headnorm_decay", MUTED),
+            ("Four times the parameters\n(1,500 epochs of its own)", "dense_big", MUTED),
+            ("500 more epochs, nothing changed", "unstuck_mse_s", MUTED),
+            ("500 more, both errors count 4,096 times", "unstuck_bothscaled", MUTED),
+            ("500 more, only the center counts 4,096 times", "unstuck_mse_cells", COLORS[0]),
+            ("500 more, the name does not count at all", "unstuck_mse_noname", COLORS[1]))
+    fig, ax = plt.subplots(figsize=(9.6, 4.2))
+    for y, (_, start, color) in enumerate(rows):
+        group = [r for r in runs if r["run"].startswith(start)]
+        misses = [over_sizes(r, "mean_px") for r in group]
+        ax.plot(misses, [y] * len(misses), "o", ms=10, color=color, mec="white", mew=1.5, zorder=3)
+        ax.text(4.0, y, f"{100 * mean(over_sizes(r, 'accuracy') for r in group):.1f}%", ha="right", va="center",
+                color=INK, fontsize=10)
+    ax.text(4.0, -0.75, "named correctly", ha="right", va="center", color=MUTED, fontsize=9.5)
+    ax.set_yticks(range(len(rows)), [r[0] for r in rows])
+    ax.set_ylim(len(rows) - 0.5, -1)
+    ax.set_xlim(0, 4.05)
+    ax.set_xticks([0, 1, 2, 3], ["0", "1", "2", "3 px"])
+    ax.set_xlabel("Average center miss, one dot per training", color=MUTED)
+    plain_axes(ax)
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", color=GRID, lw=1)
+    ax.tick_params(axis="y", colors=INK)
+    ax.set_title("In 500 more epochs, only changing how the two errors compare helps", loc="left", color=INK,
+                 fontsize=12, pad=12)
+    fig.savefig(out / "12_what_unsticks.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def not_stuck(out: Path) -> None:
+    """The average miss over the training: 1,500 epochs, 6,000 epochs, and 500 more with the center counting more."""
+    curves = json.loads((REPORTS / "data" / "12_longer_training.json").read_text())["curves"]
+    fixed = [over_sizes(r, "mean_px") for r in load("12_unstuck.json") if r["run"].startswith("unstuck_mse_cells")]
+    fig, ax = plt.subplots(figsize=(9.6, 4.4))
+    for start, color, label, place in (
+        ("coord_headnorm_decay", MUTED, "1,500 epochs", (1400, 2.2)),
+        ("stuck_long", COLORS[0], "6,000 epochs", (3300, 3.3)),
+    ):
+        group = [c for run, c in curves.items() if run.startswith(start)]
+        for c in group:
+            ax.plot(*zip(*c), color=color, lw=1, alpha=0.3)
+        average = [mean(c[k][1] for c in group) for k in range(len(group[0]))]
+        ax.plot([x for x, _ in group[0]], average, color=color, lw=2.5)
+        ax.annotate(label, place, color=INK, fontsize=10.5)
+    ax.plot([2000] * len(fixed), fixed, "o", ms=9, color=COLORS[1], mec="white", mew=1.5, zorder=3)
+    ax.annotate("1,500 epochs, then 500 with the\ncenter counting 4,096 times", (2100, 0.12), color=INK, fontsize=10.5)
+    ax.set_xlim(0, 6050)
+    ax.set_ylim(0, 10)
+    ax.set_xticks(range(0, 6001, 1000), [f"{x:,}" for x in range(0, 6001, 1000)])
+    ax.set_xlabel("Epochs", color=MUTED)
+    ax.set_title("Average center miss (px): not stuck, only extremely slow", loc="left", color=INK, fontsize=12, pad=12)
+    plain_axes(ax)
+    fig.savefig(out / "12_not_stuck.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def weighting(out: Path) -> None:
+    runs = load("12_error_functions.json")
+    steps = ((1, "coord_headnorm_decay"), (8, "coordloss_balance_512"), (64, "coordloss_balance_64"),
+             (512, "coordloss_balance_8_"), (4096, "coord_msec"), (32768, "coordloss_balance_0.125"))
+    groups = [[r for r in runs if r["run"].startswith(start)] for _, start in steps]
+    fig, axes = plt.subplots(2, 1, figsize=(8.6, 5.6), sharex=True)
+    for ax, value, color in (
+        (axes[0], lambda r: over_sizes(r, "mean_px"), COLORS[0]),
+        (axes[1], lambda r: 100 * r["by_size"]["20-40"]["accuracy"], COLORS[1]),
+    ):
+        values = [[value(r) for r in group] for group in groups]
+        ax.plot(range(len(steps)), [mean(v) for v in values], color=color, lw=2)
+        for x, v in enumerate(values):
+            ax.plot([x] * len(v), v, "o", ms=8, color=color, mec="white", mew=1.5)
+            number = f"{mean(v):.2f}" if ax is axes[0] else f"{mean(v):.0f}%" if mean(v) < 99 else f"{mean(v):.1f}%"
+            ax.annotate(number, (x, max(v)), xytext=(0, 8), textcoords="offset points", ha="center", color=INK,
+                        fontsize=10)
+        plain_axes(ax)
+    axes[0].set_ylim(0, 4.2)
+    axes[0].set_title("Average center miss (px)", loc="left", color=INK, fontsize=11)
+    axes[1].axhline(100 / 3, color=MUTED, lw=1.2, ls=(0, (5, 4)))
+    axes[1].annotate("guessing", (0, 100 / 3), xytext=(0, 5), textcoords="offset points", color=MUTED, fontsize=9.5)
+    axes[1].set_ylim(0, 118)
+    axes[1].set_yticks([0, 50, 100])
+    axes[1].set_title("Smallest shapes named correctly (%)", loc="left", color=INK, fontsize=11)
+    axes[1].set_xticks(range(len(steps)), [f"\u00d7{weight:,}" for weight, _ in steps])
+    axes[1].set_xlabel("How much the center counts in training", color=MUTED)
+    fig.suptitle("The more the center counts, the closer it gets, until the names are lost", x=0.07, ha="left",
+                 color=INK, fontsize=12)
+    fig.tight_layout()
+    fig.savefig(out / "12_weighting.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def wrong_labels(out: Path) -> None:
+    """Left: the miss over the training with 10,000 randomly wrong centers. Right: wrong shapes, by number of images."""
+    curves = json.loads((REPORTS / "data" / "15_curves.json").read_text())
+    counts = json.loads((REPORTS / "data" / "15_wrong_labels.json").read_text())
+    counts = counts["wrong shapes by number of images, share correct"]
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.4))
+    for key, color, label, place in (
+        ("the same, against labels that are just as wrong", COLORS[1],
+         "against labels that are just as wrong", (330, 13.1)),
+        ("random centers, 10,000 images, miss against the true centers", COLORS[0],
+         "against the true centers", (760, 4.7)),
+        ("correct labels, 10,000 images", MUTED, "trained with correct labels", (640, 0.45)),
+    ):
+        for c in curves[key]:
+            left.plot([5 * k + 1 for k in range(len(c))], c, color=color, lw=1.6, alpha=0.75)
+        left.annotate(label, place, color=INK, fontsize=10)
+    left.set_xlim(0, 1500)
+    left.set_ylim(0, 14.5)
+    left.set_xlabel("Epochs", color=MUTED)
+    left.set_title("Average center miss (px)", loc="left", color=INK, fontsize=12, pad=12)
+    sizes = (3_000, 10_000, 30_000, 100_000)
+    for wrong, color in zip(("0", "0.1", "0.2", "0.4"), RAMP):
+        shares = [100 * mean(counts[f"{n} images, {wrong} wrong"]) for n in sizes]
+        right.plot(range(4), shares, "o-", color=color, lw=2.5, ms=7, mec="white", mew=1.2)
+        right.annotate(f"{float(wrong):.0%} wrong", (0, shares[0]), xytext=(-8, 0), textcoords="offset points",
+                       color=INK, fontsize=10, ha="right", va="center")
+    right.set_xticks(range(4), [f"{n:,}" for n in sizes])
+    right.set_xlim(-0.75, 3.15)
+    right.set_ylim(30, 102)
+    right.set_xlabel("Training images", color=MUTED)
+    right.set_title("Shapes named correctly (%)", loc="left", color=INK, fontsize=12, pad=12)
+    for ax in (left, right):
+        plain_axes(ax)
+    fig.tight_layout(w_pad=3)
+    fig.savefig(out / "15_wrong_labels.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
 FIGURES = (faint_shapes, faint_examples, three_ways, depth, where_before_what, small_shapes_look_alike,
            what_names_a_shape, how_sure, steady_vs_shrinking, joined_vs_single, branch_roles, fixed_vs_unlimited,
-           learning_then_memorizing, stretching_a_small_set, how_much_data, changed_images,
-           trained_on_tested_on, hollow_shapes, turned_shapes, halves, color_reach, three_ways_out, cleaned_pictures)
+           learning_then_memorizing, stretching_a_small_set, how_much_data, what_unsticks,
+           not_stuck, weighting, wrong_labels, changed_images, trained_on_tested_on, hollow_shapes, turned_shapes,
+           halves, color_reach, three_ways_out, cleaned_pictures)
 
 
 def main() -> None:
