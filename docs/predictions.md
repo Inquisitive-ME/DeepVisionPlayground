@@ -2519,7 +2519,24 @@ For each: nothing done, not a single diverse image, 10,000 diverse ones added, t
 
 **Refuted if** moving stays more than 3 points behind 10,000 diverse images for size or rotation.
 
-**Result:** open.
+**Result (December 25, 2026): not refuted. How much similar images hurt depends on what is similar. The fitting augmentation repairs it every time.** Shapes correct on diverse images, 1,000 diverse and 99,000 similar, averages of three trainings with a learning rate of 1e-3:
+
+| Similar in | Nothing done | Not one diverse image | 10,000 diverse ones added | Diverse ones in 30% of every batch | Moved | Moved, not one diverse image |
+|---|---:|---:|---:|---:|---:|---:|
+| Color (39, 52) | 44% | | 95% | 55% (half) | | 100% (hue) |
+| Rotation, always upright | 87% (87, 89, 86) | 64% | 99.9% | 95% | **99.9%** | **100%** |
+| Size, all small | 98.9% (99, 99, 99) | 48% | 99.9% | 95% | 99.7% | 80% |
+| Place, all on the left | 100% | 99.9% | 100% | 100% | 100% | 100% |
+| Place, dense layers | 92%, 1.5 px | | 99.1%, 0.5 px | | 98.5%, 0.3 px | |
+
+- *Place harmless for this network:* yes, 0.1 px off even without a single diverse image. *Dense layers more than 5 px off:* no, only 1.5 px, but moving brings them below 1 px, as expected.
+- *Rotation 85 to 97% with nothing done, 60 to 80% without diverse images, moving at least 99%:* yes.
+- *Size 80 to 95% with nothing done:* no, better. 1,000 images with other sizes are nearly enough. Without any, 48%, just below the 50 to 75 I expected. Moving at least 98%: yes.
+- *Moving helps at least as much as 10,000 new diverse images:* yes, within 0.2 points.
+- Not predicted: showing the diverse ones more often makes it worse for size (95 instead of 99%). The same 1,000 images are learned by heart.
+- Zooming by up to two times can't turn 20 to 40 px into 128. So without a single diverse image, moving only gets to 80% for size. The augmentation has to cover what is missing.
+
+The learning rate was the same for all, and 102 showed that this can matter. The main ones are being repeated with the best rate.
 
 ## 82. The same body for everything, and sorting instead of pairing
 
