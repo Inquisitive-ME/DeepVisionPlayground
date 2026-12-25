@@ -2842,3 +2842,16 @@ of the original image instead of 127.
 - So this network learned so slowly because it squeezed everything through 4 x 4 cells, not because the images were small. With 16 x 16 cells, it takes half the time per image of the enlarged version, too, and is closer to the center.
 
 In the full-length training of 92, the network with 4 x 4 cells learns the shapes as well. So the coarse map costs time, not ability.
+
+## 99. Everything we learned from YOLO, in 166,516 parameters
+
+**Written:** December 25, 2026, before these trainings started. Known, from scratch with 1,000 images and the same short training: YOLO26n (2.5 million parameters, 640 px) gets 98.6% only mirrored and 100% with its augmentations (one training each). Our network gets 87% with the finer map of 98, only mirrored. EfficientNet gains 10 points from the augmentations
+(71).
+
+**Test.** *ours_deep_fine* of 98 at 256 px with YOLO's changes of size, position and color, 100, 1,000 and 10,000 images, and 10,000 only mirrored, three trainings each.
+
+**Prediction.** With 1,000 images and augmentations 94 to 98.5%, and closer to the center than YOLO's 0.41 px. With 100 images 60 to 85%, YOLO 86%. With 10,000 at least 99.5%, with and without augmentations.
+
+**Refuted if** it stays below 90% with 1,000 images and augmentations. Then there is something in YOLO that we have not found yet.
+
+**Result:** open.
