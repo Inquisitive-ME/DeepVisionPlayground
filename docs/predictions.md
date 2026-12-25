@@ -3477,3 +3477,23 @@ and one loss at the end. The original (Carion et al., 2020) has a loss after eve
 **Refuted if** DETR still gains more than 1 point per doubling at 240,000 steps. Then there is no conclusion yet.
 
 **Result:** open.
+
+## 117. Can a network see the cat in the elephant skin without getting worse on normal photos?
+
+*December 25, 2026, before any training.* Prediction 112 has four ResNet-50 by Geirhos et al. (2019), and none of them gets both. Known before: color distortion, noise, blur and larger crops make networks go by the shape most of the time (Hermann et al., 2020), and random filters (Xu et al., 2021) and
+swapped amplitudes (Chen et al., 2021) are published, too. So the single augmentations aren't new. The question is what each of them costs on normal photos, measured in the same way, each with its own learning rate.
+
+**Test:** ResNet-50 from scratch at 160 px, 100 ImageNet categories: 69 that belong to the 16 of the cat test (all of them, but only 10 of the birds and 10 of the dogs), and 31 random others. Arms: normal (random crops and mirroring), whole (larger crops), color, natural (color, noise, blur, larger
+crops), random filters, swapped amplitudes, painting styles, and the best two together. Learning rate for each on photos held back from the training. Three trainings each. Measured: correct on 5,000 normal photos, and shape bias on the 1,280 images with a conflict.
+
+**Expected:**
+- Normal: shape bias 15 to 30%.
+- Color alone: less than 10 points more shape. In 113, the networks went from color to texture.
+- Natural: 35 to 55%, and 1 to 4 points worse on normal photos.
+- Swapped amplitudes or random filters: 35 to 60%, and between 2 points worse and 1 point better on normal photos.
+- Painting styles in half of the images: 35 to 50%, 1 to 3 points worse.
+
+**Counts as "both"** if the shape bias is at least 50% and normal photos are at most 1 point worse than with the normal training, on average of three trainings. I expect that none of the single ones gets there, and give two together 1 in 3. Whatever comes out holds for 100 categories and small images. It isn't
+a comparison with the state of the art.
+
+**Result:** open.
