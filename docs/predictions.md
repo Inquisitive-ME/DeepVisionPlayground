@@ -2901,4 +2901,33 @@ The video session's guess, also written before the first result: *cells* is the 
 
 **Refuted if** *cells* stays below 80%. Then the signal for the category is not what is missing.
 
+**Result (December 25, 2026): not refuted, but both of us were far off with the steps and the parameters.** Shapes correct on average over the four sizes, 1,000 images, three trainings each:
+
+| One change | Correct | The three trainings | Center |
+|---|---:|---|---:|
+| None (99) | 76% | 93, 53, 83 | 0.6 px |
+| **Batch normalization** | **94%** | 95, 96, 92 | 0.9 px |
+| **Every cell learns the category** | **93%** | 94, 95, 89 | 0.5 px |
+| No augmentation in the last 8% | 85% | 91, 80, 85 | 0.6 px |
+| Averaged weights | 83% | 88, 86, 75 | 0.5 px |
+| Four times as many steps, a quarter of the batch | **43%** | 43, 40, 46 | 0.6 px |
+| 14 times as many parameters | **40%** | 40, 40, 39 | 0.5 px |
+
+- *cells at least 90%, and the largest effect:* at least 90% yes, but batch normalization is just as good, and a little ahead. By the video session's own condition, its guess is refuted by one and a half points.
+- *norm 75 to 90%:* no, better. It costs exactness at the center.
+- *ema within 8 points:* yes. *calm 78 to 88%:* yes.
+- *batch16 at least 88% (the video session: 95%), wide 60 to 85%:* no. Both make it much worse. Smaller batches give noisier steps, and a larger network reacts more to the same learning rate. So the learning rate of 1e-3 may simply be too high for our networks here. 101 tests that.
+
+## 101. Was our learning rate too high?
+
+**Written:** December 25, 2026, before these trainings started. Known: 100. If the noise of the steps is the problem, a smaller learning rate has to help where batch normalization helps. All networks of 62, 80, 84 and 98 to 100 used 1e-3.
+
+**Test.** 1,000 images with YOLO's changes, short training, three trainings each:
+- *ours_deep_fine*, *ours_deepwide_fine* and *ours_deep* (4 x 4 cells) with a learning rate of 3e-4.
+- *ours_deep_fine* and *ours_deepwide_fine* with batch normalization and every cell learning at the same time, 1e-3. The first one also with 100 images.
+
+**Prediction.** 3e-4: *ours_deep_fine* 85 to 95% instead of 76, *ours_deepwide_fine* 85 to 97% instead of 40, *ours_deep* 45 to 70% instead of 48 with 10,000 images. Batch normalization and cells together: at least 97%, the wide one at least 98%, and 80 to 92% with 100 images, where YOLO gets 86.
+
+**Refuted if** *ours_deepwide_fine* stays below 60% with 3e-4. Then it is not the learning rate.
+
 **Result:** open.
