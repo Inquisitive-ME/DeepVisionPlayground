@@ -2477,3 +2477,60 @@ For each: nothing done, not a single diverse image, 10,000 diverse ones added, t
 **Refuted if** either of them gains more than 15 points.
 
 **Result:** open.
+
+## 85. A rare category among many shapes
+
+**Written:** December 24, 2026, before these trainings started (seen: a technical test with 40 steps). The question comes from the video session.
+
+**Test.** 30 to 60 small shapes per image, 1% of them triangles, the heatmap network of 43, 6,000 steps, three trainings each. *nothing*: 2,000 images, about 900 triangles. *more_same*: 4,000. *weight10*, *weight100*: a wrong category counts 10 or 100 times for a triangle. *often*: only images with triangles are shown. *new*: 200 more
+images, a third of the shapes in them triangles. *paste*: five triangles cut out of the training images are pasted into every image, in four versions. *balanced*: 2,000 images with a third each, as the best case. Tested on 1,000 images of the same kind, and on 1,000 with a third each.
+
+**Prediction.**
+- *nothing*: at least 98.5% of all shapes correct on images of the same kind, but only 40 to 85% of the triangles. So the overall score hides it.
+- *more_same* gains 5 to 20 points for the triangles, *often* less than 5: with 45 shapes per image, showing images with triangles more often still shows mostly other shapes.
+- *weight10* helps, *weight100* helps the triangles more, but then "triangle" is correct in less than 90% of the cases where the network says it.
+- *new* and *paste* both get at least 90% of the triangles, *paste* without a single new image.
+
+**Refuted if** *nothing* already gets at least 95% of the triangles. Then 1% isn't rare enough to be a problem.
+
+**Result:** open.
+
+## 86. A shortcut that isn't a color
+
+**Written:** December 24, 2026, before these trainings started. The question comes from the video session.
+
+**Test.** The data study's 1,000 diverse and 99,000 similar images. Here the place gives the shape away: triangles in the left third, circles in the middle, rectangles on the right. The averaging network and dense layers, three trainings each: nothing done, every image moved at random, a random hue, and both without a single diverse image. Tested on diverse
+images. Also the color shortcut with exactly 1,000 diverse images and a random hue.
+
+**Prediction.**
+- The averaging network doesn't fall for it, at least 99% with nothing done: its shape category comes from averaged features that don't know the place. Dense layers do, 40 to 65%.
+- Moving gets the dense layers to at least 90%, a random hue to within 5 points of doing nothing. So the augmentation has to fit the shortcut.
+- The color shortcut with 1,000 diverse images and a random hue: at least 99.5%.
+
+**Refuted if** the averaging network gets less than 90%, or if the random hue helps the dense layers by more than 10 points.
+
+**Result:** open.
+
+## 87. YOLOv1 with everything we have learned
+
+**Written:** December 24, 2026, before these trainings started. Known (56, three trainings): the paper's version gets 57% of the images completely correct, one box per cell 93, a 1x1 convolution at the end 98, cross-entropy 81.
+
+**Test.** All three changes together, three trainings. The box counting 1, 2, 10 and 20 times instead of 5, one training each. And the repeats of 61, shapes that share a cell.
+
+**Prediction.** All three together: at least 98.5% completely correct, but at most one point better than the convolution alone. With the box counting 2 to 10 times, the result stays within 8 points of the paper's, with 1 it is worse. The repeats of 61 confirm it: the shared cell costs every version about the same.
+
+**Refuted if** all three together are worse than the convolution alone.
+
+**Result:** open.
+
+## 88. Why do dense layers fall for the color?
+
+**Written:** December 24, 2026, before these trainings started. Known (57, three trainings): with 10,000 diverse and 90,000 similar images, dense layers get 44% of the shapes correct, the averaging network 95 and the heatmap 96. The guess of the video session: dense layers have to learn every shape again in every place, but a color is the same everywhere.
+
+**Test.** The same images with every shape exactly in the middle, for all three. And the original images with dense layers and soft-argmax on the body of the heatmap network. Each also with the 10,000 diverse images alone, three trainings.
+
+**Prediction.** In the middle, the dense layers get at least 85%, within 10 points of the others. On the larger body they get 60 to 85%, because the convolutions below have already seen the whole shape.
+
+**Refuted if** the dense layers stay below 65% with every shape in the middle. Then the place is not the reason.
+
+**Result:** open.
