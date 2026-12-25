@@ -3190,7 +3190,25 @@ trainings of 98 and 102, that made a big difference: 87 against 40%. The heatmap
 - *4 x 4 cells reach 60 to 80%, the finer map stays at least 15 points ahead:* no. With 16 times the weight, they get 94%, only 4.5 points less. So the 47 points of 102 were mostly about a weight that did not suit them.
 - What stays: the 4 x 4 cells have to pay for it with the center, 4.6 px instead of 1.2. The finer map gets both at a weight of 4, and at every weight it is better in both.
 
-64 times the weight follows for both, and *ours*, EfficientNet and the enlarged images are open.
+With 64 times the weight, neither gets better anymore, only the center gets much worse.
+
+**All networks (December 25, 2026).** Shapes correct and distance to the center, three trainings each, own best learning rate for every weight:
+
+| | Weight 1 (102) | Weight 4 | Weight 16 |
+|---|---:|---:|---:|
+| *ours*, only mirrored | 69% (64, 60, 84), 0.4 px | 82% (85, 74, 87), 1.3 px | 88% (89, 87, 87), 3.5 px |
+| *ours*, YOLO's changes | 53% (49, 51, 59), 0.4 px | 74% (75, 55, 92), 1.3 px | 95% (96, 92, 96), 5.2 px |
+| *ours_deep*, 4 x 4 cells, changes | 40%, 1.0 px | 63%, 1.2 px | 94%, 4.6 px |
+| ***ours_deep_fine*, changes** | 87%, 0.7 px | **98%, 0.7 px** | 99%, 1.8 px |
+| *ours_deep_fine*, only mirrored | 87%, 0.5 px | 90% (90, 90, 89), 0.6 px | |
+| *ours_deep*, enlarged to 640 px, changes | 93%, 0.6 px | **98%** (99, 98, 98), 1.0 px | |
+
+(64 times the weight, with the changes: *ours_deep* 95% and 15 px, *ours_deep_fine* 99% and 7 px.)
+
+- *The video session: the drop of* ours *with YOLO's changes gets smaller at 4 times the weight, but does not disappear:* yes, from 16 to 8 points. At 16 times it turns around, and the changes are ahead by 7. So that the changes hurt our small network was also about the weight, not about too little time.
+- The enlarged images and the finer map get to the same place, 98%. Both give the network more cells on the shape. With 4 x 4 cells, the network can have the category or the center, but not both.
+
+EfficientNet with 4 times the weight is open.
 
 ## 108. The learning rate in the published videos, the boxes and the data study
 
