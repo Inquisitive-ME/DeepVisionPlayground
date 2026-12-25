@@ -3139,6 +3139,8 @@ size group. And *ours_deepwide*, which only gets 40% in the short training, got 
 
 **Refuted if** neither of the two gets the smallest shapes above 97%. Then it is not about time or size.
 
+**Changed before either of the two had started (December 25, 2026):** 104 F showed that 4 times the weight on the category gets as far as batch normalization and every cell together (97.9%, also with every miss in the smallest shapes). So both tests use that simpler version. The prediction stays.
+
 **Result:** open.
 
 ## 106. Does the heatmap network need to go down to 4 x 4 cells?
@@ -3151,5 +3153,21 @@ trainings of 98 and 102, that made a big difference: 87 against 40%. The heatmap
 **Prediction.** Within 0.5 points of the 99.2% completely correct, and at least as close to the center (0.44 px). With a full-length training, the coarse map does no harm that can be measured here.
 
 **Refuted if** it is more than 0.5 points better or worse.
+
+**Result:** open.
+
+## 107. The weight on the category, for all the others
+
+**Written:** December 25, 2026, before these trainings started, except for *ours_deep* with 4 times the weight, where the first three learning rates were known (46, 64 and 65% on development images instead of 40 to 43%). In 102, the center and the category counted the same in every network. 104 showed that this was too little for the category in
+*ours_deep_fine*. So every comparison in 102 may also have compared how well a weight of 1 suits each network.
+
+**Test.** 1,000 images, the procedure of 102, three trainings each: *ours_deep* and *ours_deep_fine* with 16 times the weight, *ours* with 4 and 16 times, only mirrored and with YOLO's changes, *ours_deep* at 640 px and *ours_deep_fine* only mirrored with 4 times, EfficientNet-B0 with 4 times, both.
+
+**Prediction.**
+- *ours_deep* with 4 x 4 cells reaches 60 to 80% at its best weight. The finer map stays at least 15 points ahead.
+- *The video session:* the drop of *ours* from 69 to 53% with YOLO's changes gets smaller with 4 times the weight, but does not disappear.
+- EfficientNet gains less than 1 point with the changes and less than 3 only mirrored.
+
+**Refuted if** the finer map is less than 5 points ahead at the best weight for both, or, for the video session's part, if *ours* with the changes is level or ahead.
 
 **Result:** open.
