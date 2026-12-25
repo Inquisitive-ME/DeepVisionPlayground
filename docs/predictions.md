@@ -3170,4 +3170,15 @@ trainings of 98 and 102, that made a big difference: 87 against 40%. The heatmap
 
 **Refuted if** the finer map is less than 5 points ahead at the best weight for both, or, for the video session's part, if *ours* with the changes is level or ahead.
 
-**Result:** open.
+**Result for the two grids (December 25, 2026): refuted, by my own limit of 5 points.** With YOLO's changes, each with its best learning rate (1e-3, except for a weight of 1), test images, three trainings each:
+
+| Weight on the category | 4 x 4 cells: shapes correct | Center | 16 x 16 cells: shapes correct | Center |
+|---:|---:|---:|---:|---:|
+| 1 (102) | 40% (40, 39, 40) | 1.0 px | 87% (90, 88, 83) | 0.7 px |
+| 4 | 63% (79, 57, 53) | 1.2 px | **98%** (98, 98, 98) | **0.7 px** |
+| 16 | 94% (95, 93, 94) | 4.6 px | 98.6% (98.5, 98.5, 98.8) | 1.8 px |
+
+- *4 x 4 cells reach 60 to 80%, the finer map stays at least 15 points ahead:* no. With 16 times the weight, they get 94%, only 4.5 points less. So the 47 points of 102 were mostly about a weight that did not suit them.
+- What stays: the 4 x 4 cells have to pay for it with the center, 4.6 px instead of 1.2. The finer map gets both at a weight of 4, and at every weight it is better in both.
+
+64 times the weight follows for both, and *ours*, EfficientNet and the enlarged images are open.
