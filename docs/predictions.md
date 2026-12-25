@@ -2149,7 +2149,20 @@ trainings, the same images and scores as in 64. Compared with the networks of 64
 
 **Refuted if** it does not solve the task in any training, or if turned ellipses are circles in less than half of the cases.
 
-**Result:** open.
+**Result,** December 24, three trainings. **It works, but two of my four predictions were wrong.**
+
+| 980 parameters | Center off (median) | Shape correct, by size group |
+|---|---:|---:|
+| First training, solved | 0.08 to 0.10 px | 99.3 / 99.8 / 99.8 / 99.6% |
+| Second training | 0.11 to 0.16 px | 98.7 / 99.4 / 99.4 / 98.9% |
+| Third training | 0.12 to 0.14 px | 98.3 / 99.1 / 98.9 / 98.2% |
+
+- *Wrong:* only one of three reaches 99% in every size group. The other two miss it by less than a point. The center is as good as predicted.
+- *As predicted:* turned ellipses are circles at every angle, circles with a jagged edge, too, at least 99% each, in all three. The usual network, with 100 times the parameters, says rectangle.
+- *Wrong:* the hollow circle is a circle in all three. But so is the hollow rectangle, in 87 to 100%, so this is the correct answer for the wrong reason (72).
+- *As predicted:* with noise of 25 levels it fails, 1 to 6 px off and 38 to 48% of the shapes correct. The usual network, which never saw noise either, is 0.2 to 0.7 px off and gets 94 to 99% correct.
+
+So a network can be tiny and look at the whole shape, if the measurement is built in. The comparison with 1,724 learned parameters follows with 64.
 
 ## 71. Is it YOLO, or its augmentations?
 
