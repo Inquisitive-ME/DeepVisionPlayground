@@ -3656,7 +3656,7 @@ is a clear improvement, and the long trainings keep three layers and one rate. W
 | 15,000 | 52.0% | 49.4% |
 | 30,000 | 74.3% | 71.7% |
 
-**Result:** open, 60,000 and 120,000 steps are running.
+**Result:** open, 60,000 and 120,000 steps are running. 240,000 steps with three trainings started early, before the result of 60,000: with 22 points for the first doubling, two doublings in a row below 1 point aren't possible before 240,000 if the second one brings more than a point, too.
 
 ## 117. Can a network see the cat in the elephant skin without getting worse on normal photos?
 
@@ -3677,6 +3677,8 @@ crops), random filters, swapped amplitudes, painting styles, and the best two to
 a comparison with the state of the art.
 
 **Changed before any training (December 25, 2026):** first all arms with ResNet-18, 60 epochs, because the machine is only there until tonight. Then ResNet-50 for the normal training and the best arms. The prediction stays the same for both. The painting styles follow when there are paintings that may be used.
+
+**Order for the ResNet-50, fixed before the first result of the ResNet-18 (December 25, 2026):** the machine stays on overnight. First the normal training, then every arm that loses at most 2 points on normal photos, the best one in the cat test first, then the others. 60 epochs, own learning rate, three trainings each.
 
 **Result:** open.
 
@@ -3734,5 +3736,25 @@ training after 1,000 steps.
 Four ways: within 0.005 of each other after 15,000 steps. After 1,000 steps of their own, best and worst are 0.02 to 0.06 apart, less than the 0.089 before.
 
 **Refuted if** a version that lost at 1e-3 wins clearly (more than 0.01) with its own rate.
+
+**Result:** open.
+
+## 121. The tricks from famous papers, each with its own learning rate
+
+**Written:** December 25, 2026, before these trainings started. Four of the comparisons for the video about tricks were only made at one rate for both sides.
+
+**Test.** One training per rate, the best one on separate images gets three:
+- *Convolutions instead of patches* in the small transformer (30, 35): 1e-4 to 3e-3, new images and 10,000 images. The long training with patches at 1e-4 and 1e-3, too.
+- *A shrinking learning rate* against a steady one (report 5): the heatmap network with 1,500 epochs, 1e-4 to 1e-2.
+- *Residual connections* (part of 64): 12, 20 and 36 layers with and without them, 3e-4 to 1e-2.
+- *Label smoothing* (58): 0, 5 and 10%, both networks and all three sets, 3e-4 to 1e-2.
+
+**Prediction.**
+- Convolutions still win by a lot: with patches, no rate names more than 70% of the shapes after 1,500 epochs, with convolutions at least 99%.
+- A steady rate gets better with a lower rate, but stays behind: the best steady one is at least 1.3 times as far off as the best shrinking one. At 1e-3 it was 1.6 times.
+- Residual connections let the 36 layers use a higher rate than without them. With 12 layers, they bring nothing.
+- Label smoothing changes less than 2 points with correct labels at the best rate.
+
+**Refuted if** one of these comparisons turns around with its own rates.
 
 **Result:** open.
