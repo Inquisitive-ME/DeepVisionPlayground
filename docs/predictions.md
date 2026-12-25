@@ -2354,3 +2354,21 @@ The rule loses 3 to 10 points more with noise, the network at most 3. They are l
 **Refuted if** the rule is still ahead with 20 or 30 shapes.
 
 **Result:** open.
+
+## 79. Each of YOLO's augmentations on its own
+
+**Written:** December 24, 2026, before these trainings started, except for two of 71, which had just been scored: our averaging network with YOLO's changes of size, position and color (no mosaic) gets 48 and 51% of the shapes correct with 1,000 images, instead of 46% without. The center gets more than twice as close. So my
+prediction in 71, at least 85%, is wrong. The question behind this one: are some of YOLO's benefits just augmentations that people don't realize they could do on their own?
+
+**Test.** One basis for all: images are only mirrored. Then one group of YOLO's default augmentations at a time, with its default strength: *mosaic* (four images in one), *scale* (0.5 to 1.5 times as large, moved by up to 10%), *colors* (saturation up to 70%, brightness up to 40%, hue only 1.5%), and all of them.
+- YOLO26n from scratch with 100 and 1,000 images, one training each. Only mirrored also with 10,000 images, and pretrained with all three numbers.
+- Our averaging network with 100 and 1,000 images, three trainings each, *scale*, *colors* and both. It gives one answer per image, so mosaic is not possible. Both also with 10,000 images.
+
+**Prediction.** Shapes correct:
+- YOLO from scratch, only mirrored: 40 to 70% with 100 images (86% with everything), 85 to 98% with 1,000 (100%), at least 99% with 10,000. Pretrained, it loses less than 5 points with 100 images.
+- The mosaic helps YOLO the most, because it puts four shapes into every image and makes them smaller. Alone it brings back at least half of what is lost with 100 images.
+- For our network, *colors* helps the shapes more than *scale*, and *scale* helps the center more. Neither gets it above 60% with 1,000 images. What it lacks are other hues: with a random hue, 3,000 images in random colors get 99.3% instead of 84% (38, 39), and YOLO's default changes the hue by only 1.5%.
+
+**Refuted if** YOLO with only mirroring stays within 2 points of the full recipe with 100 images. Then its lead has nothing to do with augmentation.
+
+**Result:** open.
