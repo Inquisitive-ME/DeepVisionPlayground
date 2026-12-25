@@ -3314,6 +3314,23 @@ So similar images hurt at every learning rate. But several remedies had looked u
 
 3e-2 was the best rate for 30 and 1,000 times, half of every batch, only the 1,000 diverse and 1,000 more, and it was the highest one tried. 1e-1 is worse for 1,000 times (90 instead of 98%) and for only the 1,000 diverse (71 instead of 86%, both on the development images). The other three were not tried at 1e-1.
 
+**With more weight on the shape category (December 25, 2026).** In 107, four times the weight brought our network from 94 to 98%, so does it change this comparison? Main sets at their best rate from above, one training each with 4 and 16 times the weight, random colors correct on the test images:
+
+| | Weight 1 (three trainings) | 4 | 16 |
+|---|---:|---:|---:|
+| 1,000 diverse and 99,000 similar | 44% | 44.8% | 44.9% |
+| 10,000 diverse | 99.7% | 99.8% | 99.6% |
+| 3,000 diverse and 7,000 similar | 96.7% | 95.4% | 95.8% |
+| Only 3,000 diverse | 97.3% | 97.0% | 96.9% |
+| Only the 1,000 diverse | 87.2% | 91.0% | 72.3% |
+| The 1,000 diverse shown 1,000 times as often | 94.8% | 99.0% | 87.1% |
+| 3,000 more diverse images | 76.9% | 69.8% | 72.4% |
+
+Nothing turns around. With 16 times the weight, the sets with only 1,000 different diverse images get worse, and the center gets 3 to 17 times as far off. Their rate of 3e-2 was chosen for the normal weight.
+
+**Similar positions with the dense layers (December 25, 2026), three trainings each:** 92.2% (94.3, 92.1, 90.3) at 1e-3, center 1.5 px off. With random positions as an augmentation 99.5% (99.5, 99.5, 99.5) at 3e-2, 0.28 px. The soft-argmax gets 100% and 0.09 px without it. 3e-4 follows for the first number, and for the three
+other sets whose best rate was 1e-3, the lowest one tried.
+
 ## 109. Five ways to answer: more answers than shapes, a grid like YOLO's, and questions like DETR's
 
 **Written:** December 25, 2026, before these trainings started (seen: a test on random images that everything runs). Two questions from the video: would dense layers and the soft-argmax find five shapes more often if they had more than five answers? And how do YOLO's grid and DETR's questions compare with them?
