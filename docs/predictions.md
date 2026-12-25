@@ -3397,6 +3397,7 @@ Every set gets its own learning rate, then three trainings, as in 108. In all th
 - *80 to 97% for 1,000 diverse and 99,000 similar in gray:* no, 73%. *70 to 95% for only similar ones:* no, 59%. *light at least 95% for both, but less than the random hue:* yes. *10,000 diverse 95 to 99%:* 99.1%, just above. *Only 1,000 diverse within 5 points:* yes.
 - Not refuted, but closer than I thought: a shortcut that is correct in 82% of the images costs 26 points, against 56 for the color.
 - **The network switches from the color to the brightness.** With only similar images in gray, bright circles (yellow) are 100, 100 and 100% correct and dark ones (blue) 0, 0 and 0%. Blue triangles are 98, 99 and 100% correct, yellow ones 3, 10 and 12%. With 1,000 diverse images, yellow circles are 100% correct in all three and yellow rectangles 17, 8 and 31%.
+- *What the dark circles are called:* trained again and kept, three trainings with only similar images: blue circles are called a rectangle in 84, 87 and 91%, a triangle in 15, 13 and 8%. A circle has to be bright: from black to white, it is always a circle from half brightness on. With *light*, it is a circle in every hue and every gray, in all three.
 - What helps is the same as for colors: not taking the hint away, but making it random. And with only 1,000 diverse images, random brightness brings 9 points, because it is also an augmentation.
 
 ## 111. From dense layers to YOLO's grid, one step at a time
