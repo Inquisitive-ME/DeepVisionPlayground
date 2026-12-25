@@ -2534,7 +2534,18 @@ For each: nothing done, not a single diverse image, 10,000 diverse ones added, t
 
 **Refuted if** *sorted* gets either of them to at least 95%. Then the pairing was the problem all along.
 
-**Result:** open.
+**Result (December 25, 2026): not refuted. Sorting doesn't help, so the pairing is not the problem.** Images with everything correct, all on the body of the heatmap network, three trainings each:
+
+| | One shape | Always three | 1 to 5, paired (76) | 1 to 5, sorted |
+|---|---:|---:|---:|---:|
+| Dense layers | 100%, 0.16 px | **90.5%** (90.6, 90.8, 90.1) | 79% (77, 80, 80) | 64% (64, 63, 64) |
+| Soft-argmax | 100%, 0.14 px | 59% (**24**, 74, 77) | 78% (81, 68, 85) | 78% (81, 68, 85) |
+| Heatmap (68) | 99.9%, 0.28 px | 99.3% | 99.0% | |
+
+- *One:* yes, both 100% in all three trainings, 0.14 and 0.16 px off.
+- *Always three, 75 to 90%:* the dense layers just above that. The soft-argmax no, below 80% in all three. One of its trainings went badly wrong, with only 72% of the shapes named correctly.
+- *Sorted helps the dense layers by 0 to 8 points and hurts the soft-argmax:* no, the other way round. It costs the dense layers 15 points and changes nothing for the soft-argmax.
+- Which of its trainings are good or bad is the same with and without sorting. So for the soft-argmax, a lot depends on the random weights at the start.
 
 ## 83. Ten shapes and heaps: everything that helped, together
 
