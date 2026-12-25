@@ -3297,6 +3297,9 @@ Every set gets its own learning rate, then three trainings, as in 108. In all th
 
 **Prediction.** Images with everything correct: 80 to 86%, 82 to 90%, 86 to 93%, 92 to 96%, and 96.5% for the last one. The largest step is the one from 3 to 4, because all 64 answers of the dense layers still have to share the same 256 numbers.
 
+The video session wrote down its own at 9:38, before the first result: 82, 87, at most 2 points more for step 3 (for a dense layer, the position of the cell is only a constant that its bias can learn), 95 and 96 to 97%. Its reason for sharing the weights: with few images, every cell on its own only sees a few shapes. So steps 2, 4 and 5 are also
+trained with 10,000 instead of 100,000 images, and there step 5 should gain more on step 4.
+
 **Refuted if** the steps do not get better in this order by more than the differences between trainings, or if another step brings more than the one from 3 to 4.
 
 **Result:** open.
