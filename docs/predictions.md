@@ -3032,3 +3032,21 @@ With only 100 images, *ours_deep_fine* with batch normalization and every cell g
 - With these augmentations, more parameters don't help in any pair. Only mirrored, they bring 5 points with 4 x 4 cells (45 against 40%).
 
 Still open: batch normalization and every cell on the other networks. So far, only the ones with the finer map had them.
+
+## 103. What does ImageNet bring, with the best learning rate for every start?
+
+**Written:** December 25, 2026, before these trainings started. Known from 102: EfficientNet-B0 from scratch gets 94% (94, 94, 94) with 1,000 images at 3e-3, not 87% as with the 1e-3 of 54, 59 and 71. So 59 and 96 compared the starts at a rate that is too low for at least one of them. Known at 1e-3, one training each
+except for the first: pretrained 100%, first half 98%, frozen 92% and 7.6 px, from scratch four times as long 91%.
+
+**Test.** EfficientNet-B0 with our head, 1,000 images, only mirrored, 100,000 images shown. The procedure of 102 for every start: 1e-4, 3e-4, 1e-3 and 3e-3, one training each, scored on 4,000 development images, up to 1e-1 as long as the highest rate is the best. Then three trainings with the best one, scored on the test
+images. The starts are *pretrained*, *first_half*, *shuffled*, *frozen*, *frozen_still* and the last 1, 2 or 4 blocks trained (96). From scratch four times as long only with the best rate for the usual length, 3e-3.
+
+**Prediction.**
+- *pretrained* stays at 99.5% or more, so the lead over scratch shrinks from 13 to 6 points.
+- *first_half* at least 98%, *shuffled* within 3 points of scratch.
+- The frozen ones want 3e-3 or more. *frozen_still* stays above 4 px, the last four blocks get below 1 px and at least 99%.
+- Four times as long from scratch gets 95 to 99%, better than the usual length. At 1e-3 it was only a little better.
+
+**Refuted if** *shuffled* gets within 2 points of *first_half*, or if four times as long reaches *pretrained* within 0.5 points. Then ImageNet brings nothing here that the learning rate or a longer training doesn't.
+
+**Result:** open.
