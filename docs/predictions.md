@@ -1831,3 +1831,29 @@ other settings: our averaging network needs endless images for its 0.05 px, and 
 **Refuted if** ours beats the pretrained EfficientNet-B0 with 10,000 images in the center. Then size and ImageNet are worth nothing here.
 
 **Result:** open.
+
+## 63. Does thin mean triangle? And does turning the images repair the ellipses?
+
+**Written:** December 24, 2026, before the real trainings started. All our networks call a hollow circle a triangle. The session that works on the videos measured why, with the averaging network (three trainings): a
+straight bar of 80 px is a triangle up to a width of 12 px and a rectangle from 20 px on, and a tenth of a thin ring is already a triangle. In our images, no rectangle and no circle is thinner than 20 px, only the
+tips of the triangles are. So the theory: for these networks, thin means triangle.
+Seen before: one technical test of each version with a 50th of the training (300 steps, 1,000 images per shape). There, the hollow circle was a triangle to the plain version, a rectangle with thin rectangles, and a
+circle with thin ellipses, each in at least 98% of the thick outlines.
+
+**Test.** 100,000 images, 15,000 steps, three trainings each:
+- *plain:* as always
+- *thin_rectangle:* 1 in 5 rectangles is only 3 to 12 px wide, turned at random
+- *thin_ellipse:* the same with 1 in 5 ellipses. If the theory is right, only the label of the thin things decides, so here the hollow circle becomes a circle, without the network knowing any hollow shape.
+- *turned:* plain, and every image is turned by a random angle whenever it is shown. Ellipses are never turned in our images, and three quarters of the way to a rectangle for the networks when they are (report 3).
+Asked: hollow shapes from the generator (500 each, 64 to 128 px, thick and thin outline), bars and rings of different widths, and ellipses three times as long as wide, at 0 to 90 degrees (150 each).
+
+**Prediction.** From the video session, before anything ran: with thin rectangles, the bar becomes a rectangle and the hollow circle mostly a rectangle. Mine:
+- *plain:* hollow circles at least 95% triangle, ellipses at 45 degrees at most 20% circle.
+- *thin_rectangle:* hollow circles, hollow triangles and hollow rectangles at least 80% rectangle.
+- *thin_ellipse:* all three at least 80% circle.
+- *turned:* ellipses at least 95% circle at every angle. Hollow circles stay triangles, at least 90%.
+- Solid shapes stay at least 99.5% correct in all versions.
+
+**Refuted if** the hollow circle stays a triangle in more than half of the cases with thin rectangles or with thin ellipses.
+
+**Result:** open.
