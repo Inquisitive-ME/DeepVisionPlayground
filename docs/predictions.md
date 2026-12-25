@@ -2299,7 +2299,17 @@ question as in 73.
 
 **Refuted if** less than half are found at 16 px. Then it really is the design: the network shrinks the image to 4 x 4 cells and may lose which of two close shapes is where.
 
-**Result:** open.
+**Result,** December 24, three trainings: **refuted, it is the design.** Both circles found, 100 images per distance:
+
+| Between the centers | 24 px circles | 40 px circles |
+|---:|---:|---:|
+| 12 px | 0, 0, 1% | 3, 7, 4% |
+| 16 px | 4, 7, 10% | 43, 54, 60% |
+| 20 px | 63, 70, 66% | 96, 95, 98% |
+| 24 px | 100, 99, 100% | 100, 100, 100% |
+
+A training full of close pairs helps a lot, at 20 px from about 2 to 66% and at 24 px from 53 to 100%. But below 16 px the heatmap still gives one peak for two small shapes, far above the 8 px its cells would allow. So the limit is not the cells, and it is not only the training either. What it is, is open: the body that shrinks the image to
+4 x 4 cells, or the width of the Gaussian targets.
 
 ## 76. Is it the technique, or the network below it?
 
