@@ -1680,7 +1680,30 @@ images in which the number of shapes is right, on 3,000 new images.
 
 **Refuted if** any other change brings more AP50 than the convolution at the end.
 
-**Result:** open.
+**Result** (December 24, 2026, three trainings each, which agree within 1.4 points of AP50; averages on 3,000 new images):
+
+| | Parameters | AP50 | IoU | Number of shapes correct | Everything in the image correct |
+|---|---:|---:|---:|---:|---:|
+| Paper version | 10.2 million | 94.4 | 0.77 | 79% | 67% |
+| *no_weights* | 10.2 million | 86.7 | 0.73 | 71% | 50% |
+| *no_root* | 10.2 million | 92.1 | 0.77 | 73% | 57% |
+| *entropy* | 10.2 million | 96.2 | 0.78 | 91% | 81% |
+| *one_box* | 9.9 million | 98.2 | 0.80 | 99% | 93% |
+| ***conv_end*** | **1.0 million** | **99.8** | **0.91** | **99%** | **98%** |
+
+- *The paper version, AP50 80 to 95, the number right in 40 to 70%:* the first is correct, the second isn't, 79%.
+- *The convolution at the end brings the most, at least 98.5 and 90%:* yes. "By far" was too much, one box per cell comes close.
+- *One box is as good as two, within 1.5 points:* no, it is 3.8 points better.
+- *Without the weights, the overlap at least 0.02 worse, AP50 less than 5 points:* the first is correct, but AP50 loses 7.7 points.
+- *The square root less than 1 point:* no, 2.3 points.
+- *Cross-entropy within 3 points:* yes, 1.8 points better.
+
+Not refuted.
+
+**Why two boxes are worse here** (looked at afterwards, on 2,000 images). For 91% of the shapes, both boxes of the cell lie on the shape, and each of the two is the responsible one for half of the shapes. But the network
+cannot tell which of its two boxes is the better one: the more certain box is the better one for only 57%, hardly more than by chance. The better box has an IoU of 0.80, exactly like the version with
+one box, the one that gets picked 0.75. So there are more boxes that are too far off (53 instead of 14 per 1,000 shapes), and 36 per 1,000 shapes get a second answer from the same cell, against none.
+In YOLOv1 the two boxes are meant for objects of different shapes or sizes, and ours do not need that. With the convolution at the end, two boxes do no harm.
 
 ## 57. Does the design of the network protect it from similar images?
 
