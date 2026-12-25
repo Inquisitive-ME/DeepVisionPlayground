@@ -3520,7 +3520,36 @@ For the image cat2-elephant1, the best single predictions are, in the order of t
 
 **Refuted if** random color alone brings the shape in at least 80%. Then the texture is not the next shortcut.
 
-**Result:** open.
+**Result (December 25, 2026): not refuted.** Share of the answers that go by the shape, the color and the texture, when all three disagree, three trainings each:
+
+| Network, color and texture both fit in the training | Shape | Color | Texture |
+|---|---:|---:|---:|
+| From scratch: our small one, EfficientNet-B0, ResNet-50, ViT-B/32 | 0% | 99 to 100% | 0 to 1% |
+| EfficientNet-B0, pretrained | 9% | 42% | 49% |
+| ResNet-50, pretrained | 21% | 38% | 41% |
+| ViT-B/32, pretrained | 12% | 59% | 29% |
+| ViT-B/16, pretrained | 12% | 56% | 31% |
+| Swin-T, pretrained | 19% | 47% | 34% |
+| The same five, only the last layer learns | 40, 55, 37, 39 and 62% | 9 to 22% | 26 to 51% |
+
+| Remedy | EfficientNet, pretrained | ViT-B/32, pretrained | Our small one, from scratch |
+|---|---:|---:|---:|
+| Nothing | 9% shape | 12% | 0% |
+| Gray | 30% | 18% | 5% |
+| Gray, random brightness | 39% | 34% | 14% |
+| Random color | 29% (71% texture) | 42% (56% texture) | 4% (93% texture) |
+| Color, noise and blur | 41% | 60% | 9% |
+| Random texture | 19% (80% color) | 7% (93% color) | 0% (100% color) |
+| **Random color and texture** | **100%** | **100%** | 38% |
+| **5% of the images in which nothing agrees** | **100%** | **98%** | 12% |
+| Cut into 49 pieces and mixed | 10% | 3% | 0% |
+
+- *Every network from scratch goes by color in at least 80%:* yes, 99 to 100%, the vision transformer, too. *Pretrained ones more by texture, but color still leads:* only for the three transformers. In EfficientNet and ResNet, the texture is slightly ahead.
+- *Only texture against shape:* EfficientNet 70% and ResNet 75% texture, ViT-B/32 51%. As expected.
+- *Random color alone brings the texture in at least 60%:* yes for two of three, ViT-B/32 56%. *Both random bring the shape in at least 90%* and *5% exceptions at least 60%:* yes for the pretrained ones, no for our small network. In 96,000 images shown, it does not learn the shape well enough: with both random, it only gets 86 to 97% where all hints agree.
+- *Mixed pieces below 10%:* yes, 0 to 10%.
+- **Training the whole network on images with a shortcut takes the shape away.** In all five pretrained networks, going by the shape falls from 37 to 62% with only the last layer learning to 9 to 21%.
+- Other learning rates (three times lower and higher, one training each) change the shares by up to 12 points, but none of these statements.
 
 ## 114. Take one hint away, and the network takes the next one
 
@@ -3533,7 +3562,19 @@ only the shape is left. Our small network from scratch and EfficientNet-B0 pretr
 
 **Refuted if** the network goes by the shape in more than 60% of the images while a hint is still left.
 
-**Result:** open.
+**Result (December 25, 2026): the rule holds for color, size and texture, and is refuted for the place.** What the answers follow (guessing: 33%), average of three trainings per step:
+
+| Hints that are left | Our small network, from scratch | EfficientNet-B0, pretrained |
+|---|---|---|
+| All four | color 90%, shape 36% | size 66%, shape 54%, texture 50%, color 47% |
+| After the first | size 86%, shape 35% | color 68%, texture 57%, shape 49% |
+| After the second | texture 93%, shape 35% | texture 65%, shape 58% |
+| Only the place | shape 84%, place 44% | shape 73%, place 55% |
+| None | shape 85% | shape 100% |
+
+- *One hint at every step in at least 60%:* yes, until only the place is left. *The shape in less than 50%:* yes for the small one, for EfficientNet 49 to 58%.
+- With only the place left, both go by the shape in more than 60%. That was the condition for a refutation. Our small network averages over the whole image and hardly knows where something is, but EfficientNet does.
+- The order is not the same: the small one takes the color first, EfficientNet the size. *After the last one at least 95%:* EfficientNet yes, the small one 85%.
 
 ## 115. Why does the heatmap go back up to 64 x 64 cells?
 
