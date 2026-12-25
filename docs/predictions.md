@@ -2657,4 +2657,17 @@ The settings are chosen on 200 images again and tested on the same 1,000 as the 
 
 **Refuted if** the rule stays more than 5 points behind the network with 30 clean shapes.
 
-**Result:** open.
+**Result (December 25, 2026): not refuted. The better rule is close to the network, but with many shapes it stays a little behind.** Images with everything correct, 1,000 per number, clean / with noise:
+
+| Shapes in the heap | 2 | 5 | 10 | 20 | 30 |
+|---|---:|---:|---:|---:|---:|
+| Rule, first version | 98.5 / 98.1 | 90.9 / 89.7 | 74.9 / 71.2 | 49.0 / 42.4 | 27.2 / 22.4 |
+| **Rule, second version** | 99.7 / 99.0 | 98.6 / 98.2 | 96.8 / 95.4 | 94.1 / 91.9 | **89.4 / 85.0** |
+| Network (83, one training so far) | 99.7 / 99.7 | 99.5 / 98.9 | 98.8 / 98.2 | 96.5 / 94.0 | 92.2 / 88.9 |
+
+- *Clean, at least 94% everywhere, and ahead of the network with 30:* no. With 30 shapes it is 89.4%, 3 points behind. On my development images it was 98%, but those were only 50.
+- *Level with the network with up to 20 shapes (3 points):* yes.
+- *With noise, 3 to 8 points less than clean:* less than that, 0.4 to 4.4 points.
+- *Ten shapes from 69, at least 93 and 88%, better than every network of 77:* yes, 97.1 and 96.2%, against 88.3 and 85.7% for the best of them.
+
+What stopped the first version was not that it was a rule. Most of the gap between 27 and 92% came from a rule that nobody had looked at closely.
