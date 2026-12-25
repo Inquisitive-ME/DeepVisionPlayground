@@ -2702,3 +2702,16 @@ completely correct. Only 1 to 5 of its 4,096 cells are centers.
 **Refuted if** *map_bce* stays below 95%. Then a heatmap with this few centers does need the focal loss.
 
 **Result:** open.
+
+## 95. Too few cells, or cells that never look?
+
+**Written:** December 25, 2026, before these trainings started. The question comes from the video session. Known: the first of three trainings of 64. With 8 cells per side, the averaging network is 4.2 px off for the smallest shapes, with 4 cells 19 px. I had blamed the number of cells. But I made the grid coarser with a longer stride, and a 3 x 3
+filter with stride 4 never looks at every fourth row and column: the last filter of *grid8* sees 52% of the features below it. *steps5* has 8 cells, too, but skips nothing, and it is 0.24 px off. It also has one more layer and 2.5 times the parameters.
+
+**Test.** *grid8_all* and *grid4_all*: 2 x 2 features are averaged before a filter with stride 2, instead of a stride of 4. Nothing is skipped, with the same 98,436 parameters. Same images and scores as 64, three trainings each.
+
+**Prediction** (the video session's, and I agree): with 8 cells it is solved, and less than 0.5 px off on average. With 4 cells it is a lot better than before, but more than 2 px off for the smallest shapes.
+
+**Refuted if** 8 cells stay more than 2 px off for the smallest shapes. Then it is the number of cells.
+
+**Result:** open.
