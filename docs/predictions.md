@@ -3127,7 +3127,10 @@ as well as twice the weight, while the center gets a little worse. I don't expec
 
 So the plain network with the finer map only had too little weight on the category. With 4 times the weight, it gets as far as with batch normalization. The weight was 1 in all comparisons of 102, so the finer map itself has to be tested again with it: *ours_deep* with 4 x 4 cells and 4 times the weight follows.
 
-**A, B and C:** open.
+**Result of A, from scratch (December 25, 2026):** EfficientNet-B0 with only 100 images, own best rate, three trainings each. With YOLO's changes **94%** (93.6, 93.5, 95.8) at 3e-3, center 0.6 px, only mirrored 58% (61, 53, 59) at 1e-2, 1.7 px. With 1e-3 it was 86 and 46%. Both inside my prediction (88 to 95% and 50 to 65%). The rate for the
+mirrored one is the highest I tried. YOLO has 86% with 100 images, one training so far, and learns from 80 of them.
+
+**B:** not needed anymore, 107 answered it. **C, and A pretrained:** open.
 
 ## 105. What does our small network still need to equal YOLO?
 
