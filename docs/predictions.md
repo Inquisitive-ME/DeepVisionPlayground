@@ -3192,7 +3192,7 @@ trainings of 98 and 102, that made a big difference: 87 against 40%. The heatmap
 | | 1e-3 | Other rates |
 |---|---|---|
 | Video 1, stuck center | 3.2 px | 4.2 (3e-4), 3.0 (3e-3), 3.1 px (1e-2), see 47 |
-| Video 2, dense layers trained on the left half | 61, 54, 60 px | 61 px (3e-3), 3e-4 open |
+| Video 2, dense layers trained on the left half | 61, 54, 60 px | 61 px (3e-3), 81 px (3e-4) |
 | Video 3, 5% random colors | 88.5, 80.2, 73.7% | 89.3, 82.1, 84.3% (3e-3), 87.5% (1e-2), 55.5% (3e-4) |
 | Video 3, 1% random colors | 45.8, 45.0, 44.3% | 44.9% (3e-3), 45.4% (1e-2) |
 | Video 4, 20% wrong names, 10,000 images | 69.7, 72.9, 74.4% | 77.3% (3e-3), 73.4% (1e-2) |
