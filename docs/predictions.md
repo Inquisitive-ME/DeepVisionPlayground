@@ -3595,7 +3595,8 @@ this short training. A loss after every layer at 1e-3 is still running.
 | 200 questions, no self-attention | | 24.8% |
 
 - A loss after every layer brings 17 points, but only with spare questions.
-- *Without self-attention:* 10 points less. Both guesses hold (less than 25%, 20 to 32%). With few shapes it cost half a point. But double answers are not the reason: 1.4 instead of 1.1% of the shapes. It finds a few less (95.7 instead of 96.5%) and makes up more (1.0 instead of 0.4%).
+- *Without self-attention:* 10 points less. Both guesses hold (less than 25%, 20 to 32%). With few shapes it cost half a point. Looked at afterwards, on the 1,000 separate images with 49,613 shapes: it misses 4.3 instead of 3.6% of them. Twice as many answers land 6 to 15 px next to a shape that is then missed (379 instead of 181), and a quarter
+  more are a second answer for a shape that is already found (814 instead of 654). The additional misses are spread over all distances between the shapes, also for the ones that stand alone (1.7 instead of 1.0%). So the answers are less precise, and there are more double ones. One training each.
 - With up to five shapes, the loss after every layer gets 95.5% (96.0, 94.3, 96.2), with five shapes 87%. Without it 94.2 and 84%.
 
 **The long trainings** use 200 questions and a loss after every layer at 1e-3. Running: 30,000, 60,000 and 120,000 steps. Six layers and a ten times lower rate for the body, as in the paper, are tested next to them with 15,000 steps.
