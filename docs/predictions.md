@@ -2082,3 +2082,23 @@ Scored on 1,000 new images of every case. An image is correct if all ten shapes 
 **Refuted if** the rule is within 3 points of the network with touching shapes in one color and noise. Then even heaps of ten shapes are no reason for a network.
 
 **Result:** open.
+
+## 70. A tiny network with our rules built in
+
+**Written:** December 24, 2026, before the real trainings started (seen: a technical test with 300 steps, only to see that it runs). Richard's question: "why can't we have a small neural network that is able to see more of the whole shape and learn our simple rules for finding shapes and centers?"
+Known: our averaging network adds up small pieces of 31 px (63, 66), and that is why a turned ellipse is a rectangle and a hollow circle a triangle. The map network sees 191 to 255 px at once and makes the same mistakes (report 3). So seeing more is not enough: nothing in the training asks it to use
+the whole shape.
+
+**Test.** *measure*, 980 parameters: three small convolutions (3 x 3, 3 x 3, 1 x 1) give every pixel a share, whether it is on the shape. No label says so. Behind them, fixed measurements of all shares together: the center is their average position, and four numbers that stay the same when
+a shape is moved, turned, stretched or enlarged. Checked beforehand with perfect shares: area over spread is 12.0 for every rectangle, 12.6 for every ellipse and 10.4 for every triangle. A tiny network with 131 parameters reads the shape from the four numbers. 100,000 images, 15,000 steps, three
+trainings, the same images and scores as in 64. Compared with the networks of 64: 1,724 parameters, all learned, and the usual one with 98,436. Then the questions of 63 and 66.
+
+**Prediction.**
+- It solves the task (at most 2 px, at least 99% correct in every size group) in at least two of three trainings, and is at most 0.3 px off (median). The one with 1,724 learned parameters does not solve it.
+- Turned ellipses, three times as long as wide: at least 95% circle at every angle, although it never saw a turned one. Circles with a jagged edge: at least 70% circle, where the usual network says rectangle in 100%.
+- The hollow circle is still not a circle. Our rule makes that mistake, too: a thin ring fills only a fifth of its box.
+- With noise, which it never saw, it is worse than the usual network: every pixel of the background that gets a share far away spoils the measurements.
+
+**Refuted if** it does not solve the task in any training, or if turned ellipses are circles in less than half of the cases.
+
+**Result:** open.
