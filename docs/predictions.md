@@ -2313,7 +2313,19 @@ instead of 1 gets -8.3 instead of 0.96. So this number was useless, and that was
 
 **Refuted if** *hollow* still gets less than 80% of the hollow rectangles correct. Then the brightness was not the reason.
 
-**Result:** open.
+**Result (December 25, 2026): not refuted. The brightness was the reason. But not every training is perfect.** Correct in %, rectangle / circle / triangle, three trainings each:
+
+| Trained on | Solid | Hollow | With noise | Hollow in noise | Solved |
+|---|---|---|---|---|---:|
+| *plain* | 99/98/100, 100/100/100, 100/100/100 | | | | 2 of 3 |
+| *hollow* | 100/96/100, 100/99/100, 100/99/100 | 98/95/100, 96/94/100, 99/98/100 | | | 2 of 3 |
+| *noise* | 99/99/100, 99/99/100, 100/100/100 | | 98/92/99, 97/94/99, 100/98/100 | | 3 of 3 |
+| *both* | 98/97/100, 100/100/100, 100/98/100 | 92/90/100, 90/85/100, 98/91/100 | 95/85/99, 99/92/100, 97/89/100 | 91/82/99, 90/78/100, 93/80/99 | 1 of 3 |
+
+- *plain solves the task in all three trainings:* no, in two. The third one misses it narrowly, 98.5 to 99.1% in the four size groups.
+- *hollow, hollow shapes at least 95% and solid ones at least 98%, in at least two of three:* each part for itself, yes. Both together only in one: the first training has 96% of the solid circles, the second 94% of the hollow ones. With the old way to add up the shares it was 45% of the hollow rectangles.
+- *both, solid shapes with and without noise at least 97%:* without noise yes, with noise no. Circles in noise are the hardest ones, 85 to 92%.
+- *both, hollow shapes in noise at least 80%:* nearly. One training has 78% of the circles.
 
 ## 75. How close may two shapes be, if the training is full of close pairs?
 
