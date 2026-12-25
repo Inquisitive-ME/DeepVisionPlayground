@@ -2025,4 +2025,21 @@ bends by 2 to 3 px, and a small rectangle has corners.
 
 **Refuted if** the thin rings stay triangles in more than half of the cases in both versions. Then the size of the rectangles is not what was missing.
 
-**Result:** open.
+**Result** (December 24, 2026, three trainings each): **refuted, and my prediction with it.** In both versions, the ring stays a triangle in 100% of the cases, for every line from 3 to 24 px, in all three trainings. That is even more than with the thin rectangles of 63.
+
+It is not that the networks do not know small rectangles: they get 98 to 100% of those from 3 to 24 px correct. And with *any_rectangle*, a straight bar of 80 px is a rectangle at every width from 3 px on, 100% each.
+
+**So what is the difference between a small rectangle and a piece of a ring?** Asked afterwards of the finished networks, 200 images per question, share of rectangle in the three trainings (the rest is triangle):
+
+| Line of 80 px length | *any_rectangle* | *thin_rectangle* (63) |
+|---|---:|---:|
+| 5 px wide, straight or bent with a radius of 200 px and more | 100, 100, 100% | 100, 100, 100% |
+| bent with a radius of 70 px | 96, 92, 84% | 100, 98, 97% |
+| bent with a radius of 48 px | 69, 76, 58% | 93, 90, 90% |
+| bent with a radius of 30 px | 38, 53, 25% | 71, 69, 84% |
+| straight, from 6 px at one end to 10 px at the other | 100, 100, 100% | 100, 100, 100% |
+| straight, from 2 to 14 px | 39, 38, 56% | 83, 63, 78% |
+| straight, from 0 to 16 px | 3, 5, 7% | 28, 11, 28% |
+
+The more a line bends, or the more its two edges run towards each other, the more it is a triangle. The two edges of a rectangle are parallel, however small it is, and the more thin rectangles a network has seen, the better it knows that. In
+the training, two edges that are close and not parallel only exist at the tip of a triangle (66). A single bent piece is not yet the whole ring: that one also has more line and every direction at once (63).
