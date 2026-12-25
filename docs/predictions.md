@@ -3223,3 +3223,31 @@ Nothing here changes what the videos say. The 5% random colors gain 4 points on 
 | Heatmap, the same | 96% | 96% | 1e-3 |
 
 So similar images hurt at every learning rate. But several remedies had looked useless only because of the rate: training on the 1,000 diverse images alone, or showing them much more often. The best rate for these two is the highest one tried, one step further follows, and the other remedies, too.
+
+## 109. Five ways to answer: more answers than shapes, a grid like YOLO's, and questions like DETR's
+
+**Written:** December 25, 2026, before these trainings started (seen: a test on random images that everything runs). Two questions from the video: would dense layers and the soft-argmax find five shapes more often if they had more than five answers? And how do YOLO's grid and DETR's questions compare with them?
+
+**Test.** The images, training and scores of 76 (1 to 5 shapes, 15,000 steps, the body of the heatmap network for all). The loss has the same parts with the same weights as for the dense layers.
+- *dense_big* and *average_big* with 10 and 20 answers. The cheapest pairing decides which answer is responsible, as before.
+- *yolo_8* and *yolo_16*: 8 x 8 and 16 x 16 cells. Each one says whether a center lies in it, where, how large the shape is and what it is, with one convolution that reads the features of its cell. If two centers share a cell, only one can be learned.
+- *detr_5* and *detr_20*: 5 or 20 learned questions look at 16 x 16 cells, three layers with self-attention and cross-attention.
+
+One training each at 1e-3 first, then two more, then 3e-4 and 3e-3 for each.
+
+**Prediction.** Images with everything correct (known: dense layers 79%, soft-argmax 77%, heatmap 99%):
+
+| | The video session | Mine |
+|---|---:|---:|
+| Dense layers, 20 answers | 83 to 90% | 78 to 84% |
+| Soft-argmax, 20 answers | 80 to 88% | 78 to 88% |
+| *yolo_16* | at least 97% | 97 to 99% |
+| *yolo_8* | lower than *yolo_16* | lower by about as much as two centers share a cell |
+| *detr_5* | 90 to 96% | 80 to 95% |
+| *detr_20* | better than *detr_5* | better than *detr_5* |
+
+I expect less from more answers for the dense layers, because all of them read the same 256 numbers, however many there are.
+
+**Refuted if** dense layers or the soft-argmax get within 5 points of the heatmap with 10 or 20 answers.
+
+**Result:** open.
