@@ -9,6 +9,9 @@ better, the two were competing.
 *Corrected on December 24, 2026. The first version said that more training does not help. We had only tested 500 more epochs, and that test
 could not show it. See [Was it really stuck?](#was-it-really-stuck)*
 
+*Corrected on December 25, 2026. For the center counting 4,096 times from the start, we had one training, and it was a lucky one: 94% of the shapes correct. Two
+repeats got 53 and 50%. See [How much should the center count?](#how-much-should-the-center-count)*
+
 ![Average center miss of three trainings each. After the first 1,500 epochs 2.8 to 3.5 px. With four times the parameters 2.4 to 2.9. After 500 more epochs with nothing changed 2.8 to 3.5, and with both errors counting 4,096 times 3.1 to 3.5. With only the center counting 4,096 times 0.5 to 0.6 px, and 0.3 px if the name does not count at all, but then the names are guesses](images/12_what_unsticks.png)
 
 ## The question
@@ -77,14 +80,14 @@ train longer from the start.
 
 ### How much should the center count?
 
-![Two graphs over the weight of the center, from 1 to 32,768. The average miss falls from 3.21 to 0.31 px. The smallest shapes are named correctly in 99.9, 99.8, 99.7 and 96 percent of the cases up to a weight of 512, then in 83 and 35 percent](images/12_weighting.png)
+![Two graphs over the weight of the center, from 1 to 32,768. The average miss falls from 3.21 to 0.34 px. The smallest shapes are named correctly in 99.9, 99.9, 99.7 and 96 percent of the cases up to a weight of 512, then in 52 and 35 percent. At 4,096 the three trainings are far apart: 83, 36 and 38 percent](images/12_weighting.png)
 
 Trained like this from the start, the center keeps getting better as it counts more, and from a point on the names pay for it.
 Counting 64 times gives 1.2 px with 99.9% of all names right, 512 times gives 1.0 px with 97.5 to 99.8% (three trainings each). So
 counting the center more from the start does as much as four times the training.
 
-The same 4,096 times that worked for a network that had already learned the names cost it names when used from the start: 83% of the
-smallest shapes. [Report 3](03_naming_the_shape.md) shows that names are learned late. If the center counts that much, they
+The same 4,096 times that worked for a network that had already learned the names cost it most of the names when used from the start: 94, 53
+and 50% of all shapes in three trainings, and 83, 36 and 38% of the smallest. [Report 3](03_naming_the_shape.md) shows that names are learned late. If the center counts that much, they
 do not get learned in time.
 
 ### Does the kind of error matter?
@@ -93,7 +96,7 @@ Yes. All of these measure the miss in steps of 4 px and count as they are:
 
 | Error for the center | Average miss | All names | Smallest shapes |
 |---|---:|---:|---:|
-| Squared (MSE) | 0.65 px | 94.3% | 83.1% |
+| Squared (MSE, three trainings) | 0.60 px | 65.6% (94, 53, 50) | 52.3% (83, 36, 38) |
 | Squared up to 4 px, plain beyond (Huber) | 0.37 px | 99.8% | 99.2% |
 | Plain, along x and y (L1, three trainings) | 0.25 px | 99.5% | 98.3% |
 | Square root of the miss | 0.25 px | 99.7% | 98.9% |
@@ -132,9 +135,10 @@ so its weight grows. But when the names are nearly perfect, their error is tiny 
 
 - **The slow network, longer training, bigger networks, learning rates and the ways out of it:** three trainings each, and they agree
   closely.
-- **The weightings and the error functions:** three trainings for the weights 1, 64 and 512 and for the plain error along x and y,
-  one for the others. With 512, one of the three did clearly worse than the others (1.4 px, 97.5% of the names).
-  Differences between neighbors can be chance. The loss of names at the high end is far larger than any spread we have seen.
+- **The weightings and the error functions:** three trainings for every weight, for the squared error and for the plain error along x and y,
+  one for the other error functions. With 512, one of the three did clearly worse than the others (1.4 px, 97.5% of the names).
+  Differences between neighbors can be chance. With 4,096, the first of the three was far better than the other two, so a single training
+  can mislead badly here. The loss of names at the high end shows in all of them.
 - **One network, one task, clean images.** The best weighting depends on the scale of both errors, so the numbers will not
   carry over to another network. The test will.
 - **Learned weights:** three trainings, with the plain form of the method only.
