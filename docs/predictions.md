@@ -2558,7 +2558,17 @@ For each: nothing done, not a single diverse image, 10,000 diverse ones added, t
 
 **Refuted if** either of them gains more than 15 points.
 
-**Result:** open.
+**Result (December 25, 2026): refuted. For the network that sees the whole shape, enlarging the images makes a huge difference.** 1,000 images, only mirrored, three trainings each:
+
+| | 256 px | Enlarged to 640 px |
+|---|---:|---:|
+| *ours* (62) | 46% (45, 44, 49), 0.9 px | 39% (39, 39, 41), 0.6 px |
+| *ours_deep* (80) | 41% (40, 41, 43), 1.2 px | **86%** (89, 81, 88), 0.9 px |
+
+- *ours 38 to 46%:* yes.
+- *ours_deep changes by less than 8 points:* no, it gains 45. "Enlarging adds no information" is true, but it says nothing about how fast a network learns. With the same short training, it now gets the shapes that it only guessed before.
+
+So part of what makes YOLO learn so fast is that it sees 640 px. Why, is open. The same six steps of downsampling now see 51 px of the original image instead of 127, and the coarsest map has 10 x 10 cells instead of 4 x 4.
 
 ## 85. A rare category among many shapes
 
@@ -2776,5 +2786,18 @@ ImageNet as well as from COCO, so it is not that ImageNet never asks where somet
 features do not have that, but a few layers can learn it.
 
 **Refuted if** the last four blocks stay above 2 px. Then the early layers matter for the place.
+
+**Result:** open.
+
+## 97. YOLO with the same long training
+
+**Written:** December 25, 2026, before this training started. Known, one training each: from scratch with 1,000 images and augmentation, YOLO26n gets 100% and 0.41 px after 100,000 images shown. Our network at the same size (92) gets 39% and 0.6 px after 100,000, and 99.6% and 0.09 px after 1.5 million.
+Comparing a long training of ours with a short one of YOLO would not be fair.
+
+**Test.** YOLO26n from scratch, the same 1,000 images, all its augmentations, 1,875 epochs, so 1.5 million images shown. Its early stopping is off, so that the learning rate shrinks to the end. One training.
+
+**Prediction.** 100% of the shapes, and 0.15 to 0.35 px. So it stays behind ours in the center, because its box is trained to overlap well, and a box that is a quarter of a pixel off already overlaps almost perfectly.
+
+**Refuted if** it gets to 0.12 px or less. Then YOLO only needed more time as well.
 
 **Result:** open.
