@@ -2372,3 +2372,27 @@ prediction in 71, at least 85%, is wrong. The question behind this one: are some
 **Refuted if** YOLO with only mirroring stays within 2 points of the full recipe with 100 images. Then its lead has nothing to do with augmentation.
 
 **Result:** open.
+
+## 80. Our network, as large as YOLO
+
+**Written:** December 24, 2026, before these trainings started. The question: YOLO26n has 2.5 million parameters, ours 98,436. How do they compare at the same size? Known: from scratch with 100, 1,000 and 10,000 images, YOLO gets 86, 100 and 100% of the shapes correct, with all its augmentations (one training each), ours 36, 46 and
+97.5%, only mirrored (62, three trainings).
+
+**Test.** The same soft-argmax head on four bodies, the same images, 100, 1,000 and 10,000 of them, once only mirrored and once with YOLO's changes of size, position and color, three trainings each:
+
+| | Every cell sees 31 px | Every cell sees the whole shape (six steps down, four up) |
+|---|---|---|
+| Small | *ours* | *ours_deep*, about 0.2 million parameters |
+| As large as YOLO, about 2.5 million | *ours_wide* | *ours_deepwide* |
+
+YOLO is the comparison, only mirrored (79) and with everything. It enlarges the images from 256 to 640 px, so it also runs at 256 px, only mirrored, with 100 and 1,000 images.
+
+**Prediction.** Shapes correct with 1,000 images, only mirrored:
+- *ours_wide* 45 to 60%: more channels alone hardly help. *ours_deep* 55 to 80%, *ours_deepwide* 60 to 85%. So seeing more counts more than being larger.
+- With YOLO's changes, *ours_deepwide* gets 85 to 97%, and with 10,000 images at least 99%.
+- YOLO, only mirrored, stays ahead of all four with 1,000 images, by at least 5 points.
+- At 256 px, YOLO is worse than at 640 px, by at least twice the distance to the center.
+
+**Refuted if** *ours_deepwide* reaches YOLO within 2 points under the same conditions with 1,000 images. Then it was the size, and nothing about YOLO's design.
+
+**Result:** open.
