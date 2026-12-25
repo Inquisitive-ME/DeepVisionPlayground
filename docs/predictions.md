@@ -3031,7 +3031,16 @@ With only 100 images, *ours_deep_fine* with batch normalization and every cell g
 - Only mirrored, the best rate on the development images for that version was 1e-2, but one of its three trainings failed (93, 94, 65). So the table has the rate next to it, 3e-3.
 - With these augmentations, more parameters don't help in any pair. Only mirrored, they bring 5 points with 4 x 4 cells (45 against 40%).
 
-Still open: batch normalization and every cell on the other networks. So far, only the ones with the finer map had them.
+**Batch normalization and every cell on the other networks,** the same procedure, three trainings each:
+
+| | Best rate | As it is | With both | The three trainings |
+|---|---:|---:|---:|---|
+| *ours_deep_fine*, 16 x 16 cells | 3e-3 | 87% | **98%** | 98, 99, 97 |
+| *ours_deep*, 4 x 4 cells | 1e-2 | 40% | 53% | 43, 42, 73 |
+| *ours* | 3e-3 | 53% | 48% | 43, 50, 52 |
+| *ours_deep*, enlarged to 640 px | 3e-4 | **93%** | 37% | 37, 37, 38 |
+
+So the two only pay off together with the finer map. On the enlarged images they break the network, at every rate from 1e-4 to 3e-3. One training each at 1e-3 to see which one it is, on development images: batch normalization alone 38%, every cell alone 97%. Why, is open. Every cell alone on all four networks follows.
 
 ## 103. What does ImageNet bring, with the best learning rate for every start?
 
@@ -3071,4 +3080,19 @@ the center is.
 
 **Refuted if** the version with the changes is still behind in B at 15 times as long, if C gets closer than 2 times, or if in D the category is learned with less than a quarter of the average on the shape.
 
-**Result:** open.
+**Result of D (December 25, 2026): half of the explanation is wrong.** *ours_deep_fine*, 1,000 images, YOLO's changes, 1,563 steps, three trainings each. The share of the average on the shape and the correct categories are measured on 400 development images:
+
+| | Learning rate | More than half on the shape after | 60% of the categories after | Share on the shape then | Shapes correct at the end (test images) |
+|---|---:|---:|---:|---:|---:|
+| As it is | 3e-4 | 48 to 63 steps | 473 to 611 | 91 to 92% | 87% (91, 88, 83) |
+| Every cell | 3e-4 | 48 to 63 | 473 to 611 | 91 to 93% | 91% (93, 92, 88) |
+| As it is | 1e-3 | 24 to 35 | 660 to 879 | 90 to 93% | 86% (92, 87, 79) |
+| Every cell | 1e-3 | 35 to 48 | 517 to 822 | 90 to 94% | 94% (96, 98, 89) |
+| Every cell and batch normalization | 3e-3 | 48 to 63 | 317 to 431 | 85 to 89% | 98% (99, 99, 97) |
+
+- *Without every cell, fewer than 50% of the categories as long as less than half of the average lies on the shape:* yes. The network finds the shape within the first 4% of the training and learns what it is much later.
+- *With every cell, they pass 50% before that:* no, not in a single training. They get there at the same share, about 90%.
+
+So the weak signal in the beginning is not why every cell helps. It is over long before any version learns the category. The plain version at 1e-3 is the one of 99, which had 93, 53 and 83 with the same seeds. The graphics card does not calculate exactly the same way twice, so one training of it says little.
+
+**A, B and C:** open.
