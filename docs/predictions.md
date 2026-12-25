@@ -1929,3 +1929,27 @@ until it's like 99% correct". Known from 18 and 24: with random colors in 1, 5 a
 **Refuted if** 50% stays below 99%.
 
 **Result:** open.
+
+## 66. The hollow circle, once more: is it the tips of the triangles?
+
+**Written:** December 24, 2026, when these trainings were just starting, before any of them had finished. Richard's questions: "What if we only had big triangles or what if we increased the thickness of the hollow circle?"
+Known from 63: a thin line gets the label that thin things had in the training, a ring stays a triangle most of the time. New, asked of the same networks without any training: a ring of 96 px is a triangle up to a line of 24 px in all three plain
+networks, a rectangle at 40 px, and a circle only when the hole is almost gone. A straight bar is a rectangle from 20 px on.
+What fits: a cell of the last grid sees 31 px. On a line of up to about 24 px it sees both edges of the line at once. In the training, two edges that close and not parallel only exist at the tips of the triangles. On thicker lines, a cell sees one edge only.
+
+**Test.** As in 63 (100,000 images, 15,000 steps, three trainings each, its *plain* version is the comparison):
+- *big_triangle:* triangles only from 80 to 128 px, the other shapes as always
+- *rounded_triangle:* the same big triangles with rounded tips, so that nothing of them is thinner than 20 px
+- *hollow_no_circle:* 1 in 5 rectangles and 1 in 5 triangles is hollow, with lines of any width; circles are always solid
+- *hollow_all:* 1 in 5 of every shape is hollow
+Asked: rings of 96 px with lines of 3 to 48 px, bars and bands without ends of 3 to 40 px, 200 images each, and hollow shapes from the generator.
+
+**Prediction.** From the video session: with big triangles the ring stays a triangle, because they have thin tips, too. With hollow shapes but no hollow circle, it does not become a circle. With all three hollow, it does. Mine:
+- *big_triangle:* rings with lines of 5 to 24 px at least 90% triangle.
+- *rounded_triangle:* the same rings at most 50% triangle on average, and thin bars, too. If the tips are the reason, taking them away has to change the answer.
+- *hollow_no_circle:* less than 30% circle for lines of 5 to 24 px.
+- *hollow_all:* at least 98% circle at every width.
+
+**Refuted if** the ring stays a triangle in more than 80% with rounded triangles. Then it is not the tips.
+
+**Result:** open.
