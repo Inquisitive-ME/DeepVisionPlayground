@@ -3133,7 +3133,12 @@ So the plain network with the finer map only had too little weight on the catego
 **Result of A, from scratch (December 25, 2026):** EfficientNet-B0 with only 100 images, own best rate, three trainings each. With YOLO's changes **94%** (93.6, 93.5, 95.8) at 3e-3, center 0.6 px, only mirrored 58% (61, 53, 59) at 1e-2, 1.7 px. With 1e-3 it was 86 and 46%. Both inside my prediction (88 to 95% and 50 to 65%). The rate for the
 mirrored one is the highest I tried. YOLO has 87% (86, 89, 87) with 100 images and all its augmentations, and learns from 80 of them.
 
-**B:** not needed anymore, 107 answered it. **C, and A pretrained:** open. *Added on December 25, 2026, before it started:* do pretrained weights and augmentations add up with 100 images? EfficientNet-B0 pretrained and with YOLO's changes. The video session expects 97 to 99%, I expect 98 to 99.5%. And 3e-2 once for the mirrored one from scratch.
+**B:** not needed anymore, 107 answered it. **A, pretrained (December 25, 2026):** 100 images, only mirrored, 91.9% (94.7, 91.4, 89.5) at 1e-3, center 1.2 px. I expected 94 to 98%, so no. From scratch with YOLO's changes is better, 94.3% and 0.6 px. The 94% of the first single training were the best of what is now four. From scratch only mirrored at 3e-2: 56%, less than the 62% at 1e-2 on the
+development images, so 1e-2 stays.
+
+**C:** pretrained, 1,000 images, own best rate, three trainings each. The pooled head 99.7% (99.9, 99.6, 99.7), 0.93 px at 1e-2, the grid 99.9% (100.0, 99.9, 99.9), 0.47 px at 1e-3. *At least 3 times as far off:* no, twice. With 1e-3 it was four times, so half of that was the rate.
+
+**Both together:** open. *Added on December 25, 2026, before it started:* do pretrained weights and augmentations add up with 100 images? EfficientNet-B0 pretrained and with YOLO's changes. The video session expects 97 to 99%, I expect 98 to 99.5%. And 3e-2 once for the mirrored one from scratch.
 
 ## 105. What does our small network still need to equal YOLO?
 
