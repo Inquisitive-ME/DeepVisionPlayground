@@ -1886,3 +1886,33 @@ All of them get at least 99.5% of the solid shapes correct.
 | The same tenth, normalized with the mean and spread of the whole ring | 65, 62, 60% | 39, 22, 33% |
 
 So it is not the length. Several directions at once, a long curved piece, and the normalization over the whole image each push it back to triangle. In the training, everything thin was one straight line.
+
+## 64. How do you decide the architecture, and how small can it get?
+
+**Written:** December 24, 2026, before these trainings started. Richard's question: how much downsampling, how many layers per step, how many parameters in each layer, how fine the output, do residual connections help, and how small
+can it really get? We never tested our own choice: four convolutions with stride 2 and 16, 32, 64, 128 channels were the simplest encoder that worked. Every version was run for 60 steps before, only to see that it runs.
+
+**Test.** The averaging network (98,436 parameters) with one thing changed at a time. 100,000 images, 15,000 steps with 100 images, three trainings each, and in every round all versions see the same images in the same order. Scored on 2,500
+new images in each of four size groups. *Solved* as always: at most 2 px off (median) and at least 99% of the shapes correct in every size group, in all three trainings.
+- *Grid:* the same four layers, only fewer or longer strides, so that 64, 32, 8 or 4 cells per side are left instead of 16. And five or six steps instead of four.
+- *Layers per step:* 2, and 3, 5 or 9 (12, 20 and 36 layers in total), these three plain and with residual connections
+- *Channels:* starting with 2, 4, 8 or 32 instead of 16 (1,724, 6,468, 25,028 and 390,404 parameters), and 56 in every layer
+- *Filters:* 5 x 5, and separable ones as in MobileNet, with 16 (13,764 parameters) and 32 channels at the start (49,028)
+- *The three smallest again, trained four times as long,* to tell "cannot" from "not finished"
+- *The two smallest with only the center, and only the shape,* to see whether the two jobs take channels away from each other
+- *Upsampling:* the map network (184,086 parameters) with an output of 16, 32, 64, 128 and 256 cells
+
+**Prediction, and why.**
+- *Grid:* 64, 32, 16 and 8 cells solve it, 4 do not. The center goes first, and with the smallest shapes, because a shape that lies inside one cell gets that cell's middle as its center. Then the miss should grow with the size of a cell compared to the shape.
+- *Five and six steps:* solved, but the center is not better than with four.
+- *Layers:* 12 layers solve it with and without residual connections, and residual ones bring less than 20% in the center. With 36 layers, the plain network needs at least twice as many steps to 95% correct, or does not solve it, and the residual one solves
+  it. If it is about learning, as the ResNet paper says, its error on the training images is higher, too, and at the start less of the error reaches the first convolution than in the residual one.
+- *Channels:* 8 at the start still solve it, at the latest with four times the training. 4 do not, even then. The shape category goes first, and with the smallest shapes. The center stays under 2 px even with 2 channels at the start.
+- *One job only:* the smallest network gets at least 3 points more of the shapes correct when it does not have to find the center.
+- *The same number of channels everywhere* and *5 x 5 filters* change the center by less than 30%, and both solve it.
+- *Separable:* 32 channels solve it, 16 do not.
+- *Upsampling:* from 32 cells on, it is solved. 256 cells are less than 20% closer than 64, and take at least twice as long to train.
+
+**Refuted if** the plain network with 36 layers is as good as the residual one and learns as fast. Then residual connections are not needed here, as long as there is a normalization. And the guess about small networks is refuted if the center breaks first.
+
+**Result:** open.
