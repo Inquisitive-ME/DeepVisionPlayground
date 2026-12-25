@@ -3397,7 +3397,11 @@ starts in the middle of its cell. If the start is the reason, it gets within 1.5
 
 *Step 5 should gain more on step 4 with fewer images:* yes, 3.7 instead of 1.4 points. But the large difference is the dense layers: with a tenth of the images, they lose 34 points, YOLO's grid loses 9. Only 1e-3 so far.
 
-**Why step 3 helps:** open.
+**Why step 3 helps (December 25, 2026):** *dense_middle_8* starts every answer in the middle of its cell, but still says where in the whole image the shape is: 86.7% (86.6, 86.6, 86.9), three trainings. That closes 2.0 of the 6.4 points between step 2 (84.7%) and step 3 (91.1%).
+- *The start is the reason (within 1.5 points of step 3):* refuted. *It closes less than half of the gap:* yes, about a third.
+- So the rest, 4.4 points, comes from the scale: the same change of an output moves the answer an eighth as far, so it can be more precise. That is what is left between the two, not a test of its own.
+
+**Rates for 10,000 images:** steps 2 and 5 at 3e-4 and 3e-3, open.
 
 ## 112. Do ImageNet networks go by texture? The known test, with finished networks
 
