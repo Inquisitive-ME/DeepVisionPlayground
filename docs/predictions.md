@@ -2166,3 +2166,20 @@ trainings, the same images and scores as in 64. Compared with the networks of 64
 **Refuted if** YOLO without augmentations still gets at least 98%, or if our network gains less than 15 points. Then it is something else in YOLO.
 
 **Result:** open.
+
+## 72. Can the tiny network learn hollow shapes and noise, too?
+
+**Written:** December 24, 2026, before these trainings started. Known from the first of the three trainings of 70: it solves the task with 980 parameters, turned ellipses and jagged circles are circles in 100%, and the hollow circle is one, too, which I had not expected. But hollow rectangles are circles in 96 to 99%, so
+everything hollow is a circle to it. The reason can be calculated: one of the four numbers says how heavy the ends of a shape are, 5.3 for a solid circle, 5.6 for a rectangle and 6.4 for a triangle. With an outline of 5 px it is 4.0 for a circle and 4.2 for a rectangle, both on the far side of the circle. And with
+noise of 25 levels it is 5.5 px off and never says circle correctly.
+
+**Test.** The same network, three trainings each: 1 in 5 images with a hollow shape (*hollow*), half of the images with noise of 25 levels (*noise*), and both. 1,000 questions per shape: solid, hollow, with noise, and hollow with noise.
+
+**Prediction.**
+- *hollow*: hollow circles, rectangles and triangles at least 95% correct in at least two of three trainings, solid shapes still at least 98%. The numbers for it are there, 980 parameters are enough.
+- *noise*: shapes with noise at least 90% correct and at most 1 px off. Clean ones get a little worse, but stay at least 97% correct.
+- *both*: hollow shapes in noise stay below 90%. The first two convolutions only see 5 px, and thin lines disappear in the noise.
+
+**Refuted if** *hollow* names hollow rectangles correctly in less than 80%. Then the numbers I built in are not enough.
+
+**Result:** open.
