@@ -3,6 +3,8 @@
 We train a network on images whose shape is always in the left half. Then we test it on the whole image. Does it still find the
 shapes on the right?
 
+This belongs to the video [My Neural Network Only Works on Half the Image](https://youtu.be/epaw307K0N8).
+
 ## Run it
 
 [Set it up](../README.md#set-it-up-once) first. Then train two networks on the same images, about 4 minutes each on an RTX 3090:
