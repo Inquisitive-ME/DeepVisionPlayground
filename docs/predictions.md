@@ -2102,3 +2102,19 @@ trainings, the same images and scores as in 64. Compared with the networks of 64
 **Refuted if** it does not solve the task in any training, or if turned ellipses are circles in less than half of the cases.
 
 **Result:** open.
+
+## 71. Is it YOLO, or its augmentations?
+
+**Written:** December 24, 2026, before these trainings started. YOLO26n, trained from scratch on 1,000 images, gets 100% of the shapes correct and is 0.41 px off (54, one training). My prediction there was that nobody solves it from scratch with 1,000 images, so that is refuted. On the same images, our averaging network gets
+46% of the shapes correct and EfficientNet-B0 86% (62, 55). But YOLO's default recipe changes every image each time it is shown (four images in one, size, place, saturation, brightness), and the others are only mirrored. It also takes four times as many steps and enlarges the images to 640 px.
+
+**Test.** 1,000 images, from scratch, as long as before: YOLO26n with all of that switched off except mirroring (one training), and our averaging network (three trainings) and EfficientNet-B0 with our head (one) with the same changes as YOLO, except four images in one. And both of ours with 100 images.
+
+**Prediction.**
+- YOLO without its augmentations gets at least 10 points fewer shapes correct.
+- Our network with them gets at least 85% instead of 46%, EfficientNet at least 95% instead of 86%.
+- With 100 images, our network stays below 60%, even with them.
+
+**Refuted if** YOLO without augmentations still gets at least 98%, or if our network gains less than 15 points. Then it is something else in YOLO.
+
+**Result:** open.
