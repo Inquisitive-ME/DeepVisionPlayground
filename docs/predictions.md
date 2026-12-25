@@ -2551,3 +2551,36 @@ anything inside the patches yet. The open question: is the shape still in these 
 **Refuted if** a large body gets at least 95%. Then the average colors are enough for the shape, too, and the edges inside the patches are not what the transformer was missing.
 
 **Result:** open.
+
+## 90. Which part of the first step makes a small transformer so slow?
+
+**Written:** December 25, 2026, before these trainings started. Known: with 16 px patches and one linear layer, 1,500 epochs name 49 to 53% of the shapes. With four small convolutions instead, 100% after about 90 epochs. But the convolutions change several things at once: they normalize and have activations, they are deeper, they
+see 31 px instead of 16, and they use the same weights at every place inside a patch.
+
+**Test.** The same transformer, 1,500 epochs with new images, three trainings each. Only the first step changes:
+- *act*: one linear layer per patch, then a group normalization and a ReLU.
+- *1x1*: the same with a second layer and another normalization and ReLU.
+- *overlap*: one linear layer, but every patch is 32 px wide, one every 16 px.
+- *inside*: four 2x2 convolutions with stride 2. They never look outside of their own 16 px patch, but use the same weights everywhere inside it.
+- *conv_plain*: the four convolutions without normalization.
+
+**Prediction.**
+- *inside* gets at least 95%, although it sees no more than a patch. So what matters is that the weights are shared inside the patch.
+- *act* and *1x1* stay below 75%. *overlap* gets 55 to 80%, in spite of 300,000 more parameters.
+- *conv_plain* gets at least 98%.
+
+**Refuted if** *inside* stays below 75%, or if *act* or *1x1* gets at least 95%. Then it is not the sharing, but the wider view, the normalization or the depth.
+
+**Result:** open.
+
+## 91. Or does its learning rate drop too early?
+
+**Written:** December 25, 2026, before these trainings started. The question comes from the video session. Known: the four times longer training of the transformer with patches names 83 to 89% after 1,500 of its 6,000 epochs, when its learning rate is still high. The normal one ends at 49 to 53% there, because its rate has shrunk to zero.
+
+**Test.** 1,500 epochs with a constant learning rate of 3e-4, two trainings.
+
+**Prediction.** 75 to 90% of the shapes, on average over the last 50 epochs. So part of "it needs four times as long" is only the learning rate. The center is worse than with a shrinking rate.
+
+**Refuted if** it stays below 65%.
+
+**Result:** open.
