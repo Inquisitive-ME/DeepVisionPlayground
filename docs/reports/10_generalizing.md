@@ -1,166 +1,196 @@
-# 10. What does it mean to generalize, and is the answer always more data?
+# 10. What does it take to generalize, and is the answer always more data?
 
-> **Draft.** The numbers below are a first look: mostly one training run each, on test images we used while
-> exploring. The full set, with three runs each, is still training.
+> **Draft.** Numbers in double brackets are placeholders until all 75 trainings are scored on unused test images.
 
-**Short answer: a network generalizes along the lines of what it actually learned, which may not be what you
-think it learned.** Ours was trained on filled rectangles, circles and triangles. It finds the middle of
-hexagons, cups and stars it has never seen, to within about 1 px. But draw the outline of a rectangle, a shape
-it knows perfectly, and it often cannot find or name it. It never learned "shape". It learned "the middle of a
-patch of a different color".
+**Short answer: a network generalizes along the lines of what it learned, and that can be something else than you
+think.** Ours was trained on filled rectangles, circles and triangles. It finds the center of hexagons, cups and stars it
+never saw, to within [[1 px]]. But give it the outline of a rectangle, and it finds [[61%]] of them and predicts the correct shape
+category for [[40%]]. It did not learn "shape". It learned "the middle of a patch in a different color".
 
-**More data is one way out of three, and not always the best.** Showing it the missing variety works.
-Changing the pictures at random during training (augmentation) works nearly as well whenever the change can be
-made from the picture alone. And knowing something about the problem can work best of all: a few lines of
-code that clean up the picture first fixed almost every failure here *without any training*. Until the
-pictures broke a rule that the code relied on.
+**More data of the same kind does not change that. More diverse data does, and there are two other ways:**
 
-![Nine kinds of test images with the answers of a network trained only on plain filled shapes. It is right on plain images and finds new shapes, but calls outlined rectangles and circles triangles, and loses huge shapes](images/10_changed_images.png)
+- **Augmentation** was as good as diverse training images whenever the change can be made from the image alone.
+- **Preprocessing,** built on what we know about the images, repaired nearly every failure with no training at all, until
+  the images broke one of its assumptions.
+
+![Nine kinds of test images with the predictions of a network trained only on plain filled shapes. It is correct on plain images and finds new shapes, but predicts triangles for outlined rectangles and circles, and misses huge shapes](images/10_changed_images.png)
 
 ## The question
 
-"It generalizes" can mean very different things:
+"It generalizes" can mean two things:
 
-1. **New images of the same kind.** The network learned a rule rather than a list of answers.
-   [Report 9](09_fixed_vs_unlimited_data.md) is about that, and enough training images take care of it.
-2. **Images of a new kind.** New shapes, new colors, noise, blur, sizes it never saw. Unlimited training
-   images do not help here, if they are all of the old kind.
+1. **New images from the same distribution.** [Report 9](09_fixed_vs_unlimited_data.md) is about that. With 100,000
+   different training images, our networks did as well on new ones as with unlimited data.
+2. **Images from another distribution.** New shapes, colors, angles and sizes, noise, blur, textures. Here even unlimited
+   training images do not have to help, because none of them shows the change.
 
-This report is about the second. Where does a network break, why there, and what can be done about it?
+This report is about the second. Where does a network break, why there, and what helps?
 
 ## What was run
 
-The network is the map model of 184,086 parameters from [report 5](05_training_settings.md), finding and naming
-one shape in a 256 px image: 500 epochs of 1,000 new images each. "Plain" means what all our reports use: one filled
-shape of 20 to 128 px, at any angle, in any color on any other flat color.
+The map network of [report 5](05_training_settings.md) with 184,086 parameters. It predicts the center and the shape
+category of one shape in a 256 px image. Each training is 500 epochs of 1,000 new synthetic images, with a learning rate that
+shrinks to zero.
 
-We trained it on 23 kinds of images, some with less variety than plain and some with more, and tested every
-one on 23 kinds. An answer counts as **found** if it is within 5 px of the center, and as **named** if the shape's
-name is right.
+**Plain images** are what most of our reports use: one filled shape of 20 to 128 px, at any angle, in any color on a
+background of any other color. We trained the network on 25 kinds of images, some less diverse than plain and some more,
+three times each, and tested every one on [[24]] kinds. A center counts as **found** when it is within 5 px.
 
 ## Where networks break
 
-![Two tables of what each network was trained on against what it was tested on, for finding and for naming. Most rows are dark away from what they were trained on. The rows trained with all variation are light almost everywhere](images/10_trained_on_tested_on.png)
+![Two tables of what each network was trained on against what it was tested on, for the center and for the shape category. Most rows are dark away from what they were trained on. The rows trained on all variation are light almost everywhere](images/10_trained_on_tested_on.png)
 
-- **Naming breaks long before finding.** Strong noise, blur, textured backgrounds: the plain network still
-  finds most shapes, and gives many of them the wrong name.
-- **It copes with colors for free.** Plain training images come in all colors, so there is nothing new
-  about any color. Train only on warm shapes on cool backgrounds, and it fails on most others.
-- **Limits in the training images become limits of the network.** Trained on 40 to 64 px only, it loses the big
-  ones. Trained on upright shapes only, it does not know turned ones, as the next graph shows.
+- **The category breaks before the center.** With strong noise, blur or a textured background, the plain network still finds
+  [[...]] of the shapes, and gets the category of [[...]] correct.
+- **But the center is not safe either.** Trained on 40 to 64 px only, the network finds [[14%]] of the shapes of 96 to 128 px.
+  Trained on warm shapes on cool backgrounds only, it finds [[70%]] when all colors appear.
+- **It is independent of color for free,** because plain training images come in all colors.
 
-### Networks do not know that a turned square is still a square
+### Center: it looks for a patch, not for an outline
 
-All our networks handle turned shapes, so it is easy to believe that this comes for free. It does not. They
-handle them because the training images were full of them.
+A cup it never saw is no problem, and the outline of a rectangle is. So what does the network look for? We drew outlines of
+every thickness, on shapes of every size.
 
-![Names by angle. Trained on upright shapes, rectangles are never named correctly between 15 and 70 degrees, and only return near 90, where they stand straight again. Triangles fail around 60 degrees and upside down. With half the training pictures turned at random, all are right at every angle](images/10_turned_shapes.png)
+![Three graphs. Finding gets worse as the hole gets wider, the same for shapes of all sizes. A faint tint inside the outline brings it back. The shape category depends on how much of the shape is filled, and hollow shapes are predicted to be triangles](images/10_hollow_shapes.png)
 
-Trained on upright shapes, the network does not name a single rectangle right between 15 and 70 degrees. At 90
-degrees it stands straight again, and the names come back. It still *finds* turned shapes, 1 to 2 px off instead of
-under 1. Turning half of the training pictures at random fixes it at every angle.
+- **Only the width of the hole counts** (left). The size of the shape and the thickness of the line make no difference: the
+  curves for four sizes lie on each other.
+- **A faint tint in the hole repairs it** (middle). The hypothesis was that the network needs a patch that differs from its
+  surroundings, however little. So we left the outline alone and tinted the inside. With [[a third]] of the line's color, the
+  share it finds goes from [[4%]] to [[98%]].
+- **The more hollow, the more triangles** (right). Below 30% filled, [[85% to 97%]] of the rectangles are predicted to be
+  triangles. The [[100%]] for outlined triangles says nothing about triangles, then.
 
-### What did it really learn?
+"The middle of a patch that differs from its surroundings" is a perfect solution for filled shapes. Nothing in the training
+images could tell the network that we meant something else. It also explains the new shapes:
 
-Being able to find a cup but not the outline of a square says a lot about what is going on inside. We tested
-that on outlines of every thickness.
+| Trained on filled rectangles, circles and triangles | Hexagon | Cup | Star | Crescent | Ring |
+|---|---:|---:|---:|---:|---:|
+| Average miss of the median, map network | [[ ]] | [[ ]] | [[ ]] | [[ ]] | [[ ]] |
 
-![Three graphs. Finding gets worse as the hole gets wider, the same for shapes of all sizes. A faint tint inside the outline brings it back. Naming depends on how much of the shape is filled, and hollow shapes are called triangles](images/10_hollow_shapes.png)
+### Shape category: one half of the shape is enough
 
-- **Whether it finds a hollow shape depends only on how wide the hole is.** Not on the size of the shape, nor on
-  the thickness of the line: the four curves on the left lie on top of each other.
-- **A faint tint inside the line fixes it.** We expected a strong outline to be enough of a clue. It is not. But
-  color in the inside with a third of the line's color, and large outlines go from almost never found to almost always.
-- **Hollow shapes are "triangles".** Nearly every outlined rectangle and circle is called a triangle. That is why
-  its score on outlined triangles is a perfect 100%, which means nothing.
+Networks are not rotation invariant by default. Ours handle turned shapes because their training images are full of them.
+Trained on upright shapes only, the category falls apart:
 
-  We guessed that it judges shapes by how much of their box they fill: a rectangle all of it, a circle 79%, a
-  triangle half. Then a rectangle filled to 79% should be called a circle. It is not: 82% are still called
-  rectangles and only 5% circles. So that guess was wrong, and we do not know what it goes by.
+![Correct shape categories by angle. Trained on upright shapes, rectangles are hardly ever correct between 15 and 70 degrees, and return near 90, where they stand straight again. Triangles fail around 60 degrees and upside down. With random rotation, all are correct at every angle](images/10_turned_shapes.png)
 
-So the network looks for a patch that differs from its surroundings, and points at the middle of it. For filled
-shapes that is a perfect description of the task, and nothing in the training images could tell it that we meant
-something else.
+Between 20 and 70 degrees, [[0%]] of the rectangles are correct, and [[...]] are predicted to be triangles. A triangle standing on
+its tip is predicted to be a rectangle. The center survives: [[1 to 2 px]] off instead of under 1.
 
-## Three ways out
+**Why?** A turned rectangle has a tip at the top. A triangle on its tip has a flat edge at the top. If the network only looked at
+the upper end, both mistakes would follow. In the training images that is enough: a tip means triangle, a flat edge
+rectangle, a round end circle. The lower end is not, because upright rectangles and triangles both stand on a flat edge.
 
-![For eight weaknesses, how many shapes are found and named as it is, after training on varied images, after training with augmentation, and with knowledge and no training. The last three are nearly always close together at the right](images/10_three_ways_out.png)
+To test this we joined the upper half of one shape to the lower half of another:
 
-### 1. Train on what is missing
+![Left: six hybrid shapes with their predicted category, which is that of the upper half every time. Right: networks trained on upright shapes follow the upper half in 95% of hybrids. Those trained with random rotation or at all angles differ from training to training](images/10_halves.png)
 
-This always works, if you can get such images. It also stays narrow: a network trained on thin outlines *only*
-finds thick ones, but loses a fifth of the filled shapes and nearly all shapes on textured backgrounds.
+The networks trained on upright shapes follow the upper half in [[94% to 96%]] of the hybrids. This is shortcut learning
+([Geirhos et al., 2020](https://arxiv.org/abs/2004.07780)): the network uses whatever separates the training images, and stops
+there. [Report 3](03_naming_the_shape.md) has more of these shortcuts, among them color.
 
-### 2. Augmentation: make the variety yourself
+**Random rotation repairs the angles, not the shortcut.** With half of the training images turned at random, all three
+shapes are correct at [[99% to 100%]] at every angle. But on hybrids these networks still follow one half, and which one
+differs between trainings. Any end of a turned shape is enough to tell the three apart, so there is still no reason to look at
+the whole.
 
-Change the training pictures at random, half of them each time. **It replaces the real variety when the change
-can be worked out from the picture alone.** New colors, a turn or a zoom need no knowledge of what is in
-the picture, so the result is as good as the real thing. (A turn or zoom also moves the center, so the
-right answer has to move along.)
+## Three ways to repair it
 
-Outlines need a special one: keep only the edges in the picture, and draw them in new colors. That works as well
-as real outlines. The usual ones (noise, blur, contrast) do nothing for outlines.
+![For ten weaknesses, the share of centers found and categories correct: as it is, after training on diverse images, after training with augmentation, and with preprocessing and no training](images/10_three_ways_out.png)
 
-**It only helps as far as it reaches.** This is clearest for the network trained on warm shapes on cool backgrounds:
+### 1. More diverse training images
 
-![Five networks trained on warm shapes on cool backgrounds, with example training images. Without augmentation, or with mild color jitter, they fail on colors unlike their own. With inverted colors they manage the opposite colors but not those in between. Only random color mixing works everywhere](images/10_color_reach.png)
+This works for everything we tried, if you can get such images. It covers what you add, and not much else: trained on thin
+outlines *only*, the network also handles thick ones, but finds [[79%]] of the filled shapes and [[14%]] on textures.
 
-The mild color changes that are standard practice did not help at all here. Inverting the colors teaches it the
-exact opposite of what it knew, and leaves a hole in between. Shuffling red, green and blue covers nearly
-everything, except shapes that are just a lighter or darker version of the background: no shuffle ever
-makes one of those. Mixing the channels at random reaches every combination, and fixes it completely.
+### 2. Augmentation
 
-### 3. Knowledge: fix the picture, not the network
+Augmentation changes the training images at random. We change half of them each time. A rotation or a zoom also moves the
+center, so the label has to move along.
 
-We know things about these pictures that the network was never told. Each can be written down in a few lines of code
-that run *before* the network, and need no training:
+**It replaces diverse images when the change can be made from the image alone.** New colors, angles and sizes need no
+knowledge of what the image shows, and there augmentation comes within [[1 point]] of the real thing. Noise is not the same as a
+textured background, but close: it lifts the category on textures from [[64%]] to [[91%]], against [[98%]] with real textures.
 
-| What we know | What we do with it |
+Outlines need an augmentation made for them: keep only the edges of the image, and draw them in new colors. It reaches
+[[95%]], against [[98%]] with real outlines. Noise, blur and low contrast together reach [[50%]].
+
+**It helps exactly as far as it reaches.** Here the network was trained on warm shapes on cool backgrounds, and tested on
+all colors:
+
+![Five networks trained on warm shapes on cool backgrounds, with examples of their training images. Without augmentation, or with mild color jitter, they fail on colors unlike their own. With inverted colors they manage the opposite colors but not those in between. Only random color mixing works everywhere](images/10_color_reach.png)
+
+What counts is the *difference* between the color of the shape and the background, here "more red, less blue". The graphs sort
+the test images by how similar their difference is to that one.
+
+- **Color jitter** as it is commonly used (brightness, contrast and saturation up to 40%, hue up to 36 degrees) stays close to
+  the original colors. It did not help: [[...]].
+- **Inverting the colors** adds the exact opposite, and leaves a gap for everything in between.
+- **Shuffling the channels** covers nearly everything. What is left are shapes that are only lighter or darker than their background,
+  where it finds [[86%]]: a shuffle never makes one of those from red on blue.
+- **Mixing the channels at random** can make any pair of colors, and works everywhere: [[100%]] found, [[99%]] correct.
+
+[Report 3](03_naming_the_shape.md) shows what a random hue does when the color gives away the category.
+
+### 3. Preprocessing: use what you know
+
+We know things about these images that the network was never told. Each takes a few lines of code before the network, and no
+training:
+
+| What we know | What the code does |
 |---|---|
-| The edge of the picture is background | Whatever differs from it is the object |
-| Neighboring pixels of one surface have the same color | Where they disagree, smooth the picture first |
-| What is inside a closed line belongs to the object | Fill it in |
-| Its colors do not matter | Redraw it in two familiar ones |
-| A bigger or smaller object is still the same object | Bring it to a familiar size, and undo that in the answer |
+| The edge of the image is background | Takes whatever differs from it as the object |
+| Neighboring pixels of one surface have the same color | Blurs the image first where they disagree |
+| What a closed line surrounds belongs to the object | Fills it in |
+| The color does not matter | Redraws the object in one color on one background, both known from training |
+| Size and place do not matter | Moves the object to the middle at 64 px, and converts the center back |
 
-![Eight pictures, and what the network is shown instead: one orange shape of medium size on blue. Outlines are filled, noise is gone, tiny and huge shapes have the same size. In the last one a cup has been taken for part of the shape](images/10_cleaned_pictures.png)
+![Eight images, and what the network gets instead: one orange shape of medium size on blue. Outlines are filled, noise is gone, tiny and huge shapes have the same size. In the last one, a cup has become part of the shape](images/10_cleaned_pictures.png)
 
-With this, the *plain* network finds and names 100% of outlined, faint, multi-colored, tiny (10 to 20 px) and huge
-(180 to 240 px) shapes, and 96% to 98% of those in noise and texture. So do the networks trained on only one color
-scheme, or only one size. It even helps on ordinary pictures: enlarging the smallest shapes lifts their names from 96% to
-100%, which [report 3](03_naming_the_shape.md) could not do by changing the network.
+With this, the *plain* network finds [[100%]] of outlined, faint, multi-colored, tiny (10 to 20 px) and huge (180 to 240 px) shapes
+and predicts [[100%]] of their categories correctly, and [[96%]] in noise and textures. So do the networks trained on one color
+scheme or one size. It even helps on plain images: enlarged to 64 px, the smallest shapes go from [[96%]] to [[100%]].
 
-Taken to its end, knowledge does not need a network at all: [report 1](01_coordinates_vs_heatmap.md) has a
-hand-written finder that beats every network at locating these shapes.
+**Knowledge can also be built into the network.** The averaging network of [report 1](01_coordinates_vs_heatmap.md) does not have to
+learn what a center is, because its answer is an average of positions. It misses new shapes by [[...]], and finds [[97%]] of thin
+outlines. But noise and textures pull at the average, and there it finds [[25%]] and [[8%]].
 
-**It can also be built into the network.** The averaging network from report 1 does not have to learn what a middle
-is: its answer *is* an average of positions. On shapes it never saw it is more exact than the map, and it finds
-97% of thin outlines against 61% to 70%. But on noise and textures, every bit of background pulls at the average, and it
-finds 8% to 25% until the picture is cleaned.
+**Its limit is its assumptions.** We generate these images, so we know their rules exactly. Now put one or two cups next to the
+shape. "Whatever differs from the background is the object" is no longer true, and [[30%]] of the shapes are lost, whichever
+network comes next. We could write a rule for cups, and then one for everything else that is not a shape. Training with
+cups in the images, without a label, takes no rule: [[...]].
 
-**And here is the catch.** We drew these pictures, so we know their rules exactly. Now put a cup or two next to the
-shape, and train a network to ignore them. "Whatever differs from the background is the object" is no longer true:
-after cleaning, 30% of the shapes are lost, whichever network comes next. To repair the rule we would have to
-write down what a cup is, and then what everything else is that is not a shape. That is what examples are for.
+## What diversity costs
 
-## What variety costs
+More diverse images leave fewer of each kind. On plain images, shapes of 20 to 40 px:
 
-*(waiting for the full runs)*
+| Trained on | Epochs | Center, median | Category correct |
+|---|---:|---:|---:|
+| Plain | 500 | [[ ]] | [[ ]] |
+| Filled and outlined | 500 | [[ ]] | [[ ]] |
+| Flat and textured backgrounds | 500 | [[ ]] | [[ ]] |
+| Plain, with noise, blur and low contrast added | 500 | [[ ]] | [[ ]] |
+| All of these | 500 | [[ ]] | [[ ]] |
+| All of these | 1,500 | [[ ]] | [[ ]] |
+| Plain | 1,500 | [[ ]] | [[ ]] |
 
-## So, is the answer just more data?
+[[text]]
 
-Not "more", but "different": a million more plain images would never have taught it outlines. Beyond that, it
-depends on what you know:
+## So, is the answer more data?
 
-- **You can write the rule down:** then do. It costs nothing to train, and works on the first try. But
-  it is a promise about every picture you will ever get.
-- **You know what may change, but not how to undo it:** augmentation. Think through what it can and cannot
-  produce, since it helps exactly that far.
-- **You cannot describe it:** then you need examples of it. This is where most real photographs are.
+| What you know | What to do |
+|---|---|
+| What changes, and how to undo it | Preprocessing. No training, but every assumption has to hold for every image |
+| What changes, but not how to undo it | Augmentation. Check what it can and cannot produce |
+| Only that it varies | Diverse training images, with examples of what is *not* an object |
+
+And before any of that: find out what your network goes by. Hybrids, outlines and a tint took minutes, needed no training,
+and explained the failures that the scores only counted.
 
 ## How sure we are
 
-*(waiting for the full runs)*
+[[text]]
 
 ## Reproduce it
 
@@ -168,3 +198,5 @@ depends on what you know:
 python -m scripts.image_variations configs/image_variations.yaml --write-configs study --seeds 1 2 3
 for f in study/*.yaml; do python -m scripts.run_training --config "$f"; done
 ```
+
+[[rest]]
