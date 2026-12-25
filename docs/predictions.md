@@ -2624,3 +2624,20 @@ see 31 px instead of 16, and they use the same weights at every place inside a p
 **Refuted if** it stays below 65%.
 
 **Result:** open.
+
+## 92. Our network, as large as YOLO, with a full-length training
+
+**Written:** December 25, 2026, before these trainings started. Known: the first of three trainings of 80. The larger bodies are not better, and with YOLO's changes and 10,000 images, *ours_deep* and *ours_deepwide* get only 51 and 42% of the shapes correct. The reason is visible in the training: their error for
+the shape category has hardly moved, 1.05 at the end, and guessing is 1.10. In 54, 62 and 80, every model sees 100,000 images with sets of 100 and 1,000, and 300,000 with the set of 10,000. Our networks normally see 1.5 million, and they learn the center first and the shape late (report 3).
+
+**Test.** The four bodies of 80 with 1,000 and 10,000 images, only mirrored and with YOLO's changes, 1.5 million images long. One training each, two more for whatever is worth telling. The learning rate shrinks over the whole training, as before.
+
+**Prediction.** Shapes correct:
+- With 10,000 images and YOLO's changes, all four get at least 98.5%. The collapse of the two deep ones is gone.
+- With 1,000 images and YOLO's changes, *ours_deepwide* gets 88 to 98%, *ours* 65 to 88%.
+- With 1,000 images, only mirrored, longer training hardly helps, because the networks learn the images by heart: *ours* below 65%, *ours_deepwide* 45 to 80%.
+- So YOLO keeps two advantages: it needs fewer than a tenth of the training steps, and with 1,000 images it doesn't need any augmentation (98.6%).
+
+**Refuted if** *ours_deepwide* stays below 85% with 10,000 images and YOLO's changes. Then it is not the length of the training.
+
+**Result:** open.
