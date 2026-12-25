@@ -3387,7 +3387,17 @@ starts in the middle of its cell. If the start is the reason, it gets within 1.5
 - *The largest step is from 3 to 4:* refuted. It is from 2 to 3, 6.4 points, 15 with five shapes. The video session had expected at most 2.
 - Its count on 400 images: whether the dense layers get 20 or 64 answers, only 8 or 9 of them ever find a shape. Four are responsible for the corners, four for the space in between.
 
-**With 10,000 images, and why step 3 helps:** open.
+**With 10,000 instead of 100,000 images (December 25, 2026), three trainings each, the same length:**
+
+| | Everything correct | With five shapes | Step before | The same step with 100,000 |
+|---|---:|---:|---:|---:|
+| 2. Every answer has its cell | 50.6% (49.6, 51.2, 51.1) | 7% | | |
+| 4. It only reads its own cell | 83.4% (83.2, 83.6, 83.4) | 64% | +32.8 | +10.4 |
+| 5. All cells share their weights | 87.1% (88.2, 85.1, 88.0) | 73% | +3.7 | +1.4 |
+
+*Step 5 should gain more on step 4 with fewer images:* yes, 3.7 instead of 1.4 points. But the large difference is the dense layers: with a tenth of the images, they lose 34 points, YOLO's grid loses 9. Only 1e-3 so far.
+
+**Why step 3 helps:** open.
 
 ## 112. Do ImageNet networks go by texture? The known test, with finished networks
 
