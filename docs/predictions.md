@@ -3238,7 +3238,9 @@ With 64 times the weight, neither gets better anymore, only the center gets much
 - *The video session: the drop of* ours *with YOLO's changes gets smaller at 4 times the weight, but does not disappear:* yes, from 16 to 8 points. At 16 times it turns around, and the changes are ahead by 7. So that the changes hurt our small network was also about the weight, not about too little time.
 - The enlarged images and the finer map get to the same place, 98%. Both give the network more cells on the shape. With 4 x 4 cells, the network can have the category or the center, but not both.
 
-EfficientNet with 4 times the weight is open.
+**EfficientNet-B0 with 4 times the weight (December 25, 2026), three trainings each, own best rate:** with the changes 99.2% (99.4, 99.4, 98.8) at 3e-3, center 0.8 px. With the normal weight it was 98.8%. Only mirrored 97.3% (96.4, 98.4, 97.1) at 1e-2, 0.9 px, before 94%.
+- *Less than 1 point with the changes:* yes, 0.4. *Less than 3 only mirrored:* no, about 3.3.
+- So only mirrored, EfficientNet is ahead of YOLO (94.6%, see 105). With the changes, YOLO stays ahead by 0.8 points, all of it in the smallest shapes (97.0 against 99.9%). EfficientNet sees them at 256 px, YOLO at 640.
 
 ## 108. The learning rate in the published videos, the boxes and the data study
 
