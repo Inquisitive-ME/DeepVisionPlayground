@@ -3140,3 +3140,16 @@ size group. And *ours_deepwide*, which only gets 40% in the short training, got 
 **Refuted if** neither of the two gets the smallest shapes above 97%. Then it is not about time or size.
 
 **Result:** open.
+
+## 106. Does the heatmap network need to go down to 4 x 4 cells?
+
+**Written:** December 25, 2026, before these trainings started. Every step down lets a cell see more of the image, and the heatmap needs cells that see the whole shape: directly on 16 x 16 cells that see 31 px, it gets 11% (76). But a cell can also see 127 px without shrinking the map to 4 x 4, with dilated filters. In the short
+trainings of 98 and 102, that made a big difference: 87 against 40%. The heatmap network in 68 and 76 was trained 15 times as long.
+
+**Test.** *map_fine*: the heatmap network of 76, but the last two steps down and the first two up keep the size. 16 x 16 cells at the coarsest, each sees 127 px, 166,584 instead of 184,120 parameters. The same images, the same full-length training at 1e-3, three trainings.
+
+**Prediction.** Within 0.5 points of the 99.2% completely correct, and at least as close to the center (0.44 px). With a full-length training, the coarse map does no harm that can be measured here.
+
+**Refuted if** it is more than 0.5 points better or worse.
+
+**Result:** open.
