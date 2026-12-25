@@ -2724,3 +2724,17 @@ filter with stride 4 never looks at every fourth row and column: the last filter
 **Refuted if** 8 cells stay more than 2 px off for the smallest shapes. Then it is the number of cells.
 
 **Result:** open.
+
+## 96. How much of a pretrained network has to learn, until the center is exact?
+
+**Written:** December 25, 2026, before these trainings started. The question comes from the video session. Known from 59 (EfficientNet-B0 with our head, ImageNet weights, 1,000 images, one training each): everything trained 100% and 0.47 px, everything frozen 92.1% and 7.57 px. A frozen MobileNetV3 is about 4 px off, with weights from
+ImageNet as well as from COCO, so it is not that ImageNet never asks where something is. While writing this I saw that my "frozen" network kept its normalization and its random skipping of blocks active.
+
+**Test.** EfficientNet-B0, ImageNet weights, 1,000 images, three trainings each: *frozen_still*, where the frozen layers do not change in any way, and the last 1, 2 or 4 of its 9 blocks trained, the rest still.
+
+**Prediction.** *frozen_still*: at least 95% and 4 to 7 px. Last block: 2 to 5 px. Last two: 1 to 2.5 px. Last four: below 1 px and at least 99%. The reason I expect: our head turns a weighted sum of the features into shares with a softmax, and to place the average exactly, a share has to grow like the area of the shape inside the cell. Frozen
+features do not have that, but a few layers can learn it.
+
+**Refuted if** the last four blocks stay above 2 px. Then the early layers matter for the place.
+
+**Result:** open.
