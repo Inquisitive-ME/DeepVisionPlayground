@@ -2063,3 +2063,22 @@ A shape counts as found within 8 px of its center.
 **Refuted if** the soft-argmax with five answers gets as many images completely correct as the heatmap, within 3 points. Then several shapes are no reason against it.
 
 **Result:** open.
+
+## 69. Ten shapes: when does a network beat a rule?
+
+**Written:** December 24, 2026, before the network was trained and before the rule's full test. Richard: "There is no way in my mind a rule doesn't loose when you have multiple objects like how are you going to get your rule to work for 10 objects." Seen before: the rule on 100 images of seven of the eight
+cases, where it got 85% of the images completely correct with touching shapes in one color, and at least 97% in the others. And a quick test by the video session, in which ten separate shapes were no problem for the old rule.
+
+**Test.** Always ten shapes of 20 to 40 px, turned at random, clearly visible (at least 70 levels from the background). Eight cases: separate or touching (heaps of shapes that share a few pixels), each in its own color or all in the same one, clean or with noise of 25 levels.
+- *The rule* is written for this task: by color, or by foreground if all have one color, then touching shapes are separated by a watershed or by cutting at the dents of the outline. Three ways to remove noise. It gets the best of up to 378 settings for every case, chosen on 200 other images.
+- *The network* is the map network of the reports (184,120 parameters), one for all eight cases, 100,000 images, 15,000 steps, three trainings.
+Scored on 1,000 new images of every case. An image is correct if all ten shapes are found within 6 px, with the correct shape, and nothing else.
+
+**Prediction.**
+- Separate shapes: both at least 95% in all four cases, within 4 points of each other.
+- Touching, own colors: both at least 90%.
+- Touching, one color: the network wins, by at least 5 points clean and at least 15 with noise. The rule gets 75 to 90% and 40 to 75%, the network at least 88% and 80%.
+
+**Refuted if** the rule is within 3 points of the network with touching shapes in one color and noise. Then even heaps of ten shapes are no reason for a network.
+
+**Result:** open.
