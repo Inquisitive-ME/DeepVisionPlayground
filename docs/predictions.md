@@ -2301,3 +2301,36 @@ technique and the body at the same time.
 **Refuted if** *average_big* or *dense_big* gets within 3 points of the heatmap. Then the body made the difference in 68, and not the technique.
 
 **Result:** open.
+
+## 77. Ten shapes: a second try for the network
+
+**Written:** December 24, 2026, before these trainings started. Known: the first of the three trainings of 69. The rule wins in all eight cases. With touching shapes in one color it gets 85.7% (clean) and 80.2% (noise) of the images completely correct, the network 53.2 and 50.7%. The network names 99.7% of the shapes it finds
+correctly, but finds only 95% of the touching ones, and 73 showed that it merges shapes whose centers are close. The rule had been improved for this task and got the best of up to 378 settings for every case. The network got one try.
+
+**Test.** The same images and tests. One training each: *long* (four times the training), *wide* (twice the channels, 733,800 parameters), *fine* (128 x 128 cells instead of 64 x 64), *skip* (skip connections from the way down to the way up), *fine+skip*. The best one gets two more trainings.
+
+**Prediction.** Touching shapes in one color: *wide* and *skip* 60 to 80%, *long* and *fine* 70 to 90%, *fine+skip* is the best one, with at least 90% clean and 85% with noise. So it beats the rule there. With separate shapes it gets at least 98%, about as good as the rule.
+
+**Refuted if** none of the five beats the rule on touching shapes in one color, clean or with noise.
+
+**Result:** open.
+
+## 78. Heaps of touching shapes in one color: where does the rule give up?
+
+**Written:** December 24, 2026, before the first result (seen: some of the images). The question comes from the video session.
+
+**Test.** 1 to 30 shapes of 20 to 40 px in one heap, each touching at least one other, all in the same color, half of the images with noise of 25 levels. One network, trained on 100,000 of these images, with the best version of 77, three trainings. Tested on 1,000 images each with exactly 2, 5, 10, 20 and 30 shapes, clean and
+with noise. The rule of 69 gets the best of its settings for each of the ten tests, chosen on 200 other images.
+
+**Prediction.** Images with everything correct, clean:
+
+| Shapes | 2 | 5 | 10 | 20 | 30 |
+|---|---:|---:|---:|---:|---:|
+| Rule | 97% | 91% | 78% | 50% | 25% |
+| Network | 98% | 95% | 88% | 75% | 60% |
+
+The rule loses 3 to 10 points more with noise, the network at most 3. They are level at 2 shapes, and the network is ahead from 10 on.
+
+**Refuted if** the rule is still ahead with 20 or 30 shapes.
+
+**Result:** open.
