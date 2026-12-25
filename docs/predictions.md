@@ -3182,3 +3182,44 @@ trainings of 98 and 102, that made a big difference: 87 against 40%. The heatmap
 - What stays: the 4 x 4 cells have to pay for it with the center, 4.6 px instead of 1.2. The finer map gets both at a weight of 4, and at every weight it is better in both.
 
 64 times the weight follows for both, and *ours*, EfficientNet and the enlarged images are open.
+
+## 108. The learning rate in the published videos, the boxes and the data study
+
+**Written:** December 25, 2026. This is a check without a prediction, after 102 had shown that one learning rate for everybody can be unfair. It was started before 13, 14 and the boxes were recorded. One training at another rate each, more where it moved.
+
+**Published, all with 1e-3, scored on the validation images:**
+
+| | 1e-3 | Other rates |
+|---|---|---|
+| Video 1, stuck center | 3.2 px | 4.2 (3e-4), 3.0 (3e-3), 3.1 px (1e-2), see 47 |
+| Video 2, dense layers trained on the left half | 61, 54, 60 px | 61 px (3e-3), 3e-4 open |
+| Video 3, 5% random colors | 88.5, 80.2, 73.7% | 89.3, 82.1, 84.3% (3e-3), 87.5% (1e-2), 55.5% (3e-4) |
+| Video 3, 1% random colors | 45.8, 45.0, 44.3% | 44.9% (3e-3), 45.4% (1e-2) |
+| Video 4, 20% wrong names, 10,000 images | 69.7, 72.9, 74.4% | 77.3% (3e-3), 73.4% (1e-2) |
+| Video 4, wrong centers, 10,000 images | 7.7 px | 6.7 px (3e-3) |
+
+Nothing here changes what the videos say. The 5% random colors gain 4 points on average, less than the difference between two trainings.
+
+**The data study (57, 81):** 29 sets with 1e-3, 3e-3 and 1e-2, and 3e-2 if 1e-2 was the best. One training each on 3,000 development images (for 1e-3 the first training on the test images), then three with the best rate on the test images. Shapes correct with random colors, before and after:
+
+| | 1e-3 | Best rate | |
+|---|---:|---:|---:|
+| 1,000 diverse and 99,000 similar | 44% | 44% | 1e-3 |
+| 3,000 diverse and 297,000 similar | 46% | 47% | 1e-2 |
+| 10,000 diverse | 99.8% | 99.8% | 1e-3 |
+| 3,000 diverse | 84% | **97%** | 1e-2 |
+| ... and 7,000 similar | 92% | 97% | 3e-3 |
+| Only the 1,000 diverse | 45% | **87%** | 3e-2 |
+| The 1,000 diverse shown 10 times as often | 63% | 84% | 1e-2 |
+| ... 1,000 times as often | 49% | **95%** (99, 93, 92) | 3e-2 |
+| ... weight of 10 in the loss | 48% | 52% | 1e-2 |
+| Only 10,000 of the similar ones left | 59% | 79% | 1e-2 |
+| 10,000 more similar ones | 45% | 41% | 1e-2 |
+| 100, 3,000, 10,000 new diverse ones | 48, 67, 95% | 45, 77, 95% | 1e-2, 3e-3, 1e-3 |
+| Random hue, not one diverse image | 100% | 100% | 3e-3 |
+| Only triangles are blue, 10,000 images: blue rectangles | 51% | 87% (100, 62, 99) | 3e-3 |
+| No blue triangles, 10,000 images: blue triangles | 91% | 99% | 3e-3 |
+| Dense layers, 10,000 diverse and 90,000 similar | 44% | 80% (93, 71, 78) | 3e-2 |
+| Heatmap, the same | 96% | 96% | 1e-3 |
+
+So similar images hurt at every learning rate. But several remedies had looked useless only because of the rate: training on the 1,000 diverse images alone, or showing them much more often. The best rate for these two is the highest one tried, one step further follows, and the other remedies, too.
