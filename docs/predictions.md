@@ -1916,3 +1916,16 @@ new images in each of four size groups. *Solved* as always: at most 2 px off (me
 **Refuted if** the plain network with 36 layers is as good as the residual one and learns as fast. Then residual connections are not needed here, as long as there is a normalization. And the guess about small networks is refuted if the center breaks first.
 
 **Result:** open.
+
+## 65. How many images with random colors until the shortcut is gone?
+
+**Written:** December 24, 2026, after these trainings had started, but before any score was looked at (seen: the first 32 of 1,500 epochs, all still near guessing). Richard's wish: "we shouldn't stop at 10% of the data having random colors we should go
+until it's like 99% correct". Known from 18 and 24: with random colors in 1, 5 and 10% of the images, 43, 84 (one training) and 94% of the shapes are correct on images with random colors.
+
+**Test.** The same training (1,500 epochs of 1,000 new images) with random colors in 20, 30 and 50% of them, three trainings each, and two more for 5%. If 50% does not reach 99%, also 75%. Scored like the others, on 4,000 images.
+
+**Prediction.** From the video session: 97, 98 and over 99%. Mine: 97 to 98.5% with 20%, 98.5 to 99.5% with 30%, at least 99.5% with 50%. The two new trainings with 5% end within 4 points of 84%.
+
+**Refuted if** 50% stays below 99%.
+
+**Result:** open.
