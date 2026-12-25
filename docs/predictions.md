@@ -2544,6 +2544,7 @@ For each: nothing done, not a single diverse image, 10,000 diverse ones added, t
 
 - *One:* yes, both 100% in all three trainings, 0.14 and 0.16 px off.
 - *Always three, 75 to 90%:* the dense layers just above that. The soft-argmax no, below 80% in all three. One of its trainings went badly wrong, with only 72% of the shapes named correctly.
+- The columns have different numbers of shapes. Next to the images with exactly three shapes in the training with 1 to 5, a fixed number helps the dense layers by 3 points (87% there), and the soft-argmax does worse in two of three trainings (85, 68, 87% there).
 - *Sorted helps the dense layers by 0 to 8 points and hurts the soft-argmax:* no, the other way round. It costs the dense layers 15 points and changes nothing for the soft-argmax.
 - Which of its trainings are good or bad is the same with and without sorting. So for the soft-argmax, a lot depends on the random weights at the start.
 
