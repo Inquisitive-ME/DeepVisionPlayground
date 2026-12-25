@@ -2514,6 +2514,7 @@ images. Also the color shortcut with exactly 1,000 diverse images and a random h
 ## 87. YOLOv1 with everything we have learned
 
 **Written:** December 24, 2026, before these trainings started. Known (56, three trainings): the paper's version gets 57% of the images completely correct, one box per cell 93, a 1x1 convolution at the end 98, cross-entropy 81.
+**Correction (December 24, 2026, before the first result):** the paper's version gets 67%, not 57. The 57 belongs to the version without the square root. The prediction below stays as it is.
 
 **Test.** All three changes together, three trainings. The box counting 1, 2, 10 and 20 times instead of 5, one training each. And the repeats of 61, shapes that share a cell.
 
