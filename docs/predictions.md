@@ -1303,7 +1303,19 @@ with one training at up to 10 objects.
 
 **Refuted if** dense layers find more than 90% with 30 objects, or if the grid falls below 95% with 100.
 
-**Result:** open.
+**Result,** December 24, three trainings each. Images with everything correct, average of the three, and in brackets how many of the objects are found:
+
+| Up to | 1 | 3 | 10 | 30 | 100 |
+|---|---:|---:|---:|---:|---:|
+| Dense layers | 100% | 77% (77) | 31% (59) | 13% (56) | 1.5% (40) |
+| Queries | 100% | 94% (98) | 71% (93) | 49% (92) | 27% (93) |
+| Grid | 99.7% | 99.2% (99.9) | 99.1% (100) | 98.4% (100) | 95.4% (100) |
+| Map | **100%** | **100%** (100) | **100%** (100) | **100%** (100) | **99.9%** (100) |
+
+- *As predicted:* grid and map find practically everything, up to 100 objects. All four sit on the same first layers, so this is about how they answer, not about the size of the network.
+- *Wrong:* dense layers and queries do better with many objects than I thought. Dense layers find 59% with up to 10 and 40% with up to 100, not under 40 and under 10. Queries find 93% with up to 100, not under 70.
+- *Wrong:* objects do not keep changing their output. With dense layers and 10 objects it is 8 to 10% from one check to the next in the first half of the training, not at least 30, and 2% in the second half. With queries it is 27 to 43%, although they do much better. So that is not what makes it hard. The next idea is
+  tested in 68: a fixed output has to choose its object by place or by look, and goes wrong where another one has to take over.
 
 ## 44. Four ways to write down a box
 
@@ -1633,7 +1645,15 @@ and 2%. The curves of the last two were still rising at the end.
 
 **Refuted if** dense layers get everything right in more than 90% of the images with up to 10 objects. Then they only needed more training.
 
-**Result:** open.
+**Result,** December 24, one training each. Images with everything correct, after 15,000 steps (average of three) and after 60,000:
+
+| Up to | 3 | 10 | 30 | 100 |
+|---|---:|---:|---:|---:|
+| Dense layers | 77 → 79% | 31 → 38% | 13 → 20% | 1.5 → 3.7% |
+| Queries | 94 → 98.3% | 71 → 71% | 49 → 53% | 27 → 50% |
+
+So no, more training is not what dense layers are missing. As predicted, neither reaches the grid from 10 objects on, and dense layers stay below 60% with 10. *Wrong:* I expected them to find at least 90% with up to 3 objects and 65 to 85% with 10. They find 78 and 60%, hardly more than before. The queries find 99.4% with 3 and 98.0% with 100 as
+predicted, but only 94.4% with 10 and with 30, where I expected 98 and 96%.
 
 ## 54. How do established models do on our shapes?
 
