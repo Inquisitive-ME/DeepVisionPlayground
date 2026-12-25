@@ -2110,7 +2110,34 @@ A shape counts as found within 8 px of its center.
 
 **Refuted if** the soft-argmax with five answers gets as many images completely correct as the heatmap, within 3 points. Then several shapes are no reason against it.
 
-**Result:** open.
+**Result,** December 24, three trainings each, average of the three:
+
+| | Center off (median) | IoU of the box | Images with everything correct | With 1 / 2 / 3 / 4 / 5 shapes |
+|---|---:|---:|---:|---|
+| *one*, dense layers | 0.21 px | 0.971 | 100% | |
+| *one*, soft-argmax | **0.15 px** | 0.973 | 100% | |
+| *one*, heatmap | 0.28 px | 0.966 | 99.9% | |
+| *upto5*, dense layers | 2.7 px | 0.795 | 49% (52, 44, 50) | 91 / 71 / 48 / 24 / 7% |
+| *upto5*, soft-argmax | 2.3 px | 0.771 | 54% (54, 52, 56) | 90 / 74 / 55 / 34 / 15% |
+| *upto5*, heatmap | **0.48 px** | **0.942** | **99.0%** (99.3, 99.1, 98.6) | 100 / 100 / 100 / 99 / 97% |
+| *always3*, dense layers | 3.1 px | 0.779 | 49% (47, 53, 48) | |
+| *always3*, soft-argmax | 2.2 px | 0.775 | 64% (66, 60, 66) | |
+| *always3*, heatmap | **0.44 px** | **0.947** | **99.3%** (99.3, 99.5, 99.1) | |
+
+- *As predicted:* with one shape it does not matter for the box which one it is. With several, the heatmap wins clearly, and the others lose more with every shape. The soft-argmax gains 10 points if there are always three, the heatmap stays the same.
+- *Wrong:* the soft-argmax with five answers finds only 76 to 79% of the shapes, not at least 85, and dense layers get 44 to 52% of the images completely correct, not less than 30. So the two are much closer than I thought. With one shape, two of three soft-argmax trainings are 0.16 px off, just above the 0.15 I had
+  set as the limit. And dense layers gain nothing if the number of shapes is always the same.
+
+**Why do several answers work so badly?** Found afterwards, without a prediction. Two circles turn around each other (24 turns, 60 angles each, three trainings each, trained on *upto5*). If they are identical, the image after half a turn is the same again, so the two answers have to have swapped on the way.
+
+| Both circles found within 6 px | Identical | Two colors |
+|---|---:|---:|
+| Dense layers | 70, 58, 70% | 72, 63, 70% |
+| Soft-argmax | **0, 0, 0%** | 95, 86, 99% |
+| Heatmap | 100, 100, 100% | 100, 100, 100% |
+
+Dense layers sort their answers by place. Where another answer takes over, about 9 times in half a turn, the worse one is 8 to 60 px off (60 is missing), and 3 to 4 px everywhere else. The soft-argmax sorts its answers by look, because a cell only knows what it sees and not where it is. So two identical circles
+are the same to every answer, and in 85 to 90% of these images one answer points at the middle between them. A heatmap has nothing to sort: the place is the answer.
 
 ## 69. Ten shapes: when does a network beat a rule?
 
