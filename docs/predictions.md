@@ -4704,7 +4704,10 @@ So the pull towards the average is real, but it is only a part of the loss.
 - So on these images, neither the dense layers, nor the two boxes, nor the squared errors hold the first YOLO back, when all of them are together. The learning rates 3e-4 and 3e-3 are still running, they can only make these numbers better.
 - Dropout is there against learning by heart, and our 100,000 images don't need that: even without it, 99.6% of the training images and 98.5% of new ones are correct. With few real photos that can be different. The first YOLO was trained on those, and a version without dropout is added to the trainings on PASCAL VOC.
 
-**Result:** open: the other learning rates and amounts of dropout, and test 2.
+**Test 4, real photos, written on December 26, 2026, before the start:** the same network on PASCAL VOC (16,551 photos, 20 categories, ResNet-18 as the first layers, 4,096 hidden units), with 50% dropout and without it, once starting from ImageNet and once from scratch, one training each first. I expect that dropout helps there: 1 to 4 points mAP from scratch,
+and between 1 point less and 2 points more when starting from ImageNet. If it costs 2 points or more in both, the paper would have been better off without it, at least in our small copy.
+
+**Result:** open: the other learning rates and amounts of dropout, and test 2. Test 4.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
 
