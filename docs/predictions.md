@@ -4416,6 +4416,15 @@ The video session measured the areas again (the same 2,000 new images as before,
 
 So with its best rate, the version with self-attention divides the image into small areas, too. "Two ways to give every shape its own answer" above is refuted, at least with one training each.
 
+**Four times the training (60,000 steps), up to 10 shapes, 20 questions, 1e-3, now three trainings each (December 26, 2026):**
+
+| Everything correct | 15,000 steps | 60,000 steps | 60,000, separate images |
+|---|---:|---:|---:|
+| With self-attention | 88.0% | **89.8%** (86.0, 89.0, 94.5) | 90.2% (86.1, 88.6, 96.0) |
+| Without | 69.9% | **73.8%** (67.0, 74.4, 80.1) | 74.2% (69.4, 72.6, 80.6) |
+
+The distance is 16 points instead of 18, without an overlap. I had expected 3 to 10, so self-attention doesn't only make the training faster here. Both gain little from the longer training, and the three trainings of each version differ by 9 to 13 points. The rate 1e-3 was chosen for 15,000 steps, not for 60,000.
+
 **Result:** open: the repeats with up to 100 shapes, and the tests above. Up to 30 shapes is finished.
 
 ## 124. Does the square root help the first YOLO on its own?
