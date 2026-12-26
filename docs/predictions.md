@@ -3672,8 +3672,12 @@ is a clear improvement, and the long trainings keep three layers and one rate. W
 |---:|---:|---:|
 | 15,000 | 52.0% | 49.4% |
 | 30,000 | 74.3% | 71.7% |
+| 60,000 | 86.4% | 86.7% |
 
-**Result:** open, 60,000 and 120,000 steps are running. 240,000 steps with three trainings started early, before the result of 60,000: with 22 points for the first doubling, two doublings in a row below 1 point aren't possible before 240,000 if the second one brings more than a point, too.
+**Repeats of the settings, 15,000 steps, 200 questions, test images (separate images), so far:** loss only at the end 32.9, 36.1 and 27.1% (35.0, 34.3, 28.7), loss after every layer 49.4 and 45.5% (52.0, 46.4), without self-attention 23.9 and 28.3% (24.8, 28.6). So the loss after every layer still brings about 15 points,
+self-attention is worth less than the 10 points of the first pair.
+
+**Result:** open, 120,000 steps are running. 240,000 steps with three trainings started early, before the result of 60,000: with 22 points for the first doubling, two doublings in a row below 1 point aren't possible before 240,000 if the second one brings more than a point, too.
 
 ## 117. Can a network see the cat in the elephant skin without getting worse on normal photos?
 
