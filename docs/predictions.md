@@ -4707,7 +4707,10 @@ So the pull towards the average is real, but it is only a part of the loss.
 **Test 4, real photos, written on December 26, 2026, before the start:** the same network on PASCAL VOC (16,551 photos, 20 categories, ResNet-18 as the first layers, 4,096 hidden units), with 50% dropout and without it, once starting from ImageNet and once from scratch, one training each first. I expect that dropout helps there: 1 to 4 points mAP from scratch,
 and between 1 point less and 2 points more when starting from ImageNet. If it costs 2 points or more in both, the paper would have been better off without it, at least in our small copy.
 
-**Result:** open: the other learning rates and amounts of dropout, and test 2. Test 4.
+**Test 5, few images, asked by the video session, written on December 26, 2026, before the start:** only 10,000 images instead of 100,000, 15,000 steps, own learning rate each, three trainings: 4,096 units with 50% dropout, 4,096 without, and the convolution at the end. If the network learns its images by heart there, dropout should help it, and that would be the reason why the paper has it.
+The video session expects that dropout helps the version with dense layers, and that the convolution stays clearly ahead of both. I expect the same: 2 to 8 points for the dropout, and the convolution at least 3 points ahead of the better one of the two.
+
+**Result:** open: the other learning rates and amounts of dropout, and tests 2, 4 and 5.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
 
