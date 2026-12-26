@@ -4345,6 +4345,10 @@ So 74.5 and 53.0% above are not the best these networks can do, although the com
 - With self-attention it is the opposite of what I expected: far more shapes share one, 47%. The network can hand shapes over to other questions, so it doesn't need to keep them apart.
 - So there may be two ways to give every shape its own answer: many questions that each keep to a small area, or questions that see each other. That comes from one training each, the repeats follow.
 
+**Own learning rates for the tests above, added on December 26, 2026, before their start,** because the video session and the session that reviews the videos both noticed the gap: 1e-3 was chosen with 20 questions, and with 100 questions nobody knows the best rate. So with 100 questions (up to 10 shapes) and with 60 (up to 30), each version now
+gets its own rate, chosen with seed 1 on separate images. The rates go up or down until the best one isn't the last one tried, then seeds 2 and 3 follow with it. This replaces the repeats at 1e-3. I expect 1e-3 to stay the best with 100 questions for both, and less than 6 points between the two versions with the best rates.
+With up to 100 shapes and 3e-3, two more trainings with self-attention start right away, and one with a loss only at the end. The three trainings with 240,000 steps at 1e-3 (without self-attention, and both with 400,000 images) are paused until it's known which rate is better.
+
 **Result:** open: the repeats with up to 100 shapes, 1e-2 with up to 30, and the tests above.
 
 ## 124. Does the square root help the first YOLO on its own?
