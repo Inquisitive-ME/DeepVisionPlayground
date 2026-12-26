@@ -4439,7 +4439,18 @@ But shapes with a question for themselves are missed more often without it, too.
 
 **1e-2 with up to 100 shapes, 200 questions, 15,000 steps (December 26, 2026):** nothing is found, with and without self-attention. So 3e-3 is the best rate for both, and 58.9% (53.2, 54.2, 69.3) with self-attention is final. Without it, two more trainings at 3e-3 are still missing.
 
-**Result:** open: the repeats with up to 100 shapes, and the tests above. Up to 30 shapes is finished.
+**Step 2, up to 100 shapes, 200 questions, 60,000 steps, 1e-3, now three trainings each (December 26, 2026):**
+
+| Everything correct | Test images | Separate images |
+|---|---:|---:|
+| With self-attention | **86.6%** (86.7, 86.6, 86.6) | 85.4% (86.4, 83.8, 86.1) |
+| Without | **70.2%** (72.8, 70.4, 67.4) | 70.1% (70.8, 71.7, 67.9) |
+
+So self-attention matters with up to 100 shapes, too, by 16 points without an overlap, a bit more than the 5 to 15 I expected. After 15,000 steps, nothing of that is visible yet (47.2 and 45.3% at 1e-3). The other mistakes have to be gone first.
+The reason I had guessed in step 1, ten times as much practice for the network without self-attention, is refuted: with up to 10 shapes, four times the training only shrinks the distance from 18 to 16 points.
+Both versions have 1e-3 here, but 3e-3 is the better rate after 15,000 steps. 60,000 steps with 3e-3 are running, one training each.
+
+**Result:** open: 60,000 steps with 3e-3 for up to 100 shapes, and 100 questions with up to 10. Up to 30 shapes is finished.
 
 ## 124. Does the square root help the first YOLO on its own?
 
