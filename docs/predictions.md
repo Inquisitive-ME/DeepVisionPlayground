@@ -4407,6 +4407,15 @@ So about a third of the difference comes from how we count. The rest are boxes t
 
 So the best weight is around 20, not 5, and more than that hurts, more than I expected for 50. With 100, it is worse than the paper's version. The number for 20 with the best removal of doubles comes with seeds 2 and 3.
 
+**Four times the training, 100,000 images (December 26, 2026), one training each,** everything correct (with doubles removed in the best way for each):
+
+| | 15,000 steps, three trainings | 60,000 steps | Its own training images, 60,000 steps |
+|---|---:|---:|---:|
+| Paper's version | 66.6% (77.8) | **83.1% (85.5)** | 86.8% |
+| Best version | 98.4% (99.3) | 99.1% (99.2) | 99.7% |
+
+The paper's version gains 16 points, 8 with the better way of counting. 84 to 90% was my guess, so yes. The distance shrinks from 32 points (as first counted, 15,000 steps) to 14 (60,000 steps, better counted).
+
 **Result:** open.
 
 ## 128. The broad sweep: does one network learn faster, need more images, or need more parameters?
