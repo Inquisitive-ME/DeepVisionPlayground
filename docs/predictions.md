@@ -4228,6 +4228,23 @@ What is left at a missed shape without self-attention: 54, 55 and 66% have a que
 
 Self-attention doesn't matter with up to 100 shapes if the difference after 60,000 steps stays below 3 points with three trainings each.
 
+**Step 1, the shared question with up to 100 shapes (December 26, 2026),** 200 new images with about 10,000 shapes, 15,000 steps, one training each. Two of my three guesses were wrong:
+
+| | With self-attention | Without |
+|---|---:|---:|
+| Shapes that share their question | 13% | 14% |
+| Missed: shares its question with one other shape | 7.2% | 8.1% |
+| Missed: has a question for itself | 0.8% | 1.0% |
+| Missed shapes that share their question | 59% | 58% |
+
+- Only 13 to 14% share, not 20 to 35%. With up to 10 shapes it is 21 to 27%. And less than half of the missed ones have a question for themselves (41 and 42%), not at least half.
+- The shared ones are missed about equally often (1.1 times), as expected. So most mistakes do come from shared questions here, too, but the self-attention doesn't make them fewer yet. Without it, the network handles them far better than with up to 10 shapes (8.1 against 20.4% missed).
+- *A possible reason, not tested:* one image with up to 100 shapes shows ten times as many shapes as one with up to 10. So after the same 15,000 steps, the network without self-attention had ten times as much practice, and may have learned another rule for who takes what. The long training with up to 10 shapes, which is running, tests that: the distance should then become much smaller after 60,000 steps.
+
+
+**Up to five shapes, for comparison (December 26, 2026),** loss after every layer, three trainings each, 2,000 new images. The video session's limit, set before: with more than about 15% that share their question, its sentence "with up to five, two shapes rarely share one" is wrong. It is 6.5% (6.0, 7.1, 6.4) with and 9.8% (7.6, 13.5, 8.2) without self-attention.
+The shared ones are missed equally often there: 11.2% (10.5, 13.2, 9.8) and 11.3% (12.5, 7.0, 14.5).
+
 **Result:** open: A with 60,000 steps, up to 30 shapes, the learning rates, the long training and more questions.
 
 ## 124. Does the square root help the first YOLO on its own?
