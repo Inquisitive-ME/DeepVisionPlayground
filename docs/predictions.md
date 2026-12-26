@@ -4295,3 +4295,52 @@ Also known: the dense layers predict width and height with the box counting full
 - *One map:* the predicted center is 20, 36 and 39% of the way from the middle of the box to the triangle's own center. The map is pulled to where the shape is.
 - *A, own map for the size:* only 5, 5 and 7% of the way. The center's map has 98 to 99% of its weight in the cells that touch the box. The size's own map has only 5, 6 and 8% there, an even map would have 13%: it reads the size mostly from the background around the shape, in all three trainings.
 - *D, four distances:* the average position of the map goes 93, 83 and 90% of the way to the triangle's own center, once it doesn't have to be the middle of the box. The predicted middle is only 2% off that way.
+
+## 127. Why does the paper's version of the first YOLO lose so much?
+
+**Written:** December 26, 2026, before the trainings below started. Known (87): 66.6% of the images completely correct for the paper's version, 98.4% (98.7, 97.8, 98.6) for the best one (one box per cell, a convolution at the end, cross-entropy). The question of the project: do we understand this difference, and would longer training or more images close it?
+
+**Measured first, with the finished networks (three trainings each, 3,000 new images):**
+- *It isn't learned by heart.* The paper's version gets only 70, 69 and 69% of its own training images completely correct (new ones 67, 66, 65%). The best one: 99.6% of the training images, 98.9, 98.5 and 98.8% of new ones.
+- *Half of the extra boxes are the second box of a cell that already answered.* In 14 to 15% of all images, everything is found and named correctly, and only such a box too many is wrong. All others hit the shape, but overlap it by less than half, nine out of ten missed shapes have such a box.
+- *How doubles are removed matters a lot.* We removed a box if it overlaps a more certain one by more than half. With 0.1 to 0.3 instead, and an own cutoff, both chosen on separate images, the paper's version gets **77.8%** (78.3, 77.7, 77.3) instead of 66%. One box per cell 93.3%, cross-entropy 89.4%, no square root 73.0%, convolution at the end 99.0%, the best one 99.3%: they gain a point at most.
+So about a third of the difference comes from how we count. The rest are boxes that aren't precise enough.
+
+**Test.** The paper's version and the best one with 15,000, 60,000 and 240,000 steps and with 100,000 and 400,000 images. For the paper's version at 400,000 images and 60,000 steps: 256 and 4,096 instead of 1,024 hidden units, no dropout, and learning rates 3e-4 and 3e-3. One training each first, three for everything that gets into a video. Always with both ways of counting.
+
+**Prediction** (doubles removed in the best way for each): the paper's version gets 84 to 90% with four times the training, 88 to 95% with sixteen times, and four times the images bring less than 3 points. No dropout brings 2 to 8 points, more hidden units less than 4. The best one stays above 99%.
+
+**Refuted if** the paper's version gets within 2 points of the best one in any of these. Then it was only the training, and not the design.
+
+**Result:** open.
+
+## 128. The broad sweep: does one network learn faster, need more images, or need more parameters?
+
+**Written:** December 26, 2026, before the trainings below started, asked for by the project's owner. Until now, the dense layers and DETR were compared after the same training (15,000 steps, 100,000 images). That may be unfair to one of them. In 122, both turned out to need different things: longer training helps DETR, but the dense layers only with more images.
+Known, three trainings each, images with five shapes completely correct:
+
+| | Dense layers | DETR (20 questions) |
+|---|---:|---:|
+| 100,000 images, 15,000 steps | 65% | 84% |
+| 100,000 images, 60,000 steps | 65% | 92% |
+| 400,000 images, 15,000 steps | 69% (69, 67, 71) | 85% (81, 86, 89) |
+| 400,000 images, 60,000 steps | 81% | running |
+
+So 400,000 images alone change little after 15,000 steps, as expected in 122 (66 to 74 and 83 to 87%), and the opening of the video stays true.
+
+**Test,** one to five shapes. One training each first, then two more for every number that is used:
+1. *Images and length:* 100,000, 400,000 and 1,600,000 images, 15,000, 60,000 and 240,000 steps.
+2. *Learning rate:* a third and three times (DETR: twice) the usual one with 1,600,000 images and 60,000 steps, chosen on separate images.
+3. *Size,* there too, each with two rates: dense layers with 64, 256 and 1,024 hidden units (4, 17 and 67 million parameters), DETR with 64, 128 and 256 numbers per question and with 3 and 6 layers.
+4. *Seen images:* the score on 3,000 of its own training images, for each one. It separates "hasn't learned it yet" from "learned it by heart".
+5. The same for up to 10 shapes afterwards, where the distance is larger (53 against 88%).
+
+**Prediction,** images with five shapes:
+- Dense layers: 60 to 68% with 100,000 images and 240,000 steps, however long it trains. 83 to 88% with 1,600,000 images and 60,000 steps, 89 to 94% with 240,000.
+- DETR: 94 to 96% with 100,000 images and 240,000 steps, 97 to 98.5% with 1,600,000.
+- So DETR stays ahead everywhere, but with the most of everything only by 4 to 9 points. The dense layers need at least four times the images and four times the steps to get where DETR is after 15,000.
+- Size: 1,024 hidden units bring 1 to 4 points with many images and nothing with 100,000. A larger DETR brings less than 1.5 points, a smaller one costs 1 to 4.
+
+**Refuted if** the dense layers get within 2 points of DETR anywhere with the same images and steps.
+
+**Result:** open.
