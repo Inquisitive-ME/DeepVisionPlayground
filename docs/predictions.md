@@ -3828,7 +3828,26 @@ the same measurement for all, an own learning rate for each, three trainings.
 
 **For the ResNet-50, before its first result:** this arm comes right after the normal training. The rates are 0.3 and 1, then 0.1 or 3, because 1 was the best for every arm of the ResNet-18. I expect 45 to 55% shape bias for color and amplitudes together, 25 to 35% for normal, and at most 1 point less on normal photos.
 
-**Result:** open.
+**All arms with ResNet-18 (December 26, 2026), three trainings each, own learning rate:**
+
+| | Learning rate | Normal photos | Shape bias | Cat test: shape correct | texture correct |
+|---|---:|---:|---:|---:|---:|
+| Normal | 1 | 78.7% | 35% | 20% | 37% |
+| Larger crops | 1 | 78.3% | 40% | 22% | 34% |
+| Color | 1 | 79.3% | 46% | 26% | 31% |
+| Random filters | 0.3 | 78.0% (77.9, 77.9, 78.2) | 53% (53.5, 53.4, 52.4) | 29% (29.8, 28.4, 27.9) | 25% |
+| Color and amplitudes | 1 | **79.0%** | 54% | 34% | 29% |
+| Swapped amplitudes | 1 | 78.1% | 56% | 35% | 28% |
+| Color, noise, blur and larger crops | 1 | 77.1% (76.9, 76.9, 77.7) | **68%** (66.5, 68.4, 68.2) | **38%** (36.4, 38.7, 38.4) | 18% |
+
+- *Three arms count as "both"* with ResNet-18: random filters (0.7 points less on normal photos), swapped amplitudes (0.5 less), and color with amplitudes (0.3 more). I expected none of the single ones, so that guess is refuted for this network.
+- *Color, noise, blur and larger crops* has the most shape by far, and more than I expected (35 to 55%), but loses 1.5 points. That is the trade-off of Hermann et al., only smaller here. In the cat test, it is only 3 points ahead of the two together: a large part of its higher shape bias comes from fewer answers that follow the texture (18 instead of 29%),
+not from more cats.
+- Even the best one names the shape in 38% of the images only. "Gets the cat right" is true for four in ten.
+- Still open for these: the learning rate 3 for the arms with 1 as the best one. Only color and amplitudes had it so far (79.1% on the held back photos, less than with 1).
+- The ResNet-50 started, in the order normal, color and amplitudes, color with noise, blur and crops, swapped amplitudes, random filters, color, larger crops.
+
+**Result:** open: ResNet-50, the learning rate 3, painting styles.
 
 ## 118. ImageNet or COCO: do the photos decide what a network goes by?
 
