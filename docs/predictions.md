@@ -4297,10 +4297,10 @@ Self-attention doesn't matter with up to 100 shapes if the difference after 60,0
 
 | | With self-attention | Without |
 |---|---:|---:|
-| 15,000 steps | 47.2% (48.2), three trainings | 46.4% (47.7), one |
+| 15,000 steps | 47.2% (48.2), three trainings: 49.4, 45.5, 46.8 | 45.3% (45.7), three trainings: 46.4, 44.6, 44.8 |
 | 60,000 steps | **86.7%** (86.4), one | **72.8%** (70.8), one |
 
-14 points, inside both guesses (the video session: 5 to 15, mine at first 3 to 12 and this morning 5 to 15). So the training was too short to see it. It also speaks against my idea that self-attention only makes the learning faster: here the distance grows with the training. Two more trainings each follow.
+14 points, inside both guesses (the video session: 5 to 15, mine at first 3 to 12 and this morning 5 to 15). So the training was too short to see it (after 15,000 steps, it is 2 points with three trainings each, and they overlap). It also speaks against my idea that self-attention only makes the learning faster: here the distance grows with the training. Two more trainings each follow.
 
 **Up to five shapes, for comparison (December 26, 2026),** loss after every layer, three trainings each, 2,000 new images. The video session's limit, set before: with more than about 15% that share their question, its sentence "with up to five, two shapes rarely share one" is wrong. It is 6.5% (6.0, 7.1, 6.4) with and 9.8% (7.6, 13.5, 8.2) without self-attention.
 The shared ones are missed equally often there: 11.2% (10.5, 13.2, 9.8) and 11.3% (12.5, 7.0, 14.5).
@@ -4398,6 +4398,14 @@ So about a third of the difference comes from how we count. The rest are boxes t
 **Refuted if** the paper's version gets within 2 points of the best one in any of these. Then it was only the training, and not the design.
 
 **Added on December 26, 2026, before these started, after the box weights in 87:** the box counting 20 times (seeds 2 and 3), 50 and 100 times, and 20 and 50 times with 400,000 images and 60,000 steps. With 15,000 steps I expect 76 to 80% for 20 on average and less than 5 points more for 50. With a weight of 100, the certainty suffers, and the number of boxes is wrong more often.
+
+**The weight of the box (December 26, 2026),** 100,000 images, 15,000 steps, one training each except for x 5, everything correct (with doubles removed in the best way for each):
+
+| The box counts | 5 times | 10 | 20 | 50 | 100 |
+|---|---:|---:|---:|---:|---:|
+| Everything correct | 66.6% (77.8), three trainings | 71.7% | 78.4% | 73.9% (79.9) | 57.5% (60.3) |
+
+So the best weight is around 20, not 5, and more than that hurts, more than I expected for 50. With 100, it is worse than the paper's version. The number for 20 with the best removal of doubles comes with seeds 2 and 3.
 
 **Result:** open.
 
