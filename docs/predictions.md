@@ -4437,6 +4437,8 @@ The distance is 16 points instead of 18, without an overlap. I had expected 3 to
 So the same as with up to 10 shapes: without self-attention, a shape that shares its question is missed about twice as often (1.9 times, with up to 10 shapes 2.8 times). The third training with self-attention is the weak one (75.8% completely correct), and it misses as many shared ones as the networks without.
 But shapes with a question for themselves are missed more often without it, too. Without self-attention, 2.0% more of all shapes are missed, and only half of that (1.0%) are shapes that share their question. So with up to 30 shapes, the shared question explains half of the distance. What the other half is, I don't know yet.
 
+**1e-2 with up to 100 shapes, 200 questions, 15,000 steps (December 26, 2026):** nothing is found, with and without self-attention. So 3e-3 is the best rate for both, and 58.9% (53.2, 54.2, 69.3) with self-attention is final. Without it, two more trainings at 3e-3 are still missing.
+
 **Result:** open: the repeats with up to 100 shapes, and the tests above. Up to 30 shapes is finished.
 
 ## 124. Does the square root help the first YOLO on its own?
