@@ -3608,7 +3608,20 @@ only the shape is left. Our small network from scratch and EfficientNet-B0 pretr
 
 **Refuted if** 16 x 16 cells get at least 98%.
 
-**Result:** open.
+**Result (December 25, 2026), three trainings each:**
+
+| Cells at the end | 16 x 16 | 32 x 32 | 64 x 64 |
+|---|---:|---:|---:|
+| Images with everything correct | 98.9% (98.8, 98.9, 98.9) | 99.0% (98.8, 98.7, 99.4) | 99% |
+| Two circles of 24 px, 32 px apart, both found | 17% (10, 22, 19) | 89% (82, 96, 90) | 96% (94, 98, 98) |
+| The same, 28 px apart | 3% (2, 4, 3) | 49% (30, 68, 50) | 66% (65, 68, 66) |
+| The same, 24 px apart | 0% | 5% (2, 12, 2) | 5% (6, 5, 5) |
+
+- **Refuted:** 16 x 16 cells get 98.9%. Both guesses were too low (88 to 95% and 94 to 98%). In these images, the centers are rarely close enough for it to matter.
+- *The center stays below 1 px:* yes, 0.63 to 0.71 px with 16 x 16 cells and 0.55 to 0.58 px with 32 x 32.
+- *Shapes close together get lost, less than 20% at 24 px:* yes, but the 64 x 64 cells don't find them there either. The difference shows at 28 and 32 px, two cells of 16 px.
+
+So the way back up is there for shapes that are close together, and 32 x 32 cells do most of it. For everything else in these images, 16 x 16 cells would do. The images with two circles are the ones of 75, 400 pairs per distance.
 
 ## 116. Where does DETR end up?
 
@@ -3688,6 +3701,21 @@ is a clear improvement, and the long trainings keep three layers and one rate. W
 
 **Repeats of the settings, 15,000 steps, 200 questions, test images (separate images), so far:** loss only at the end 32.9, 36.1 and 27.1% (35.0, 34.3, 28.7), loss after every layer 49.4 and 45.5% (52.0, 46.4), without self-attention 23.9 and 28.3% (24.8, 28.6). So the loss after every layer still brings about 15 points,
 self-attention is worth less than the 10 points of the first pair.
+
+**All repeats are done (December 25, 2026), three trainings each, test images (separate images):**
+
+| 200 questions, 15,000 steps | Average | The three trainings |
+|---|---:|---:|
+| Loss after every layer | **47.2%** (48.2) | 49.4, 45.5, 46.8 (52.0, 46.4, 46.3) |
+| Loss only at the end | 32.0% (32.7) | 32.9, 36.1, 27.1 (35.0, 34.3, 28.7) |
+| Loss only at the end, no self-attention | 28.4% (29.1) | 23.9, 28.3, 33.0 (24.8, 28.6, 33.9) |
+
+- A loss after every layer brings 15 points, more than the trainings differ.
+- Without self-attention it is 4 points less, but the trainings overlap: the best one without it has 33.0%, the worst one with it 27.1%. Three trainings can't show whether it helps here. The "10 points less" above came from a single pair.
+
+**Dense layers and grid with up to 100 shapes, more rates (December 25, 2026), one training each, test images (separate images):** dense layers with 100 answers 1.4% (1.2) at 3e-3 and 1.2% (1.0) at 1e-2, with 200 answers 1.2% (1.0) at both. The grid 94.9% (95.7) at 3e-3 and 93.8% (92.2) at 1e-2, so its 97% at 1e-3 stays the best. The dense layers fail at every rate.
+
+**Dense layers with up to 10 shapes and four times as many answers, one training:** 55.8% (55.4) at 1e-3, 12.9% (16.5) at 3e-4. Twice as many had 47.8% (50.3). I expected less than 10 more points: 5 to 8, so yes. But four times as many is again the most tried, so the number is doubled until it stops helping, up to 16 answers per shape.
 
 **Result:** open, 120,000 steps are running. 240,000 steps with three trainings started early, before the result of 60,000: with 22 points for the first doubling, two doublings in a row below 1 point aren't possible before 240,000 if the second one brings more than a point, too.
 
