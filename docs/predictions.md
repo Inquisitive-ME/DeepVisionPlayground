@@ -4821,4 +4821,5 @@ Known from the saved answers: there is no pull towards the average (slope 0.99 t
 
 **Prediction:** 0.75 to 0.95 px, so the average over the feature map stays the main reason. **Refuted if** it gets to 0.65 px or less.
 
-**Result:** open.
+**Result (December 26, 2026): no.** Without the dropout, the usual head places the center 1.00 px off (1.02, 0.98, 1.01, median distance, average over the four sizes), with it 0.92 px (0.94, 0.92, 0.92), and our averaging head 0.47 px. The best rate without dropout is 3e-3, by 100.0 against 99.9% correct shapes on the development images. With 1e-2, it was 0.94 px there, so the rate doesn't change the answer.
+It lands a little above the 0.75 to 0.95 px I expected, and far from the 0.65 px that would have refuted our explanation. So the average over the feature map stays the main reason. 20% dropout in front of 1,280 numbers costs nothing here, different from 50% in front of 1,024 in 129.
