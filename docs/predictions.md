@@ -4622,4 +4622,18 @@ So the condition in 127 that refutes our explanation is met: both are within 2 p
 
 **What it means until this is measured:** 66.6% isn't the result of the first YOLO, and none of the differences in 87 between the versions with dense layers can be used, because all of them were measured with too few hidden units for that much dropout.
 
-**Result:** open.
+**Test 3, the wobble (December 26, 2026),** on the finished networks (400,000 images, 60,000 steps, one training each), 600 new images with 3,210 shapes:
+
+| | Edges move with dropout on | Edges off without it (root mean square) | Slope of the size | Overlap |
+|---|---:|---:|---:|---:|
+| 1,024 hidden units, 50% dropout | 4.1 px | 3.7 px | 0.78 | 0.77 |
+| 4,096, 50% dropout | 2.8 px | 1.9 px | 0.93 | 0.88 |
+| 1,024, no dropout | | 0.8 px | 1.00 | 0.96 |
+| Best version, no dense layers | | 0.8 px | 1.00 | 0.96 |
+
+- The edges move 1.5 times as far with 1,024 units, and I expected at least 1.6 times. So a bit less than expected.
+- The slope wasn't written down as an expectation, I found it here: when a shape is 10 px larger, the network with 1,024 units makes its size only 7.8 px larger (measured on the numbers it really learns, the square roots). Small shapes get boxes that are too large, and large shapes too small ones. A network that has to keep the wobble small can do that by pulling all its numbers towards the average.
+- *Can it be undone without training?* A straight line for each of the four numbers, fitted on 1,500 separate images: with doubles removed in the best way, 88.0% becomes 92.9%, and the overlap 0.79 becomes 0.83 (3,000 test images). With the usual limit of 0.5, it gets worse (85.2 to 61.7%), and I don't know why yet. With 4,096 units and without dropout, the line changes nothing.
+So the pull towards the average is real, but it is only a part of the loss.
+
+**Result:** open: tests 1 and 2.
