@@ -4158,7 +4158,22 @@ What is left at a missed shape without self-attention (903 shapes, up to 10): in
 This is a hypothesis from one training each. **The test, written before the second and third trainings are done:** the same on their networks. I expect with up to 10 shapes at least twice as many missed shapes among the shared ones without self-attention as with it, in both, and less than 4% missed among those with a question for themselves. Refuted if the shared ones
 are missed equally often (within a factor of 1.3) in one of them.
 
-**Result:** open: A with 60,000 steps, and the next tests of C.
+**C, up to 10 shapes with 20 questions, now three trainings each (December 26, 2026): self-attention helps clearly, without an overlap.**
+
+| Test images | With self-attention | Without |
+|---|---:|---:|
+| **Everything correct** | **88.0%** (89.8, 83.8, 90.5) | **69.9%** (71.6, 70.0, 68.0) |
+| Separate images | 88.3% (88.7, 84.5, 91.6) | 70.7% (73.3, 70.1, 68.7) |
+| Missed shapes | 2.3% (1.6, 3.5, 1.7) | 6.2% (6.0, 5.5, 7.6) |
+| Second answers | 0.4% (0.5, 0.2, 0.4) | 1.9% (1.5, 2.9, 1.4) |
+
+18 points, as I expected after the first training (at least 10, no overlap). Before it, all of us had expected less than 3. The learning rate is still the one chosen with self-attention.
+
+**The shared question, second and third training:** the direction holds, the size I expected holds only in one of the two. Missed shapes that share their question with one other shape: 11.4% with and 15.8% without self-attention in the second (1.4 times as many), 5.0 and 23.0% in the third (4.6 times). I expected at least twice as many in both.
+Not refuted (the limit was 1.3), but the second one comes close. All three together: 7.2% (5.2, 11.4, 5.0) with and 20.4% (22.4, 15.8, 23.0) without. Shapes with a question for themselves: 0.6 and 1.5%, all below 4% as expected. In all six networks, 71 to 82% of the missed shapes share their question, but only 21 to 27% of all shapes do.
+What is left at a missed shape without self-attention: 54, 55 and 66% have a question that points there but isn't sure enough, 31, 33 and 24% have none.
+
+**Result:** open: A with 60,000 steps, up to 30 shapes, the learning rates, the long training and more questions.
 
 ## 124. Does the square root help the first YOLO on its own?
 
