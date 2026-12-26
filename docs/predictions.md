@@ -4106,6 +4106,22 @@ We expected less than 3 and 0 to 6 points, it is 18 and 21. In the training curv
 - *Four times the training* (60,000 steps) with up to 10 shapes. If self-attention only makes the training faster, the distance is below 3 points then. I expect 3 to 10.
 - *More spare questions:* up to 10 shapes with 100 questions. With up to five shapes, there are four questions for every shape, here only two. If a question without self-attention gets into trouble because its area often has several shapes, more and smaller areas help it: I expect less than 6 points.
 
+**Which shapes are missed (December 26, 2026), a look at these first four trainings, on new images.** Almost all missed shapes have another shape close by: with up to 10 shapes and the next one 28 to 40 px away, 11% are missed without self-attention and 2.5% with it, and 1% or less in both when the next one is more than 60 px away.
+To see why, every shape was also shown alone, in the same image without the others. The question that answers then is the shape's own question. Alone, almost nothing is missed (up to 10 shapes: 0.0% with and 0.8% without self-attention, up to 30: 0.2 and 0.7%).
+
+| Missed shapes, all shapes together in the image | Up to 10, with | Up to 10, without | Up to 30, with | Up to 30, without |
+|---|---:|---:|---:|---:|
+| Has a question for itself | 0.4% | 1.3% | 0.6% | 1.7% |
+| Shares its question with one other shape | 5.2% | **22.4%** | 12.2% | 16.5% |
+| The same, the next shape is 20 to 40 px away | 5.7% | 22.5% | 12.1% | 16.3% |
+| Not shared, the next shape is 20 to 40 px away | 0.9% | 2.8% | 0.8% | 2.2% |
+
+So it isn't the distance: at the same distance, the shapes with their own question are found. A question gives one answer, so when two shapes belong to the same question, another one has to take over. With self-attention, the questions can agree on that, without it that fails far more often. My first guess was wrong, by the way: missed shapes with two half-sure
+questions next to them are the exception (20%), most have none or one.
+
+This is a hypothesis from one training each. **The test, written before the second and third trainings are done:** the same on their networks. I expect with up to 10 shapes at least twice as many missed shapes among the shared ones without self-attention as with it, in both, and less than 4% missed among those with a question for themselves. Refuted if the shared ones
+are missed equally often (within a factor of 1.3) in one of them.
+
 **Result:** open: A with 60,000 steps, and the next tests of C.
 
 ## 124. Does the square root help the first YOLO on its own?
