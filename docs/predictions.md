@@ -4514,7 +4514,7 @@ The paper's version gains 16 points, 8 with the better way of counting. 84 to 90
 
 - Four times the images bring the paper's version 2 points, less than 3 as expected. With them, it gets as many of its own training images correct as new ones, so it isn't held back by the number of images.
 - The weight of the box still helps after the longer training, by 4 points (3 with the better way of counting).
-- The distance to the best version is now 8 to 14 points instead of 32. It is not only the training, so far, but about half of what we first measured was.
+- The distance to the best version is now 8 to 14 points instead of 32. So more than half of it came from too little training, the weight of the box and how doubles are removed. The rest is still there.
 
 **Result:** open.
 
