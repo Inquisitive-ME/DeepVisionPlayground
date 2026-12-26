@@ -3722,7 +3722,23 @@ datasets.
 
 **Details, fixed before any training:** 1,000 photos for every category and dataset, 150 epochs, 50 other photos per category for choosing the rate, 50 for the test. No COCO photo is in both.
 
-**Result:** open.
+**Result (December 25, 2026): refuted, it's not special to ImageNet.** ResNet-50 from scratch, 16,000 photos, three trainings each, 1,200 cat test images. Guessing would be 6% for each:
+
+| Photos | Correct by shape | By texture | Shape bias | New photos, own dataset | ImageNet photos | COCO photos |
+|---|---:|---:|---:|---:|---:|---:|
+| ImageNet | 19.3% | 23.9% | 44.8% (40.5, 49.7, 44.1) | 81.6% | 81.6% | 55.1% |
+| COCO, cut out closely | 21.9% | 23.6% | 48.3% (50.9, 47.8, 46.1) | 72.7% | 67.0% | 72.7% |
+| COCO with more surroundings | 13.2% | 32.9% | **28.7%** (28.1, 26.1, 32.0) | 64.3% | 64.8% | 69.6% |
+
+- ImageNet and COCO are 3.5 points apart, less than two trainings with the same photos. So the test with blurred ImageNet photos isn't needed.
+- *ImageNet 15 to 30%:* no, 45%. The finished ResNet-50 with 1,000 categories and 1.3 million photos has 21% (112). So the number of photos or categories does matter, that wasn't tested here.
+- *With more surroundings, COCO goes back toward ImageNet:* it goes much further, 20 points lower, with the same objects from the same photos.
+- *Each is best on its own dataset:* yes. *ImageNet to COCO loses more:* 26.5 points against 5.7, but COCO photos are harder for every network. On the same photos, the stranger is 17.6 points behind on COCO and 14.6 on ImageNet, so it's about the same.
+- The best rate for COCO with more surroundings was the highest one tried (1.0 with 64.4%, 0.3 with 64.2%). 3.0 follows.
+- These networks are weak in the cat test: more than half of the images are correct neither by shape nor by texture.
+
+**Why do the surroundings matter so much? Written before these trainings:** either the background gives hints (sky, grass and water are surfaces), or the objects are just smaller and sharper there. *Test:* the same two COCO sets, the same objects in the same photos, but everything outside of the object is gray, with the outlines from COCO.
+Own learning rate, three trainings each. *Expected:* the background is the reason, so without it the wide version gets at least 40%. The close one changes by less than 8 points. *Refuted if* the wide version stays below 35%. *A weakness:* some random crops of the wide version only show gray.
 
 ## 119. Why is a weight of 10 not the same as showing the images 10 times as often?
 
