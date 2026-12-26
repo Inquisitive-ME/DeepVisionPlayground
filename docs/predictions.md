@@ -4094,7 +4094,19 @@ and new ones. DETR 92 to 95%. Refuted if the dense layers stay below 72% on aver
 
 **The same with the length of the video, 15,000 steps,** three trainings each for both, written while they were loading, before any result: every image is seen about four times instead of 15. I expect 66 to 74% with five shapes for the dense layers (65% with 100,000 images) and 83 to 87% for DETR (84%), so the opening of the video stays true.
 
-**Result:** open: DETR with 400,000 images, and both with 15,000 steps.
+**All of it (December 26, 2026),** test images, everything correct (images with five shapes), three trainings each except where it says one. "Seen" is the score on 3,000 of its own training images, next to 3,000 new ones:
+
+| | 100,000 images | 400,000 images | Seen and new, 400,000 images |
+|---|---:|---:|---:|
+| Dense layers, 15,000 steps | 86.9% (65%) | 88.5% (69%) | 89.3 and 88.0% |
+| Dense layers, 60,000 steps | 87.5% (65%) | **93.5% (81%)** | 96.3 and 93.5% |
+| DETR, 15,000 steps | 94.2% (84%) | 94.4% (85%) | 94.4 and 94.4% |
+| DETR, 60,000 steps | **97.4% (92%)** | 96.9% (91%), one | 96.4 and 96.5%, one |
+
+**Result: the two are held back by different things.** DETR gets nothing from more images here, only from a longer training. The dense layers get almost nothing from either alone (0 to 4 points with five shapes), but 16 points from both together.
+- With 15,000 steps and 400,000 images, the dense layers hardly know their own training images better than new ones (89 and 88%), so there the training is too short. With 60,000 steps and 100,000 images, they know them by heart (99 and 89%), so there the images are too few.
+- *My guesses:* dense layers 78 to 88%: yes, 81. DETR 92 to 95% with 400,000 images: no, 91 (one training). With 15,000 steps 66 to 74 and 83 to 87%: yes, 69 and 85.
+- *Refuted if the gap with four times the training is below 10 points:* with 100,000 images it is 27, with 400,000 it is 11. So not refuted, but close. The broad sweep (128) goes on from here.
 
 ## 123. When does self-attention help DETR?
 
