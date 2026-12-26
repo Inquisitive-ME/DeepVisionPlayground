@@ -4509,7 +4509,17 @@ So more questions make the areas smaller and fewer shapes are missed, but the se
 *Are second answers hidden among the "made up" ones?* An answer counts as a second one only within 6 px of the center. If answers up to 16 px away from a shape that is already found count, too (measured by the video session, 3,000 test images), then with 20 questions 3.0% of the images have a second answer with self-attention (4.4, 2.1, 2.5) and 10.3% without it (8.7, 14.7, 7.6), without an overlap.
 With 100 questions, it's 4.4% with (one training) and 9.9% without (4.1, 17.1, 8.4). So the pattern stays, and with 100 questions it still needs the repeats.
 
-**Result:** open: 60,000 steps with 3e-3 for up to 100 shapes, and 100 questions with up to 10. Up to 30 shapes is finished.
+**100 questions, up to 10 shapes, final (December 26, 2026),** 15,000 steps, each version with its best rate, three trainings each:
+
+| Everything correct | 20 questions | 100 questions | 100, separate images |
+|---|---:|---:|---:|
+| With self-attention | 88.0% | **88.4%** (87.4, 90.0, 87.7), 3e-4 | 88.2% (87.7, 89.4, 87.5) |
+| Without | 69.9% | **78.3%** (85.1, 70.0, 79.7), 1e-3 | 77.9% (83.4, 72.0, 78.2) |
+
+1e-4 is worse with self-attention (70.0% on the separate images), so 3e-4 is the best rate. The distance is 10 points without an overlap, and I had expected less than 6. So five times as many questions replace half of what self-attention brings, but not all of it. With self-attention, 20 questions are enough, 80 more bring nothing.
+Both versions with the same rate and one training each had said the opposite (82.7 and 85.1%).
+
+**Result:** open: 60,000 steps with 3e-3 for up to 100 shapes. Up to 10 and up to 30 shapes are finished.
 
 ## 124. Does the square root help the first YOLO on its own?
 
