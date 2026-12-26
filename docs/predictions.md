@@ -3763,6 +3763,21 @@ So simple augmentations can make a network go by the shape, that isn't new. But 
 report the shape bias on these images. Golpayegani et al. (2024) compare 39 augmentations on 100 categories, 40 epochs, one learning rate, and give the shape bias only in a figure. I found nobody with at least 50% and at most 1 point less for a ResNet-50 with augmentation. That is the open question here, and what is new is only the comparison:
 the same measurement for all, an own learning rate for each, three trainings.
 
+**First results with ResNet-18 (December 25, 2026), 100 categories, 60 epochs, three trainings each:**
+
+| | Learning rate | Normal photos | Shape bias | Cat test, shape correct |
+|---|---:|---:|---:|---:|
+| Normal | 1 | 78.7% (78.3, 79.0, 78.7) | 35% (34.2, 36.0, 35.3) | 20% (18.4, 20.6, 20.6) |
+| Color | 1 | 79.3% (79.1, 79.4, 79.3) | 46% (44.6, 46.1, 47.4) | 26% (25.4, 25.7, 27.3) |
+| Swapped amplitudes | 1 | 78.1% (78.2, 78.3, 77.9) | **56%** (57.0, 53.7, 57.2) | 35% (35.5, 34.4, 35.8) |
+
+- *Swapped amplitudes count as "both"* so far: at least 50% shape bias, and 0.5 points less on normal photos. I had expected that no single augmentation gets there. The method is by Chen et al. (2021).
+- *Color* is better on normal photos and brings 11 points more shape, a bit more than I expected (less than 10).
+- The normal training has 35%, more than I expected (15 to 30%), and more than the finished ResNet-50 (21%). Fewer categories, a smaller network and smaller images, so the numbers can't be compared with the ones of the papers.
+- **Not final:** the best learning rate is the highest one tried for all three, so 3 is next. ResNet-50 is missing, and three more arms are running.
+
+**Before the start (December 25, 2026):** color and swapped amplitudes together, one of the two by chance for the changed half of every batch. I expect 52 to 60% shape bias and between 1 point less and half a point more than normal.
+
 **Result:** open.
 
 ## 118. ImageNet or COCO: do the photos decide what a network goes by?
