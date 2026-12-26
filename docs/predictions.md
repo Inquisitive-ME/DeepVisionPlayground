@@ -3743,6 +3743,17 @@ self-attention is worth less than the 10 points of the first pair.
 **Dense layers with spare answers, three trainings of the best version so far (December 25, 2026),** test images (separate images). With up to 3 shapes 12 answers: 84.8% (83.0): 85.5, 84.7, 84.1. With up to 10 shapes 40 answers: 54.7% (55.0): 55.8, 52.2, 56.1. With up to 30 shapes 60 answers: 19.3% (17.7): 22.3, 16.4, 19.1; 120 answers are not better there
 (19.2%, separate images 17.2 against 20.8), so 60 are final. All at 1e-3, 3e-4 is far worse everywhere. With up to 3 and up to 10 shapes, four times as many is again the most tried, so 24 and 80 answers are next.
 
+**Final (December 26, 2026): spare answers help up to a point.** Everything at 1e-3, 15,000 steps, images with everything correct on the test images (separate images), averages where there are three trainings:
+
+| Answers per shape | 1 | 2 | 4 | 8 | 16 |
+|---|---:|---:|---:|---:|---:|
+| Up to 3 shapes | 77.2% (77.4) | 79.0% (77.4) | **84.8%** (83.0), three | 86.3% (84.5) | |
+| Up to 10 | 31.6% (31.9) | 47.8% (50.3) | 54.7% (55.0), three | **53.3%** (55.8), three | 50.7% (51.1) |
+| Up to 30 | 12.9% (13.0) | **19.3%** (17.7), three | 19.2% (17.2) | | |
+| Up to 100 | about 1% | about 1% | | | |
+
+Chosen on the separate images with seed 1, bold: 12 answers for up to 3 shapes (85.8 against 84.5% with 24), 80 for up to 10 (56.3 against 55.4% with 40, on the test images both are level), 60 for up to 30. The grid has 99, 99, 98 and 97%.
+
 **So far:** 120,000 steps bring 7.6 more points, so there is no plateau yet. Every doubling cuts the images with a mistake in about half: 48, 26, 14, 6%. If that goes on, 240,000 steps reach about 97%, the score of the grid after 15,000 steps. My guess of 80 to 95% for the plateau would be too low then, and the video session's 75 to 90% is already refuted.
 
 **Result:** open. 240,000 steps with three trainings started early, before the result of 60,000: with 22 points for the first doubling, two doublings in a row below 1 point aren't possible before 240,000 if the second one brings more than a point, too.
