@@ -4471,6 +4471,17 @@ All of that is small, and half of the distance in missed shapes comes from share
 **100 questions, up to 10 shapes, without self-attention, final (December 26, 2026):** with its best rate, 1e-3, three trainings get 78.3% (85.1, 70.0, 79.7), separate images 77.9% (83.4, 72.0, 78.2). So the first training was the best of the three, and "82.7 against 85.1%" above came from it. With 20 questions it was 69.9%, so 100 questions bring 8 points, but the trainings differ by 15.
 The version with self-attention is still open (87.4% with 3e-4, one training, 1e-4 is running).
 
+**What do 100 questions change without self-attention? (December 26, 2026)** Up to 10 shapes, 1e-3, three trainings each, measured by the video session. It had expected more second answers with 100 questions:
+
+| Without self-attention | 20 questions | 100 questions |
+|---|---:|---:|
+| Images with a missed shape | 25.1% (24.2, 22.5, 28.5) | **14.8%** (12.3, 18.3, 13.9) |
+| Images with a second answer for a shape | 9.3% (7.2, 13.5, 7.1) | 9.3% (3.8, 16.1, 8.0) |
+| Radius of an area | 25.1, 26.3, 24.5 px | 15.7, 17.0, 14.8 px |
+| Shapes that share their question | 21 to 27% | 6.9, 10.4, 6.2% |
+
+So more questions make the areas smaller and fewer shapes are missed, but the second answers stay. With self-attention and 100 questions (3e-4, one training so far), 9.7% of the images have a missed shape and 3.3% a second answer.
+
 **Result:** open: 60,000 steps with 3e-3 for up to 100 shapes, and 100 questions with up to 10. Up to 30 shapes is finished.
 
 ## 124. Does the square root help the first YOLO on its own?
