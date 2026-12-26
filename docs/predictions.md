@@ -4093,11 +4093,16 @@ the middle of the box isn't the center of the shape, so there the map has the ha
 - *A, own map:* width and height are read with a map of their own, the center keeps its map.
 - *B, own map and correction:* the same, and the center gets a linear correction like the sides have.
 - *C, correction only:* one map as before, but with the correction. My addition, so that the map and the correction can be told apart.
+- *D, four distances* (added on December 26, 2026, before the start of all four, an idea of the session that reviews the videos): one map as before, no correction, but left, top, right and bottom as distances from the average position, read from the same averaged features. The center that is answered and trained is the middle of this box, so
+the map doesn't have to be in the middle anymore. It is the only one that changes nothing but the way to write down the box.
+
+Also known: the dense layers predict width and height with the box counting fully, too, and their center is off by only 0.46, 0.35 and 0.77 px (rectangles, circles, triangles). So width and height alone can't be the reason.
 
 **Prediction.**
 - *The video session:* A brings the center error for triangles from 3 px to below 1, and the overlap to at least 0.955. B is within 0.005 of the four sides (0.969). If A changes nothing, its explanation is wrong.
 - *Mine:* the same direction. A 0.950 to 0.965, triangles 0.8 to 1.5 px. B 0.960 to 0.970. C helps the center of triangles too, because the correction can move the center away from where the map looks, and lands at 0.945 to 0.960.
+- *D:* the video session expects 0.955 to 0.968, and below 1 px for triangles. Mine: 0.950 to 0.965, and 0.6 to 1.2 px.
 
-**Refuted if** neither A nor B gets within 0.01 of the four sides. Then describing the box by its sides is really the better way for this network.
+**Refuted if** neither A nor B gets within 0.01 of the four sides. If D does and A, B and C don't, describing the box by its sides is really the better way for this network.
 
 **Result:** open.
