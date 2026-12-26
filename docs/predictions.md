@@ -4450,6 +4450,24 @@ So self-attention matters with up to 100 shapes, too, by 16 points without an ov
 The reason I had guessed in step 1, ten times as much practice for the network without self-attention, is refuted: with up to 10 shapes, four times the training only shrinks the distance from 18 to 16 points.
 Both versions have 1e-3 here, but 3e-3 is the better rate after 15,000 steps. 60,000 steps with 3e-3 are running, one training each.
 
+**The shared question on the networks with four times the training, up to 100 shapes (December 26, 2026),** 200 new images with about 10,000 shapes, three trainings each: 11% of the shapes share their question with self-attention and 13% without. Missed when shared with one other shape: 1.5 and 2.1%, with a question for itself: 0.2 and 0.3%.
+All of that is small, and half of the distance in missed shapes comes from shared questions, as with up to 30 shapes.
+
+**What makes an image wrong? (December 26, 2026)** Counted on the test images, three trainings each, share of all images. An image can have both:
+
+| | A shape is missed | A second answer for a shape |
+|---|---:|---:|
+| Up to 10 shapes, 20 questions, 15,000 steps, with | 10% (8, 14, 8) | 2% (4, 1, 2) |
+| Up to 10 shapes, 20 questions, 15,000 steps, without | 25% (24, 22, 28) | 9% (7, 14, 7) |
+| Up to 30 shapes, 60 questions, 15,000 steps, 3e-3, with | 14% (7, 10, 24) | 2% (4, 2, 1) |
+| Up to 30 shapes, 60 questions, 15,000 steps, 3e-3, without | 33% (31, 30, 39) | 18% (11, 25, 17) |
+| Up to 100 shapes, 200 questions, 60,000 steps, with | 10% (11, 9, 12) | 4% (3, 6, 3) |
+| Up to 100 shapes, 200 questions, 60,000 steps, without | 22% (21, 23, 22) | 13% (10, 11, 17) |
+
+- *Without self-attention, many more images have a second answer for the same shape.* That is the usual explanation of what self-attention does in DETR, and it is there: 3 to 8 times as many images.
+- *But missed shapes cost more.* If all second answers are ignored in both versions, the distance only shrinks from 18 to 15 points with up to 10 shapes, from 26 to 19 with up to 30, and from 16 to 12 with up to 100.
+- The cutoff of each network is chosen for the most correct images, so it trades missed shapes against second answers. That is why single trainings differ so much in both.
+
 **Result:** open: 60,000 steps with 3e-3 for up to 100 shapes, and 100 questions with up to 10. Up to 30 shapes is finished.
 
 ## 124. Does the square root help the first YOLO on its own?
