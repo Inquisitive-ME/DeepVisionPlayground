@@ -4391,7 +4391,7 @@ overlap, the error of the covered and of the visible sides, and the width of the
 
 **Refuted if** a distribution is ahead by more than 0.01 on covered rectangles, or if the covered sides are not wider (less than 1.1 times) with DFL. In the second case, the explanation of the video doesn't hold for these networks.
 
-**Result (December 26, 2026), three trainings each with the best rate for each way, 3,000 test images, 2,269 shapes with a covered side, 718 of them rectangles:** the distributions know that a covered side is less certain, but it doesn't help the box.
+**Result (December 26, 2026; the overlaps and errors on covered shapes in this table are too good, see the correction below), three trainings each with the best rate for each way, 3,000 test images, 2,269 shapes with a covered side, 718 of them rectangles:** the distributions know that a covered side is less certain, but it doesn't help the box.
 
 | Way, learning rate | Overlap, covered shapes | Overlap, covered rectangles | Overlap, all other shapes | Error of the covered and the visible sides, rectangles | Width of the distribution, the same sides |
 |---|---:|---:|---:|---:|---:|
@@ -4405,6 +4405,22 @@ overlap, the error of the covered and of the visible sides, and the width of the
 - *The width:* the covered side of a rectangle gets a wider distribution than its visible sides, 1.3 times as wide with DFL and 1.6 times without it. I expected at least 1.3 with DFL. But without DFL it is clearer and not less clear, I was wrong about that.
 - *A weak sign only:* how wide the distribution is and how far off the covered side is have a correlation of only 0.24 to 0.29 for rectangles. So the network knows that a side is covered, but hardly how wrong its guess is.
 - So the explanation of the video holds for hidden sides, but not for blurry ones (9.0 px, the same as sharp ones).
+
+**Correction (December 26, 2026): the hidden side is about 7.4 px off, not 4.7.** The script reads the box from the cell of the true center. With a hidden side, that cell tells how long the shape is. It came out because the video session asked how good the best guess could be: always the same share of the bar (53%, chosen on separate images) is 6.7 px off on the same 718 rectangles,
+and a small network that learned from 45,000 other covered rectangles, with the bar, the visible part and the place in the image, is 6.3 px off. So 4.7 px can't be reached honestly. The session that reviews the videos found the same mistake independently.
+Measured again with the box that the network is most certain about, among those that overlap the shape by more than 0.2, as a real detector would answer (in brackets the three trainings):
+
+| Way | Overlap, covered rectangles | As measured before | Hidden side, rectangles | As measured before | Visible sides | Overlap without a bar, now and before | The hidden side has the widest distribution |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Center and size | **0.864** (0.865, 0.864, 0.862) | 0.897 | **7.3 px** (7.2, 7.3, 7.3) | 4.7 px | 0.5 px | 0.964 and 0.964 |  |
+| One template | **0.864** (0.865, 0.864, 0.864) | 0.896 | **7.2 px** (7.1, 7.2, 7.2) | 4.8 px | 0.5 px | 0.964 and 0.965 |  |
+| Four sides | **0.862** (0.863, 0.865, 0.860) | 0.897 | **7.4 px** (7.4, 7.3, 7.6) | 4.8 px | 0.5 px | 0.965 and 0.965 |  |
+| Distributions | **0.864** (0.863, 0.865, 0.864) | 0.900 | **7.4 px** (7.4, 7.3, 7.4) | 4.7 px | 0.4 px | 0.966 and 0.967 | 94% |
+| Distributions with DFL | **0.864** (0.867, 0.862, 0.863) | 0.898 | **7.4 px** (7.2, 7.4, 7.5) | 4.8 px | 0.4 px | 0.965 and 0.965 | 81% |
+
+- What stays: no way of writing the box is better on a hidden side. The networks are about 1 px worse than the best guess.
+- For shapes without a bar, both ways of measuring give the same overlap within 0.001, so 44, 120 and 126 are fine.
+- Added after the result, asked by the video session: in how many covered rectangles is the hidden side the one with the widest of the four distributions? See the last column, chance would be 25%. So the network does show which side it can't see.
 
 ## 126. Four sides, or just more maps?
 
