@@ -4396,6 +4396,26 @@ I expect 88 to 93% with self-attention (86.7% at 1e-3) and 78 to 88% without it 
 
 25 points without an overlap, and 1e-2 is worse for both, as expected. At 1e-3 it was 74.5 and 53.0%, so the better rate helped both, and the distance even grew from 21 to 25 points.
 
+**100 questions, up to 10 shapes, more rates (December 26, 2026), seed 1,** separate images (test images):
+
+| | 3e-4 | 1e-3 | 3e-3 |
+|---|---:|---:|---:|
+| With self-attention | **87.7%** (87.4) | 82.5% (82.7) | nothing found |
+| Without | 70.3% (70.0) | **83.4%** (85.1) | nothing found |
+
+With self-attention, 3e-4 is the best rate so far, so 1e-4 follows there. I had expected 1e-3 to stay the best for both. The 47% of shared questions and the areas with a radius of 35.0 px above came from the network with 1e-3, so they aren't the ones that count.
+The video session measured the areas again (2,000 other new images, only the processor):
+
+| | Learning rate | Questions that find shapes | Radius of an area |
+|---|---:|---:|---:|
+| With self-attention, 20 questions, three trainings | 1e-3 | 20 | 31.5, 32.4, 30.9 px |
+| Without, 20 questions, three trainings | 1e-3 | 20 | 25.1, 26.3, 24.5 px |
+| With, 100 questions, one training | 1e-3 | 26 | 35.0 px |
+| With, 100 questions, one training | 3e-4 | 45 | **17.5 px** |
+| Without, 100 questions, one training | 1e-3 | 44 | 15.7 px |
+
+So with its best rate, the version with self-attention divides the image into small areas, too. "Two ways to give every shape its own answer" above is refuted, at least with one training each. The questions that find shapes were 47 without self-attention in the first measurement and 44 here, on other images.
+
 **Result:** open: the repeats with up to 100 shapes, and the tests above. Up to 30 shapes is finished.
 
 ## 124. Does the square root help the first YOLO on its own?
