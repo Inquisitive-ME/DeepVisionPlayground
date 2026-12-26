@@ -4746,7 +4746,19 @@ The video session expects that dropout helps the version with dense layers, and 
 
 **Learning rates for test 1 (December 26, 2026), seed 1, 1,500 separate images:** 4,096 units with 50% dropout get 95.1, 96.6 and 90.9% with 3e-4, 1e-3 and 3e-3, so 1e-3 is the best and 96.1% is final. 1,024 units without dropout: 99.3% with 3e-4 and 98.4% with 1e-3, 3e-3 is running.
 
-**Result:** open: the other learning rates and amounts of dropout, and tests 2, 4 and 5.
+**How wide does a layer with 50% dropout have to be? (December 26, 2026),** 400,000 images, 60,000 steps, 1e-3, one training each. The first line was planned in 127:
+
+| Hidden units, 50% dropout | Everything correct (doubles removed in the best way) |
+|---|---:|
+| 256 | **14.0%** (25.2) |
+| 1,024 | 85.2% (88.0) |
+| 4,096, as in the paper | **99.1%** (99.1) |
+| 1,024, no dropout | 99.4% (99.4) |
+
+In 127, I had expected less than 4 points from more units. With 256, the network gets only 13.9% of its own training images completely correct, so it can't learn the positions, however long it trains. With 1,024 units and 3e-3 instead of 1e-3 it is 75.3%, so the learning rate wasn't the reason either.
+*10% dropout* with 1,024 units after the normal training: 97.3% (98.2), one training. I expected 92 to 97%.
+
+**Result:** open: 25% dropout, 4,096 units without it, and tests 2, 4 and 5.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
 
