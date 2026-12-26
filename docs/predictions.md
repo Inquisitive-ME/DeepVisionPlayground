@@ -4823,3 +4823,13 @@ Known from the saved answers: there is no pull towards the average (slope 0.99 t
 
 **Result (December 26, 2026): no.** Without the dropout, the usual head places the center 1.00 px off (1.02, 0.98, 1.01, median distance, average over the four sizes), with it 0.92 px (0.94, 0.92, 0.92), and our averaging head 0.47 px. The best rate without dropout is 3e-3, by 100.0 against 99.9% correct shapes on the development images. With 1e-2, it was 0.94 px there, so the rate doesn't change the answer.
 It lands a little above the 0.75 to 0.95 px I expected, and far from the 0.65 px that would have refuted our explanation. So the average over the feature map stays the main reason. 20% dropout in front of 1,280 numbers costs nothing here, different from 50% in front of 1,024 in 129.
+
+## 131. EfficientNet's center with the learning rate chosen by the distance
+
+**Written:** December 26, 2026, before the start, asked by the session that reviews the videos. In 103 and 130, the best learning rate was the one with the most correct shapes, and only then the distance decided. But the comparison (0.9 px with the usual head, 0.5 px with our averaging head) is about the distance, and nearly every rate gets 99.9% of the shapes correct. Our head was only tried up to 3e-3, where it had 0.29 px instead of 0.49 px on the development images (seed 1).
+
+**Test.** The same three heads (ours, the usual one, the usual one without dropout), pretrained, 1,000 images. The rate is now the one with the smallest distance among those with at least 99% correct shapes, further up until the best isn't the highest one tried. Three trainings each.
+
+**Prediction:** our head gets 0.25 to 0.4 px, the usual one stays at 0.85 to 1.05 px with and without dropout. So the distance between them grows from two times to about three times. **Refuted if** the usual head gets below 0.6 px.
+
+**Result:** open.
