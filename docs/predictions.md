@@ -4246,6 +4246,26 @@ are missed equally often (within a factor of 1.3) in one of them.
 Not refuted (the limit was 1.3), but the second one comes close. All three together: 7.2% (5.2, 11.4, 5.0) with and 20.4% (22.4, 15.8, 23.0) without. Shapes with a question for themselves: 0.6 and 1.5%, all below 4% as expected. In all six networks, 71 to 82% of the missed shapes share their question, but only 21 to 27% of all shapes do.
 What is left at a missed shape without self-attention: 54, 55 and 66% have a question that points there but isn't sure enough, 31, 33 and 24% have none.
 
+**C, up to 30 shapes with 60 questions, three trainings each (December 26, 2026): the same clear picture.**
+
+| Test images | With self-attention | Without |
+|---|---:|---:|
+| **Everything correct** | **74.5%** (73.2, 74.5, 75.7) | **53.0%** (52.4, 52.4, 54.1) |
+| Separate images | 73.6% (72.6, 72.2, 76.0) | 51.6% (52.8, 50.3, 51.8) |
+| Missed shapes | 2.5% (2.6, 2.5, 2.4) | 4.4% (4.0, 4.7, 4.5) |
+| Second answers | 0.1% (0.1, 0.2, 0.1) | 1.9% (2.1, 1.6, 1.9) |
+
+21 points and no overlap, as expected after the first training (at least 10).
+
+**The learning rate, up to 10 shapes, seed 1 (December 26, 2026):** 1e-3 is the best one for both, as expected. Separate images (test images):
+
+| | 3e-4 | 1e-3 | 3e-3 |
+|---|---:|---:|---:|
+| With self-attention | 81.7% (79.7) | **88.7%** (89.8) | 69.8% (70.7) |
+| Without | 62.1% (65.9) | **73.3%** (71.6) | 61.8% (57.5) |
+
+So the comparison is fair in this, and self-attention is ahead at every rate, by 8 to 20 points on the separate images.
+
 **Why is there no difference with up to 100 shapes?** Written on December 26, 2026, before looking, asked for by the project's owner and planned with the session that reviews the videos. After 15,000 steps, it is 47.2% with (three trainings) and 46.4% without self-attention (one). With up to 10 and up to 30 shapes, it brings about 20 points.
 1. *The shared question,* on the two finished networks (seed 1). I expect that 20 to 35% of the shapes share their question, about as many as with up to 10. If self-attention doesn't help yet, the shared ones are missed about equally often in both (within a factor of 1.5), and at least half of all missed shapes have a question for themselves.
 2. *Three against three:* without self-attention two more trainings with 15,000 steps and two more with 60,000, with it two more with 60,000. I expect no difference after 15,000 (less than 5 points) and 5 to 15 points after 60,000, because the other mistakes are gone by then.
@@ -4280,7 +4300,7 @@ Self-attention doesn't matter with up to 100 shapes if the difference after 60,0
 **Up to five shapes, for comparison (December 26, 2026),** loss after every layer, three trainings each, 2,000 new images. The video session's limit, set before: with more than about 15% that share their question, its sentence "with up to five, two shapes rarely share one" is wrong. It is 6.5% (6.0, 7.1, 6.4) with and 9.8% (7.6, 13.5, 8.2) without self-attention.
 The shared ones are missed equally often there: 11.2% (10.5, 13.2, 9.8) and 11.3% (12.5, 7.0, 14.5).
 
-**Result:** open: A with 60,000 steps, up to 30 shapes, the learning rates, the long training and more questions.
+**Result:** open: the repeats with up to 100 shapes, the rates with up to 30, the long training and more questions with up to 10.
 
 ## 124. Does the square root help the first YOLO on its own?
 
