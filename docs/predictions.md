@@ -3907,7 +3907,10 @@ not from more cats.
 
 **The learning rate 3 (December 26, 2026), seed 1, on the held back photos:** worse than 1 for normal (81.5 against 81.8%), color (80.5 against 81.9%) and swapped amplitudes (78.8 against 80.8%). So 1 stays, and these three rows are final. Missing: larger crops, and color with noise, blur and larger crops. Both are queued.
 
-**Result:** open: ResNet-50, the learning rate 3 for two arms, painting styles.
+**Color, noise, blur and larger crops with the learning rate 3 (December 26, 2026), three trainings:** 76.7% of the normal photos (76.4, 76.7, 77.0), 65% shape bias (63, 66, 65), 36% shape and 20% texture correct in the cat test. On the held back photos, 3 was ahead by 0.2 points with seed 1 (79.8 against 79.6%),
+but behind on average of three (79.5 against 79.7%). So both are level, and the row in the table stays with 1. For larger crops, 3 is worse (80.8 against 81.1%). With that, all arms with ResNet-18 are final.
+
+**Result:** open: ResNet-50, painting styles.
 
 ## 118. ImageNet or COCO: do the photos decide what a network goes by?
 
