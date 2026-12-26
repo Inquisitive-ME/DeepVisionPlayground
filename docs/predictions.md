@@ -1742,6 +1742,8 @@ from scratch, too (1.7 to 7.6 times). One training each, so small differences me
 
 ## 56. A small YOLOv1 of our own: what does each of its ideas bring?
 
+**Note, December 26, 2026:** the versions with dense layers here have 1,024 hidden units, a quarter of the paper's, but its 50% dropout. That costs them most of what they lose (129). So the comparisons between them, and with the convolution, are on hold until they are measured again.
+
 **Written:** December 24, 2026, before the real trainings started. Seen before: one technical test of each version with 300 steps, a 50th of the training, on 3,000 images.
 There every version with dense layers at the end had an AP50 of 6 to 9, the one with a convolution at the end 93.
 
@@ -1879,6 +1881,8 @@ with 100 photos, so each is seen 90 times (the paper: 135). Scaled, moved, mirro
 **Result:** open.
 
 ## 61. Is it the shared cells?
+
+**Note, December 26, 2026:** the versions with dense layers here have 1,024 hidden units, a quarter of the paper's, but its 50% dropout. That costs them most of what they lose (129). So the comparisons between them, and with the convolution, are on hold until they are measured again.
 
 **Written:** December 24, 2026, before these trainings started. The idea: change our images so that shapes share a cell, "to see if that is really what is causing the difference" between our
 shapes, where a convolution at the end helps the small YOLOv1 a lot (56, first training: AP50 94.5 to 99.7), and PASCAL VOC, where YOLOv2's table shows no gain. On VOC, 10.3% of the objects
@@ -2681,6 +2685,8 @@ images. Also the color shortcut with exactly 1,000 diverse images and a random h
 **Result:** open.
 
 ## 87. YOLOv1 with everything we have learned
+
+**Note, December 26, 2026:** the versions with dense layers here have 1,024 hidden units, a quarter of the paper's, but its 50% dropout. That costs them most of what they lose (129). So the comparisons between them, and with the convolution, are on hold until they are measured again.
 
 **Written:** December 24, 2026, before these trainings started. Known (56, three trainings): the paper's version gets 57% of the images completely correct, one box per cell 93, a 1x1 convolution at the end 98, cross-entropy 81.
 **Correction (December 24, 2026, before the first result):** the paper's version gets 67%, not 57. The 57 belongs to the version without the square root. The prediction below stays as it is.
@@ -4601,11 +4607,11 @@ brings 5 points over 15,000 steps (65%, three trainings). What the dense layers 
 | Everything correct (doubles removed in the best way) | Test images | Overlap of the boxes |
 |---|---:|---:|
 | Our "paper's version": 1,024 hidden units, 50% dropout | 85.2% (88.0) | 0.79 |
-| 4,096 hidden units, 50% dropout, **as in the paper** | **99.1%** (99.1) | 0.89 |
+| 4,096 hidden units, 50% dropout, both as in the paper | **99.1%** (99.1) | 0.89 |
 | 1,024 hidden units, no dropout | **99.4%** (99.4) | 0.96 |
 | Best version, no dense layers | 99.4% (99.4) | 0.96 |
 
-So the condition in 127 that refutes our explanation is met: both are within 2 points of the best version. When we built the paper's network smaller, we took a quarter of its hidden units, but kept its dropout. What we called the paper's version was never the paper's. With one training each, this is a first sign, but 14 points are far more than two trainings of the same network ever differed here.
+So the condition in 127 that refutes our explanation is met: both are within 2 points of the best version. When we built the paper's network smaller, we took a quarter of its hidden units, but kept its dropout. What we called the paper's version was never the paper's. With one training each, this is a first sign, but 14 points are far more than two trainings of the same network ever differed here. The version with 4,096 units isn't the original either: it also has fewer convolutions (9 instead of 24), a smaller last feature map (8,192 instead of 50,176 numbers go into the dense layer), smaller images, GroupNorm, Adam, and no pretraining. So it's a small copy of the first YOLO, and none of these numbers is a result of the original.
 
 **Why it may be so.** Dropout switches off half of the hidden units at random in every training step, so the numbers for a box wobble. The name of a shape survives that, a position in pixels doesn't. With four times the units, the wobble averages out to about half. Without dropout there is none.
 
