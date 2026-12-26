@@ -64,7 +64,7 @@ every thickness on shapes of every size, for three networks trained on plain ima
   15% of these large outlines are found, with 20% to 30% of it 93% to 98%.
 - **The more hollow, the more triangles** (right). Less than 30% filled, 82% to 97% of the rectangles are predicted to be
   triangles, so the perfect score on outlined triangles means nothing. [Report 3](03_naming_the_shape.md#why-is-a-hollow-circle-a-triangle)
-  traces this to the tips of the triangles.
+  traces this, for rings, to the tips of the triangles in training.
 
 "The middle of a patch that differs from its surroundings" is a perfect solution for filled shapes. Nothing in the training
 images could tell the network that we meant something else. It also explains why new shapes work, and the ring, whose
@@ -231,8 +231,9 @@ failures that the scores only counted.
 
 ## How sure we are
 
-- **The large effects:** very sure. Three trainings each, 4,000 test images per kind (1,000 where all shapes have one size). The
-  images for all numbers here were generated after every choice was made. Those with preprocessing rest on 800.
+- **The large effects:** very sure. Three trainings each, 4,000 test images per kind (1,000 for tiny and huge shapes). The images
+  for all numbers here, except the checks named below, were generated after every choice was made. The numbers with
+  preprocessing rest on 800 images per kind, and on 200 for tiny and huge shapes.
 - **What the networks look for:** the hole, the tint and the hybrids each change one thing, and all three trainings agree on each. That
   upright networks go by the *upper half* is tested. That rotation removes the shortcut is not: we only know that the angles are
   repaired.
