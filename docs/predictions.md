@@ -2677,6 +2677,28 @@ images. Also the color shortcut with exactly 1,000 diverse images and a random h
 
 **Result:** open.
 
+**The learning rates of the first YOLO's versions (56), December 26, 2026.** Until now all of them had 1e-3. Every version got 3e-4 and 3e-3, too, and 1e-2 where 3e-3 was the best. Chosen on 500 separate images with seed 1, images with everything correct on the test images, three trainings:
+
+| | Best rate | Everything correct | At 1e-3 before |
+|---|---:|---:|---:|
+| Paper | 1e-3 | 66.6% (67.4, 66.1, 66.3) | the same |
+| No weights | 1e-3 | 50.2% (50.9, 47.9, 51.9) | the same |
+| No square root | 3e-3 | **71.4%** (73.7, 72.5, 67.9) | 56.9% |
+| One box per cell | 1e-3 | 92.8% (93.4, 92.8, 92.1) | the same |
+| Cross-entropy | 3e-3 | 89.1% (87.9, 91.0, 88.4) | 81.4% |
+| Convolution at the end | 3e-3 | 98.1% (98.1, 97.1, 99.2) | 97.9% |
+
+So the version without the square root overtakes the paper's in this number. That does **not** mean the square root is useless. It is there for small boxes, and on 3,000 new images (three trainings each, a shape counts as found if a box overlaps it by at least half):
+
+| Longer side of the shape | With square root (1e-3) | Without (3e-3) |
+|---|---:|---:|
+| Below 24 px (178 shapes) | **68.9%** (69, 67, 71) | 24.2% (26, 29, 18) |
+| 24 to 40 px (1,581) | **94.5%** (94, 95, 95) | 70.6% (74, 72, 66) |
+| 40 to 64 px (4,933) | 98.9%, overlap 0.80 | 93.2%, overlap 0.75 |
+| 64 px and more (8,743) | 99.5%, overlap 0.83 | 97.2%, overlap 0.80 |
+
+The boxes are better with it at every size, and AP50 is, too (94.4 against 92.9%). But the paper's version draws a wrong number of boxes more often (the number is correct in 79 instead of 92% of the images), and that decides "everything correct". Looked at after the result, so it isn't a prediction.
+
 ## 88. Why do dense layers fall for the color?
 
 **Written:** December 24, 2026, before these trainings started. Known (57, three trainings): with 10,000 diverse and 90,000 similar images, dense layers get 44% of the shapes correct, the averaging network 95 and the heatmap 96. The guess of the video session: dense layers have to learn every shape again in every place, but a color is the same everywhere.
@@ -3874,7 +3896,36 @@ Four ways: within 0.005 of each other after 15,000 steps. After 1,000 steps of t
 bins 0.937 (0.936, 0.936, 0.937), bins with DFL **0.938** (0.938, 0.937, 0.938). Overlap above 0.9: 69% for center and size, 86% for bins with DFL. So the better ways do learn faster, but the 0.089 of 44 came mostly from looking at a long training after 1,000 steps, while its rate was still high.
 - Nothing is refuted: no version that lost at 1e-3 wins with its own rate.
 
-**Still open:** blurry images, and one box (31, 32).
+**Result for one box (31, 32; December 26, 2026).** Every version with its own rate, chosen on 4,000 separate images, average overlap on the test images, three trainings each:
+
+| | From scratch | Already trained on the center | Lead |
+|---|---:|---:|---:|
+| *Dense layers:* 30 epochs | 0.675 | **0.890** | 0.215 |
+| 100 epochs | 0.782 | **0.932** | 0.150 |
+| 300 epochs | 0.902 | **0.952** | 0.050 |
+| *Soft-argmax, width and height:* 30 epochs | 0.603 | **0.774** | 0.171 |
+| 100 epochs | 0.784 | **0.882** | 0.098 |
+| 300 epochs | 0.860 | **0.928** | 0.068 |
+| *Soft-argmax, four sides:* 30 epochs | 0.636 | **0.721** | 0.085 |
+| 100 epochs | 0.751 | **0.865** | 0.114 |
+| 300 epochs | 0.861 | **0.936** | 0.075 |
+
+| | Best rate | Overlap |
+|---|---:|---:|
+| Frozen after the center, only one new layer, 30 / 100 / 300 epochs | 1e-2 | 0.702 / 0.763 / 0.783 |
+| Frozen and never trained, 300 epochs | 3e-2 | 0.136 |
+| From scratch, 1,500 epochs: dense layers | 1e-2 | 0.968 (0.968, 0.969, 0.967) |
+| Soft-argmax, width and height | 3e-3 | 0.940 (0.950, 0.937, 0.935) |
+| Soft-argmax, four sides | 3e-3 | **0.969** (0.967, 0.970, 0.970) |
+| Box counting a tenth: width and height | 3e-3 | 0.956 (0.956, 0.958, 0.955) |
+| Box counting a tenth: four sides | 3e-3 | 0.955 (0.957, 0.953, 0.956) |
+
+- *The lead after 30 epochs shrinks from 0.24 to 0.10 to 0.18, but stays:* it stays everywhere, but for the dense layers it is still 0.215.
+- *The frozen network keeps at least 0.10:* yes, 0.783 against 0.136.
+- *Four sides and width and height within 0.01:* only when the box counts a tenth (0.955 and 0.956). When it counts fully, the four sides are 0.03 ahead (0.969 against 0.940). At 1e-3 it was 0.955 against 0.937.
+- *Refuted if a version that lost at 1e-3 wins clearly with its own rate:* not refuted. The four sides with a tenth lost by 0.009 at 1e-3, now both are level.
+
+**Still open:** blurry images.
 
 ## 121. The tricks from famous papers, each with its own learning rate
 
