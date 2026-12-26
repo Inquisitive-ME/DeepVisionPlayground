@@ -4345,6 +4345,17 @@ So 74.5 and 53.0% above are not the best these networks can do, although the com
 - With self-attention it is the opposite of what I expected: far more shapes share one, 47%. The network can hand shapes over to other questions, so it doesn't need to keep them apart.
 - So there may be two ways to give every shape its own answer: many questions that each keep to a small area, or questions that see each other. That comes from one training each, the repeats follow.
 
+**How large are the areas? (December 26, 2026),** measured by the video session on the same four networks (seed 1, 1e-3, up to 10 shapes, 2,000 other new images). It wrote down before that the areas should only shrink clearly without self-attention, and that's what happens:
+
+| | Questions that find shapes | Radius of an area |
+|---|---:|---:|
+| Without self-attention, 20 questions | 20 | 25.1 px |
+| Without, 100 questions | 47 | **15.7 px** |
+| With self-attention, 20 questions | 20 | 31.5 px |
+| With, 100 questions | 26 | **35.0 px** |
+
+A question counts when it finds at least 30 shapes, and the radius is the average distance to the middle of the area (root mean square). Without self-attention, 100 questions divide the image into small areas that hardly overlap. With it, most of the spare questions are never used, and the areas overlap a lot. It is measured again on the final networks.
+
 **Own learning rates for the tests above, added on December 26, 2026, before their start,** because the video session and the session that reviews the videos both noticed the gap: 1e-3 was chosen with 20 questions, and with 100 questions nobody knows the best rate. So with 100 questions (up to 10 shapes) and with 60 (up to 30), each version now
 gets its own rate, chosen with seed 1 on separate images. The rates go up or down until the best one isn't the last one tried, then seeds 2 and 3 follow with it. This replaces the repeats at 1e-3. I expect 1e-3 to stay the best with 100 questions for both, and less than 6 points between the two versions with the best rates.
 With up to 100 shapes and 3e-3, two more trainings with self-attention start right away, and one with a loss only at the end. The three trainings with 240,000 steps at 1e-3 (without self-attention, and both with 400,000 images) are paused until it's known which rate is better.
