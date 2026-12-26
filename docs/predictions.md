@@ -3814,6 +3814,20 @@ the same measurement for all, an own learning rate for each, three trainings.
 
 **Before the start (December 25, 2026):** color and swapped amplitudes together, one of the two by chance for the changed half of every batch. I expect 52 to 60% shape bias and between 1 point less and half a point more than normal.
 
+**Color and swapped amplitudes together, and larger crops (December 26, 2026), ResNet-18, three trainings each:**
+
+| | Normal photos | Shape bias | Cat test: shape correct | texture correct |
+|---|---:|---:|---:|---:|
+| Normal | 78.7% (78.3, 79.0, 78.7) | 35% (34.2, 36.0, 35.3) | 20% | 37% |
+| Larger crops | 78.3% (78.6, 78.4, 77.9) | 40% (40.3, 39.0, 39.6) | 22% | 34% |
+| **Color and amplitudes** | **79.0%** (78.6, 78.7, 79.6) | **54%** (54.1, 54.0, 53.8) | 34% (34.3, 34.5, 33.8) | 29% |
+
+- *Both together count as "both"*, and without losing anything on normal photos. That is inside what I expected (52 to 60%, between 1 point less and half a point more). Its best rate is 1, with 0.3 and 3 below it on the held back photos (80.9, 81.3, 79.1%), so it isn't at the edge.
+- *What the numbers mean:* 54% is the share of the shape among the answers that follow one of the two. Of all 1,200 images with a conflict, it names the shape in 34% instead of 20%. So it still misses most of them.
+- Swapped amplitudes alone have 56% and 78.1%. The color brings the 0.9 points on normal photos back.
+
+**For the ResNet-50, before its first result:** this arm comes right after the normal training. The rates are 0.3 and 1, then 0.1 or 3, because 1 was the best for every arm of the ResNet-18. I expect 45 to 55% shape bias for color and amplitudes together, 25 to 35% for normal, and at most 1 point less on normal photos.
+
 **Result:** open.
 
 ## 118. ImageNet or COCO: do the photos decide what a network goes by?
