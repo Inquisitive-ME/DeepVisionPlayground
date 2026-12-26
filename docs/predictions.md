@@ -3759,6 +3759,23 @@ Chosen on the separate images with seed 1, bold: 12 answers for up to 3 shapes (
 
 **So far:** 120,000 steps bring 7.6 more points, so there is no plateau yet. Every doubling cuts the images with a mistake in about half: 48, 26, 14, 6%. If that goes on, 240,000 steps reach about 97%, more than the grid after 15,000 steps (95.4%, corrected). My guess of 80 to 95% for the plateau would be too low then, and the video session's 75 to 90% is already refuted.
 
+**240,000 steps, the first of three trainings, and 30,000 steps with three (December 26, 2026),** loss after every layer, 200 questions, images with everything correct:
+
+| Steps | Test images | Separate images | Images with a mistake | Compared with half the steps |
+|---:|---:|---:|---:|---:|
+| 15,000, three | 47.2% (49.4, 45.5, 46.8) | 48.2% | 52.8% | |
+| 30,000, three | 75.1% (71.7, 76.7, 76.9) | 76.5% | 24.9% | 0.47 times |
+| 60,000, one | 86.7% | 86.4% | 13.3% | 0.53 |
+| 120,000, one | 94.0% | 94.0% | 6.0% | 0.45 |
+| 240,000, one so far | **95.5%** | 95.8% | 4.5% | 0.75 |
+
+- The mistakes no longer halve: the last doubling brings 1.5 points. The rule for the plateau (two doublings in a row below 1 point) isn't met yet, but the curve bends.
+- It is level with the grid after 15,000 steps (95.4%), which needs a sixteenth of the training. My "about 97%" above was too high for this training.
+- *Does it learn the images by heart?* Completely correct on 2,000 training images and on 2,000 new ones, seed 1: 52.1 and 50.7% after 15,000 steps, 78.7 and 74.4, 91.1 and 86.9, 97.9 and 93.7, and 98.9 and 96.0% after 240,000. So the gap is 3 to 4 points from 30,000 steps on, and at the end most of the mistakes that are left on new images
+are gone on the training images. The 100,000 images, and not only the number of steps, limit the end of the curve. The question "where does it stop" has the answer "with these 100,000 images".
+
+**Dense layers with 100 answers at 3e-3, up to 100 shapes, three trainings:** 1.5% (1.4, 1.6, 1.6).
+
 **Result:** open. 240,000 steps with three trainings started early, before the result of 60,000: with 22 points for the first doubling, two doublings in a row below 1 point aren't possible before 240,000 if the second one brings more than a point, too.
 
 ## 117. Can a network see the cat in the elephant skin without getting worse on normal photos?
@@ -4047,7 +4064,19 @@ on images it has seen. But the training images aren't completely correct more of
 **The test of that, written before the start:** the dense layers with 60,000 steps on 400,000 images instead of 100,000, so every image is seen 15 times instead of 60, three trainings. DETR once, as a control. If learning by heart holds the dense layers back, they get clearly better: I expect 78 to 88% with five shapes, and less than 5 points between training images
 and new ones. DETR 92 to 95%. Refuted if the dense layers stay below 72% on average.
 
-**Result:** open until then.
+**400,000 images (December 26, 2026): it was the images.** Dense layers, 60,000 steps, three trainings each, test images (separate images):
+
+| | Five shapes | All | Center |
+|---|---:|---:|---:|
+| 100,000 images | 64.8% (53.1, 71.5, 69.8) | 87.5% (82.7, 90.1, 89.6) | 1.21 px |
+| **400,000 images** | **80.7%** (84.4, 74.7, 83.1) | **93.5%** (94.4, 91.0, 95.1) | 0.80 px |
+| Separate images | 80.0% (83.3, 73.6, 83.1) | 93.5% (94.3, 91.3, 94.9) | |
+
+16 points more with five shapes, inside what I expected (78 to 88%), and no overlap. So the dense layers need more images to use a longer training. DETR gets 92% from 100,000 images. DETR with 400,000 is running.
+
+**The same with the length of the video, 15,000 steps,** three trainings each for both, written while they were loading, before any result: every image is seen about four times instead of 15. I expect 66 to 74% with five shapes for the dense layers (65% with 100,000 images) and 83 to 87% for DETR (84%), so the opening of the video stays true.
+
+**Result:** open: DETR with 400,000 images, and both with 15,000 steps.
 
 ## 123. When does self-attention help DETR?
 
