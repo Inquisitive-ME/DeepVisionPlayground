@@ -4404,17 +4404,17 @@ I expect 88 to 93% with self-attention (86.7% at 1e-3) and 78 to 88% without it 
 | Without | 70.3% (70.0) | **83.4%** (85.1) | nothing found |
 
 With self-attention, 3e-4 is the best rate so far, so 1e-4 follows there. I had expected 1e-3 to stay the best for both. The 47% of shared questions and the areas with a radius of 35.0 px above came from the network with 1e-3, so they aren't the ones that count.
-The video session measured the areas again (2,000 other new images, only the processor):
+The video session measured the areas again (the same 2,000 new images as before, only the processor):
 
 | | Learning rate | Questions that find shapes | Radius of an area |
 |---|---:|---:|---:|
-| With self-attention, 20 questions, three trainings | 1e-3 | 20 | 31.5, 32.4, 30.9 px |
+| With self-attention, 20 questions, three trainings | 1e-3 | 20, 19, 20 | 31.5, 32.4, 30.9 px |
 | Without, 20 questions, three trainings | 1e-3 | 20 | 25.1, 26.3, 24.5 px |
 | With, 100 questions, one training | 1e-3 | 26 | 35.0 px |
-| With, 100 questions, one training | 3e-4 | 45 | **17.5 px** |
-| Without, 100 questions, one training | 1e-3 | 44 | 15.7 px |
+| With, 100 questions, one training | 3e-4 | 51 | **17.5 px** |
+| Without, 100 questions, one training | 1e-3 | 47 | 15.7 px |
 
-So with its best rate, the version with self-attention divides the image into small areas, too. "Two ways to give every shape its own answer" above is refuted, at least with one training each. The questions that find shapes were 47 without self-attention in the first measurement and 44 here, on other images.
+So with its best rate, the version with self-attention divides the image into small areas, too. "Two ways to give every shape its own answer" above is refuted, at least with one training each.
 
 **Result:** open: the repeats with up to 100 shapes, and the tests above. Up to 30 shapes is finished.
 
