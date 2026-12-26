@@ -4833,3 +4833,19 @@ It lands a little above the 0.75 to 0.95 px I expected, and far from the 0.65 px
 **Prediction:** our head gets 0.25 to 0.4 px, the usual one stays at 0.85 to 1.05 px with and without dropout. So the distance between them grows from two times to about three times. **Refuted if** the usual head gets below 0.6 px.
 
 **Result:** open.
+
+## 132. YOLO26n without enlarging the images, and three times with 10,000 images
+
+**Written:** December 26, 2026, before the start, asked by the session that reviews the videos.
+
+**Known** (YOLO26n, our images are 256 px): it enlarges them to 640 px by default. From scratch with 1,000 images, it names 100.0% of the shapes correctly and places the center 0.44 px off (0.41, 0.51, 0.40). Without its augmentations, one training each: 98.6% and 0.52 px with 640 px, 91.5% and 1.47 px with 256 px. Pretrained with 10,000 images, one training: 0.075 px, against 0.062, 0.062 and 0.069 px for our small network with 1.5 million images.
+
+**Test.**
+1. Pretrained, 10,000 images, two more trainings.
+2. From scratch, 1,000 images, 256 px, with all its augmentations, three trainings. Later the same pretrained.
+
+**Prediction.** The review session expects for 2: 93 to 99% of the shapes, nearly all mistakes between 20 and 40 px, and the center 0.7 to 1.5 px off. I expect 97 to 99.8% and 0.6 to 1.0 px, because the augmentations alone brought more with 640 px than I would have thought. For 1, I expect 0.06 to 0.10 px in both, so that ours stays as good or a little better.
+
+**Refuted if** YOLO gets 99.5% or more and stays below 0.6 px with 256 px. Then enlarging the images isn't how it gets both.
+
+**Result:** open.
