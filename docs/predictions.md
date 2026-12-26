@@ -3912,8 +3912,8 @@ bins 0.937 (0.936, 0.936, 0.937), bins with DFL **0.938** (0.938, 0.937, 0.938).
 
 | | Best rate | Overlap |
 |---|---:|---:|
-| Frozen after the center, only one new layer, 30 / 100 / 300 epochs | 1e-2 | 0.702 / 0.763 / 0.783 |
-| Frozen and never trained, 300 epochs | 3e-2 | 0.136 |
+| Frozen after the center, only one new layer, 30 / 100 / 300 epochs | 1e-2 | 0.702 / 0.763 / 0.784 |
+| Frozen and never trained, 300 epochs | 3e-2 | 0.616 (0.622, 0.603, 0.623) |
 | From scratch, 1,500 epochs: dense layers | 1e-2 | 0.968 (0.968, 0.969, 0.967) |
 | Soft-argmax, width and height | 3e-3 | 0.940 (0.950, 0.937, 0.935) |
 | Soft-argmax, four sides | 3e-3 | **0.969** (0.967, 0.970, 0.970) |
@@ -3921,7 +3921,8 @@ bins 0.937 (0.936, 0.936, 0.937), bins with DFL **0.938** (0.938, 0.937, 0.938).
 | Box counting a tenth: four sides | 3e-3 | 0.955 (0.957, 0.953, 0.956) |
 
 - *The lead after 30 epochs shrinks from 0.24 to 0.10 to 0.18, but stays:* it stays everywhere, but for the dense layers it is still 0.215.
-- *The frozen network keeps at least 0.10:* yes, 0.783 against 0.136.
+- *The frozen network keeps at least 0.10:* yes, 0.784 (0.803, 0.778, 0.770) against 0.616, both with the box around the true center, as in 34. *Correction (December 26, 2026, noticed by the video session):* first I had 0.136 here. That was the box around the predicted center, which a network that was never trained can't find, so it said nothing about
+the size, and the rate was chosen with it. Around the true center, 1e-3 gives the numbers of 34 again (0.591 and 0.764). For the untrained network, 1e-1 is 0.0006 better than 3e-2 on the separate images, so its missing trainings and 3e-1 are lined up.
 - *Four sides and width and height within 0.01:* only when the box counts a tenth (0.955 and 0.956). When it counts fully, the four sides are 0.03 ahead (0.969 against 0.940). At 1e-3 it was 0.955 against 0.937.
 - *Refuted if a version that lost at 1e-3 wins clearly with its own rate:* not refuted. The four sides with a tenth lost by 0.009 at 1e-3, now both are level.
 
