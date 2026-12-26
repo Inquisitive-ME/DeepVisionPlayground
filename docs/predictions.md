@@ -4088,7 +4088,7 @@ everything is correct in 96.7 and 97.2% with and 96.8 and 96.5% without it.
 | Missed shapes | 0.48% | 0.71% | 0.61% | 0.65% |
 | Second answers | 0.02% (0.01, 0.03, 0.03) | 0.14% (0.14, 0.14, 0.14) | 0.07% (0.03, 0.08, 0.11) | 0.11% (0.01, 0.25, 0.08) |
 
-- As expected: 99 to 99.8% with and 97 to 99.5% without it in a group, no overlap, and no clear difference for shapes anywhere. The category works in all twelve trainings now (at least 99.2% named correctly).
+- As expected: 99 to 99.8% with and 97 to 99% without it in a group (on average, one training has 99.5%), no overlap, and no clear difference for shapes anywhere. The category works in all twelve trainings now (at least 99.2% named correctly).
 - The guess for B above is refuted: 1.5 points less in a group, not 5 to 25, and not the 10 or more of the video session.
 
 **C, 15,000 steps, one training each (December 26, 2026): much more than any of us expected.**
