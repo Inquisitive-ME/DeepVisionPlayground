@@ -3698,6 +3698,7 @@ is a clear improvement, and the long trainings keep three layers and one rate. W
 | 15,000 | 52.0% | 49.4% |
 | 30,000 | 74.3% | 71.7% |
 | 60,000 | 86.4% | 86.7% |
+| 120,000 | 94.0% | 94.0% |
 
 **Repeats of the settings, 15,000 steps, 200 questions, test images (separate images), so far:** loss only at the end 32.9, 36.1 and 27.1% (35.0, 34.3, 28.7), loss after every layer 49.4 and 45.5% (52.0, 46.4), without self-attention 23.9 and 28.3% (24.8, 28.6). So the loss after every layer still brings about 15 points,
 self-attention is worth less than the 10 points of the first pair.
@@ -3717,7 +3718,9 @@ self-attention is worth less than the 10 points of the first pair.
 
 **Dense layers with up to 10 shapes and four times as many answers, one training:** 55.8% (55.4) at 1e-3, 12.9% (16.5) at 3e-4. Twice as many had 47.8% (50.3). I expected less than 10 more points: 5 to 8, so yes. But four times as many is again the most tried, so the number is doubled until it stops helping, up to 16 answers per shape.
 
-**Result:** open, 120,000 steps are running. 240,000 steps with three trainings started early, before the result of 60,000: with 22 points for the first doubling, two doublings in a row below 1 point aren't possible before 240,000 if the second one brings more than a point, too.
+**So far:** 120,000 steps bring 7.6 more points, so there is no plateau yet. Every doubling cuts the images with a mistake in about half: 48, 26, 14, 6%. If that goes on, 240,000 steps reach about 97%, the score of the grid after 15,000 steps. My guess of 80 to 95% for the plateau would be too low then, and the video session's 75 to 90% is already refuted.
+
+**Result:** open. 240,000 steps with three trainings started early, before the result of 60,000: with 22 points for the first doubling, two doublings in a row below 1 point aren't possible before 240,000 if the second one brings more than a point, too.
 
 ## 117. Can a network see the cat in the elephant skin without getting worse on normal photos?
 
