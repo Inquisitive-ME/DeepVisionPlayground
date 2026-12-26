@@ -3874,3 +3874,30 @@ for 64 answers, more answers, more questions, and longer trainings.
 **Refuted if** the gap with four times the training is less than 10 points.
 
 **Result:** open.
+
+## 123. When does self-attention help DETR?
+
+**Written:** December 25, 2026, before these trainings started, asked by the video session. Without self-attention, DETR's questions cannot see each other. Known, three trainings each: with one to five shapes 93.6% of the images completely correct instead of 94.2%, with up to 100 shapes 28.4 instead of 32.0%, and there the trainings overlap (116).
+The idea of the video session: self-attention can only prevent two questions from taking the same shape, or none from taking it. After 15,000 steps, most mistakes are something else, so the difference drowns.
+
+**Test.** Everything with 1e-3. Always counted: images completely correct, missed shapes, and second answers for a shape that is already found.
+- *A. Longer training, up to 100 shapes:* 200 questions, a loss after every layer, without self-attention, 15,000 and 60,000 steps. With self-attention it is 47.2% (three trainings) and 86.7% (one). One training each first.
+- *B. All shapes in one group:* one to five shapes of 16 to 32 px that lie in one square of 96 px, which is somewhere else in every image. The control: the same shapes anywhere in the image. 20 questions, three trainings each with and without self-attention. In 109, the questions kept to their own areas, and that was enough. With a group, several shapes often lie in the area of one question.
+- *C. In between:* up to 10 shapes with 20 questions and up to 30 with 60, a loss after every layer, one training each first.
+
+**Prediction.**
+
+| Points lost without self-attention | The video session | Mine |
+|---|---:|---:|
+| A, 15,000 steps | less than 5 | 0 to 10 |
+| A, 60,000 steps | 5 to 15 | 3 to 12 |
+| B, in a group | 10 or more | 5 to 25 |
+| B, control anywhere in the image | | less than 2 |
+| C, up to 10 shapes | less than 3 | less than 3 |
+| C, up to 30 shapes | | 0 to 6 |
+
+In B, I expect more second answers and more missed shapes without self-attention, not a worse center. But the questions could also learn something else than areas, for example "the leftmost shape", because each of them can look at the whole image. Then B shows less than 5 points.
+
+**Refuted if** B costs less than 5 points in a group, or if the control loses as much as the group.
+
+**Result:** open.
