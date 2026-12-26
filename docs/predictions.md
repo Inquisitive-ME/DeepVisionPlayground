@@ -4031,6 +4031,22 @@ None of them is better, so the settings of the video stay. My guess of less than
 on images it has seen. But the training images aren't completely correct more often, so this explains only a part. DETR: 94.3 and 92.5% (one of three), then 98.5 and 97.3%.
 - More than 3 points in both cases, so both get their second and third training.
 
+**Second and third training (December 26, 2026): the first long training of the dense layers was an unlucky one, and two sentences above are wrong.** 60,000 steps, three trainings each, the first one in front:
+
+| | Five shapes | All | Separate |
+|---|---:|---:|---:|
+| DETR, 15,000 steps | 84% (81.2, 84.6, 86.5) | 94.2% | |
+| DETR, 60,000 steps | **92.2%** (92.5, 92.3, 91.7) | 97.4% (97.6, 97.3, 97.4) | 97.3% (97.3, 97.3, 97.2) |
+| Dense layers, 15,000 steps | 65% (61.4, 69.2, 63.6) | 86.9% | 86.2% |
+| Dense layers, 60,000 steps | **64.8%** (53.1, 71.5, 69.8) | 87.5% (82.7, 90.1, 89.6) | 86.7% (81.6, 90.1, 88.5) |
+
+- They don't get worse with four times the training, they stay where they were. The first one got off to a slow start (25% correct after 8,000 steps, the others 73 and 75%) and never caught up. The gap doesn't double, it grows from 19 to 27 points. I expected 12 to 25, and 70 to 80% for the dense layers, so both guesses missed.
+- *Learning by heart explains it after all.* Completely correct on 3,000 training images and on 3,000 new ones: the second and third training have 99.3 and 99.0% on the training images, but only 90.1 and 88.5% on new ones (five shapes: 97 and 97% against 71 and 67%). The center is 0.31 px off on the training images and 1.04 px on new ones.
+"This explains only a part" came from the unlucky first one (91.1 and 81.5%). DETR: 98.4 and 98.3% against 97.3 and 97.2%, so it hardly learns by heart.
+
+**The test of that, written before the start:** the dense layers with 60,000 steps on 400,000 images instead of 100,000, so every image is seen 15 times instead of 60, three trainings. DETR once, as a control. If learning by heart holds the dense layers back, they get clearly better: I expect 78 to 88% with five shapes, and less than 5 points between training images
+and new ones. DETR 92 to 95%. Refuted if the dense layers stay below 72% on average.
+
 **Result:** open until then.
 
 ## 123. When does self-attention help DETR?
