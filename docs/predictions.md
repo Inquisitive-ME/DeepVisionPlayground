@@ -4118,6 +4118,7 @@ To see why, every shape was also shown alone, in the same image without the othe
 
 So it isn't the distance: at the same distance, the shapes with their own question are found. A question gives one answer, so when two shapes belong to the same question, another one has to take over. With self-attention, the questions can agree on that, without it that fails far more often. My first guess was wrong, by the way: missed shapes with two half-sure
 questions next to them are the exception (20%), most have none or one.
+What is left at a missed shape without self-attention (903 shapes, up to 10): in 54% of the cases a question that points almost at the center (1.7 px off, median) but isn't sure enough (between 0.1 and the cutoff of 0.6), in 31% none over 0.1 within 16 px, and in 15% one that is sure enough but more than 6 px off.
 
 This is a hypothesis from one training each. **The test, written before the second and third trainings are done:** the same on their networks. I expect with up to 10 shapes at least twice as many missed shapes among the shared ones without self-attention as with it, in both, and less than 4% missed among those with a question for themselves. Refuted if the shared ones
 are missed equally often (within a factor of 1.3) in one of them.
