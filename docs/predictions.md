@@ -4043,4 +4043,9 @@ overlap in a group.
 - I expected 0 to 2 points less, it is 2.2 on the test images and 1.8 on the separate ones.
 - The number of answers doesn't overlap, on both sets of images: without self-attention, about three times as many test images have one answer too many or too few (4.1 instead of 1.3%). That is what the hypothesis said, on other networks than the ones it came from. More of it are missed shapes than second answers.
 
-**Result:** open: A, the control of B, B with 60,000 steps, and C.
+**A, up to 100 shapes, 15,000 steps (December 26, 2026), one training:** 46.4% without self-attention (separate images 47.7), with it 47.2% (49.4, 45.5, 46.8; separate 48.2). No difference, less than 5 points as both of us expected.
+
+**The control of B, the same small shapes anywhere in the image, 15,000 steps:** correct number of answers 99.1, 99.3 and 90.5% with self-attention, 98.2, 98.3 and 95.8% without. In the third training of both, the category never got going (34 and 35% named correctly), and the rest is worse there, too, so this doesn't answer anything yet. In the four trainings that worked,
+everything is correct in 96.7 and 97.2% with and 96.8 and 96.5% without it.
+
+**Result:** open: A with 60,000 steps, B with 60,000 steps, and C.
