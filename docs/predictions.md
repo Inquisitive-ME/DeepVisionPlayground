@@ -4504,6 +4504,18 @@ The paper's version gains 16 points, 8 with the better way of counting. 84 to 90
 
 **Four times the images, 400,000, with 15,000 steps (December 26, 2026), one training each:** paper's version 66.2% (79.2), best version 98.9% (99.2). With 100,000 it was 66.6% (77.8) and 98.4% (99.3), so more images change nothing after this short training, less than 3 points as expected.
 
+**Four times the images and four times the training, 400,000 images, 60,000 steps (December 26, 2026), one training each,** everything correct (with doubles removed in the best way for each):
+
+| | 100,000 images, 60,000 steps | 400,000 images, 60,000 steps | Its own training images, 400,000 |
+|---|---:|---:|---:|
+| Paper's version | 83.1% (85.5) | 85.2% (88.0) | 85.6% |
+| Paper's version, the box counts 20 times | | **89.5% (91.3)** | 90.4% |
+| Best version | 99.1% (99.2) | 99.4% (99.4) | 99.7% |
+
+- Four times the images bring the paper's version 2 points, less than 3 as expected. With them, it gets as many of its own training images correct as new ones, so it isn't held back by the number of images.
+- The weight of the box still helps after the longer training, by 4 points (3 with the better way of counting).
+- The distance to the best version is now 8 to 14 points instead of 32. It is not only the training, so far, but about half of what we first measured was.
+
 **Result:** open.
 
 ## 128. The broad sweep: does one network learn faster, need more images, or need more parameters?
@@ -4534,5 +4546,8 @@ So 400,000 images alone change little after 15,000 steps, as expected in 122 (66
 - Size: 1,024 hidden units bring 1 to 4 points with many images and nothing with 100,000. A larger DETR brings less than 1.5 points, a smaller one costs 1 to 4.
 
 **Refuted if** the dense layers get within 2 points of DETR anywhere with the same images and steps.
+
+**The dense layers with 100,000 images and 240,000 steps (December 26, 2026), one training:** 70.4% of the images with five shapes completely correct (separate images 69.4), 89.8% of all test images. Of its own training images with five shapes, 99.1%. I expected 60 to 68%, so it is slightly more. But it has learned its images by heart, and sixteen times the training
+brings 5 points over 15,000 steps (65%, three trainings). What the dense layers need here are more images, not more training.
 
 **Result:** open.
