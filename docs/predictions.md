@@ -4220,6 +4220,14 @@ are missed equally often (within a factor of 1.3) in one of them.
 Not refuted (the limit was 1.3), but the second one comes close. All three together: 7.2% (5.2, 11.4, 5.0) with and 20.4% (22.4, 15.8, 23.0) without. Shapes with a question for themselves: 0.6 and 1.5%, all below 4% as expected. In all six networks, 71 to 82% of the missed shapes share their question, but only 21 to 27% of all shapes do.
 What is left at a missed shape without self-attention: 54, 55 and 66% have a question that points there but isn't sure enough, 31, 33 and 24% have none.
 
+**Why is there no difference with up to 100 shapes?** Written on December 26, 2026, before looking, asked for by the project's owner and planned with the session that reviews the videos. After 15,000 steps, it is 47.2% with (three trainings) and 46.4% without self-attention (one). With up to 10 and up to 30 shapes, it brings about 20 points.
+1. *The shared question,* on the two finished networks (seed 1). I expect that 20 to 35% of the shapes share their question, about as many as with up to 10. If self-attention doesn't help yet, the shared ones are missed about equally often in both (within a factor of 1.5), and at least half of all missed shapes have a question for themselves.
+2. *Three against three:* without self-attention two more trainings with 15,000 steps and two more with 60,000, with it two more with 60,000. I expect no difference after 15,000 (less than 5 points) and 5 to 15 points after 60,000, because the other mistakes are gone by then.
+3. *240,000 steps without it,* one training, to compare with 95.5%. I expect 80 to 90%.
+4. *More images:* 400,000 with 240,000 steps, with and without it, one training each. With it I expect 97 to 98.5%, without it 2 to 6 points more than with 100,000.
+
+Self-attention doesn't matter with up to 100 shapes if the difference after 60,000 steps stays below 3 points with three trainings each.
+
 **Result:** open: A with 60,000 steps, up to 30 shapes, the learning rates, the long training and more questions.
 
 ## 124. Does the square root help the first YOLO on its own?
