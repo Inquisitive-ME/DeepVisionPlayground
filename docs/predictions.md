@@ -4482,6 +4482,9 @@ The version with self-attention is still open (87.4% with 3e-4, one training, 1e
 
 So more questions make the areas smaller and fewer shapes are missed, but the second answers stay. With self-attention and 100 questions (3e-4, one training so far), 9.7% of the images have a missed shape and 3.3% a second answer.
 
+*Are second answers hidden among the "made up" ones?* An answer counts as a second one only within 6 px of the center. If answers up to 16 px away from a shape that is already found count, too (measured by the video session, 3,000 test images), then with 20 questions 3.0% of the images have a second answer with self-attention (4.4, 2.1, 2.5) and 10.3% without it (8.7, 14.7, 7.6), without an overlap.
+With 100 questions, it's 4.4% with (one training) and 9.9% without (4.1, 17.1, 8.4). So the pattern stays, and with 100 questions it still needs the repeats.
+
 **Result:** open: 60,000 steps with 3e-3 for up to 100 shapes, and 100 questions with up to 10. Up to 30 shapes is finished.
 
 ## 124. Does the square root help the first YOLO on its own?
