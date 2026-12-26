@@ -4049,3 +4049,16 @@ overlap in a group.
 everything is correct in 96.7 and 97.2% with and 96.8 and 96.5% without it.
 
 **Result:** open: A with 60,000 steps, B with 60,000 steps, and C.
+
+## 124. Does the square root help the first YOLO on its own?
+
+**Written:** December 26, 2026, before these trainings started, asked by the video session. Without the square root, the paper's version gets more images completely correct (71 instead of 67%, 87), but finds far fewer small shapes. The session that reviews the videos saw that two things change at once: at 3e-3 without the square root,
+the network practically stops using its second box (0.4% of the shapes have two confident boxes, 98% with the square root at 1e-3).
+
+**Test.** One box per cell without the square root, at 1e-3 and 3e-3, the next rate if the best one is at the edge, then three trainings. With the square root it is 92.8% (93.4, 92.8, 92.1) at 1e-3.
+
+**Prediction.** *The video session:* 1 to 5 points less, and clearly fewer shapes found below 24 px. *Mine:* 2 to 8 points less, because small boxes fall below an overlap of a half more often and then count as missed. Below 24 px at least 20 points less.
+
+**Refuted if** it gets within 1 point of the version with the square root, or finds as many shapes below 24 px (within 5 points).
+
+**Result:** open.
