@@ -4378,7 +4378,16 @@ I expect 88 to 93% with self-attention (86.7% at 1e-3) and 78 to 88% without it 
 **With self-attention at 3e-3, up to 100 shapes, 15,000 steps, now three trainings (December 26, 2026): 58.9%** (53.2, 54.2, 69.3), separate images 59.9% (55.0, 52.4, 72.3). At 1e-3 it was 47.2% (49.4, 45.5, 46.8). So 3e-3 is clearly better without an overlap, by 12 points, but the third training is far ahead of the other two. With a loss only at the end, it stays at 32.0%
 (32.9, 36.1, 27.1) with its best rate, 1e-3. The loss after every layer therefore brings 27 points and not 15. 1e-2 is running, and two more trainings without self-attention at 3e-3 follow.
 
-**Result:** open: the repeats with up to 100 shapes, 1e-2 with up to 30, and the tests above.
+**Up to 30 shapes, 60 questions, 15,000 steps, each version with its best rate (3e-3 for both), now three trainings each (December 26, 2026):**
+
+| Everything correct | Test images | Separate images |
+|---|---:|---:|
+| With self-attention | **84.0%** (88.0, 88.3, 75.8) | 82.3% (87.0, 85.3, 74.5) |
+| Without | **58.6%** (64.1, 57.3, 54.4) | 57.5% (62.4, 58.2, 52.0) |
+
+25 points without an overlap, and 1e-2 is worse for both, as expected. At 1e-3 it was 74.5 and 53.0%, so the better rate helped both, and the distance even grew from 21 to 25 points.
+
+**Result:** open: the repeats with up to 100 shapes, and the tests above. Up to 30 shapes is finished.
 
 ## 124. Does the square root help the first YOLO on its own?
 
@@ -4570,5 +4579,47 @@ So 400,000 images alone change little after 15,000 steps, as expected in 122 (66
 
 **The dense layers with 100,000 images and 240,000 steps (December 26, 2026), one training:** 70.4% of the images with five shapes completely correct (separate images 69.4), 89.8% of all test images. Of its own training images with five shapes, 99.1%. I expected 60 to 68%, so it is slightly more. But it has learned its images by heart, and sixteen times the training
 brings 5 points over 15,000 steps (65%, three trainings). What the dense layers need here are more images, not more training.
+
+**Four more (December 26, 2026), one training each,** images with five shapes completely correct (separate images; its own training images):
+
+| | Dense layers | DETR (20 questions) |
+|---|---:|---:|
+| 100,000 images, 240,000 steps | 70.4% (69.4; 99.1) | **95.5%** (94.2; 99.1) |
+| 1,600,000 images, 15,000 steps | 64.0% (67.1; 65.3) | 85.9% (84.5; 83.6) |
+| 1,600,000 images, 60,000 steps | **85.4%** (83.0; 86.9) | running |
+
+- DETR with sixteen times the training: 94 to 96% expected, so yes. It gets nearly all of its own training images correct, just like the dense layers, but new ones, too.
+- After 15,000 steps, sixteen times the images change nothing for either. There, the training is too short, not the images too few.
+- Dense layers with the most images and 60,000 steps: 83 to 88% expected, so yes. That is where DETR is with 100,000 images and 15,000 steps (84%). So they need four times the training and more than four times the images for the same result.
+
+**Result:** open.
+
+## 129. Was it the dropout? The paper's dense layer is four times as wide as ours
+
+**Written:** December 26, 2026, after the first training of each of the two networks below, and before all others. In 127, two versions with 400,000 images and 60,000 steps came out completely different from what I expected (no dropout 2 to 8 points, more hidden units less than 4):
+
+| Everything correct (doubles removed in the best way) | Test images | Overlap of the boxes |
+|---|---:|---:|
+| Our "paper's version": 1,024 hidden units, 50% dropout | 85.2% (88.0) | 0.79 |
+| 4,096 hidden units, 50% dropout, **as in the paper** | **99.1%** (99.1) | 0.89 |
+| 1,024 hidden units, no dropout | **99.4%** (99.4) | 0.96 |
+| Best version, no dense layers | 99.4% (99.4) | 0.96 |
+
+So the condition in 127 that refutes our explanation is met: both are within 2 points of the best version. When we built the paper's network smaller, we took a quarter of its hidden units, but kept its dropout. What we called the paper's version was never the paper's. With one training each, this is a first sign, but 14 points are far more than two trainings of the same network ever differed here.
+
+**Why it may be so.** Dropout switches off half of the hidden units at random in every training step, so the numbers for a box wobble. The name of a shape survives that, a position in pixels doesn't. With four times the units, the wobble averages out to about half. Without dropout there is none.
+
+**Test 1, the normal training** (100,000 images, 15,000 steps, three trainings each, and the learning rates 3e-4, 1e-3 and 3e-3 with seed 1 for each): 4,096 hidden units with 50% dropout, and 1,024 without dropout. One training each with 1,024 units and 10 or 25% dropout, and with 4,096 units without it.
+**Test 2, the whole table of 87 again on the paper's real dense layer** (4,096 units, 50% dropout), each with its own rate and three trainings: no weights, no square root, one box per cell, cross-entropy, and the box counting 20 times.
+**Test 3, the wobble:** in the trained networks, dropout stays on for 50 answers to the same image. How far do the edges of a box move (standard deviation in pixels)?
+
+**Prediction,** everything correct, on average:
+- Test 1: 88 to 95% with 4,096 units and 50% dropout, 96 to 98.5% with 1,024 and none, against 66.6% before and 98.4% for the best version. 10% dropout lands at 92 to 97%, 25% at 80 to 91%.
+- Test 2: every change brings less than 5 points on the paper's real layer, except for no weights, which costs 5 to 20. The square root is within 2 points of no square root.
+- Test 3: the edges move at least 1.6 times as far with 1,024 units as with 4,096.
+
+**Refuted if** 1,024 units without dropout get less than 90% after the normal training. Then the long training closed the distance, and not the missing dropout.
+
+**What it means until this is measured:** 66.6% isn't the result of the first YOLO, and none of the differences in 87 between the versions with dense layers can be used, because all of them were measured with too few hidden units for that much dropout.
 
 **Result:** open.
