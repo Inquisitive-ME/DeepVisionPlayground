@@ -3833,7 +3833,8 @@ Four ways: within 0.005 of each other after 15,000 steps. After 1,000 steps of t
 
 - 1e-3 is the best rate on the separate images, too, with one exception: center and size with 15,000 steps gets 0.975 at 3e-3 and 0.974 at 1e-3, and both have the same score on the test images. So the three trainings of 44 at 1e-3 stay as they are.
 - *Within 0.005 of each other after 15,000 steps:* yes, 0.974 to 0.977 with three trainings each.
-- *0.02 to 0.06 apart after 1,000 steps of their own:* yes, 0.033 with one training. Two more are running.
+- *0.02 to 0.06 apart after 1,000 steps of their own:* yes, 0.036 with three trainings each at 1e-3: center and size **0.901** (0.904, 0.896, 0.904), three templates 0.925 (0.922, 0.928, 0.924), one template 0.928 (0.929, 0.927, 0.927), four sides 0.929 (0.929, 0.927, 0.929),
+bins 0.937 (0.936, 0.936, 0.937), bins with DFL **0.938** (0.938, 0.937, 0.938). Overlap above 0.9: 69% for center and size, 86% for bins with DFL. So the better ways do learn faster, but the 0.089 of 44 came mostly from looking at a long training after 1,000 steps, while its rate was still high.
 - Nothing is refuted: no version that lost at 1e-3 wins with its own rate.
 
 **Still open:** blurry images, and one box (31, 32).
