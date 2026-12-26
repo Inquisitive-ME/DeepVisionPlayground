@@ -49,6 +49,22 @@ found within 1 px. But the 10 px line loses 15 points when only 5% of the images
 limit at 10. So at the same share of pixels being thin costs more, and being rare is not free. Whether time makes up for it
 is prediction 15. Two more trainings of each follow.
 
+**Three trainings each (December 26, 2026), clean images and the same with noise.** Line IoU, on average and each one:
+
+| | Clean | With noise |
+|---|---:|---:|
+| 26 px, every image | 0.965 (0.963, 0.965, 0.966) | 0.958 (0.958, 0.958, 0.959) |
+| 10 px, every image | 0.952 (0.954, 0.949, 0.953) | 0.938 (0.935, 0.937, 0.942) |
+| 10 px, 30% of the images | 0.916 (0.923, 0.907, 0.919) | 0.911 (0.924, 0.900, 0.908) |
+| 3 px, every image | 0.827 (0.821, 0.819, 0.842) | 0.798 (0.792, 0.794, 0.807) |
+| 10 px, 10% of the images | 0.871, **0**, 0.877 | 0.864, **0**, 0.868 |
+| 1 px, every image | 0.471 (0.473, 0.415, 0.526) | 0.268 (0.238, 0.235, 0.331) |
+| 10 px, 5% of the images | 0.806, **0**, 0.827 | 0.775, **0**, 0.837 |
+
+- The first trainings were typical: at the same share of pixels, the thin line stays behind by 9 points (3 px) and 40 (1 px, against the two trainings that worked), and a rare line of 10 px loses 14.
+- *A new risk of rare lines:* with the line in 5 or 10% of the images, the second training answers "background" everywhere, for the shapes, too (mean IoU 0.25). It happens in all four of these, but they all start from the same seed, so it may be one unlucky start and not four. With the line in 30% or more, the same seed works.
+- *Noise doesn't make being rare worse, different from what I expected:* the step from every image to 5% costs 14 points on clean images and 13 with noise (without the failed trainings). It is the thin line that suffers: 1 px drops from 0.47 to 0.27, and only 49 to 61% of it is found within 1 px.
+
 ## 2. Labels taken from the corner of a pixel
 
 **Written:** December 23, 2026, before the first training started.
@@ -202,7 +218,15 @@ of a drawn pixel.
 
 **Refuted if** the 3 px line loses less than 5 points at half resolution. Then output size is not what limits thin lines.
 
-**Result:** open.
+**Result (December 26, 2026), three trainings each,** line IoU:
+
+| | Full resolution | Half | Quarter |
+|---|---:|---:|---:|
+| 10 px | 0.952 | 0.874 (0.874, 0.876, 0.872) | 0.800 (0.799, 0.799, 0.802) |
+| 3 px | 0.827 | 0.639 (0.634, 0.655, 0.628) | 0.464 (0.466, 0.457, 0.468) |
+
+Three of four parts held: the 3 px line loses 19 points at half resolution (more than 10 expected) and falls below 0.5 at a quarter, but it is still found: 95 to 98% of it lies within 1 px of a drawn pixel at half resolution, and 80 to 81% at a quarter. The 10 px line loses 8 points at half resolution, where I had expected less than 5.
+So a coarser output costs the borders first. At half resolution, the line itself isn't lost.
 
 ## 9. Real roads: does the small network need more parameters, or more detail?
 
