@@ -4213,4 +4213,18 @@ Also known: the dense layers predict width and height with the box counting full
 
 **Refuted if** neither A nor B gets within 0.01 of the four sides. If D does and A, B and C don't, describing the box by its sides is really the better way for this network.
 
-**Result:** open.
+**Result (December 26, 2026): it was mostly the one map with two jobs, not width and height.** 1,500 epochs, three trainings each, test images. The two old versions came out as before in the same run (0.940 and 0.969).
+
+| | Learning rate | Overlap (IoU) | Center | Center of triangles |
+|---|---:|---:|---:|---:|
+| Width and height, one map (120) | 3e-3 | 0.940 (0.950, 0.937, 0.935) | 1.32 px | 3.05 px |
+| C, one map and a correction | 3e-3 | 0.954 (0.964, 0.940, 0.958) | 0.72 px | 1.22 px |
+| D, one map, four distances | 3e-3 | 0.963 (0.962, 0.967, 0.959) | 0.46 px | 0.79 px |
+| A, own map for width and height | 1e-2 | 0.963 (0.966, 0.964, 0.958) | 0.73 px | 1.26 px |
+| B, own map and a correction | 3e-3 | 0.965 (0.965, 0.967, 0.964) | 0.60 px | 1.03 px |
+| Four sides, a map for each (120) | 3e-3 | **0.969** (0.967, 0.970, 0.970) | 0.42 px | 0.63 px |
+
+- Not refuted: A and B get within 0.01 of the four sides (0.007 and 0.004), and so does D (0.007). Only the correction alone doesn't (0.015), and its trainings are far apart.
+- So width and height work almost as well when they get their own map, or when the box is written as four distances from a place that doesn't have to be the middle. The four sides stay a little ahead: their worst training is better than the best one of A and D, and level with the best one of B.
+- *The guesses:* A brings triangles to 1.26 px, not below 1 as the video session thought, but inside mine (0.8 to 1.5), and the overlap is inside both. B is within 0.005 of the four sides, as the video session thought. C is inside mine. D is inside both guesses.
+- For the video: "four sides are better than width and height" would be wrong. "One map shouldn't have to find the center and the size" is what the numbers say, for this network with soft-argmax.
