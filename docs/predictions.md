@@ -4690,7 +4690,21 @@ So the condition in 127 that refutes our explanation is met: both are within 2 p
 - *Can it be undone without training?* A straight line for each of the four numbers, fitted on 1,500 separate images: with doubles removed in the best way, 88.0% becomes 92.9%, and the overlap 0.79 becomes 0.83 (3,000 test images). With the usual limit of 0.5, it gets worse (85.2 to 61.7%), and I don't know why yet. With 4,096 units and without dropout, the line changes nothing.
 So the pull towards the average is real, but it is only a part of the loss.
 
-**Result:** open: tests 1 and 2.
+**Test 1, the normal training (December 26, 2026),** 100,000 images, 15,000 steps, 1e-3, three trainings each:
+
+| Everything correct | Test images | Doubles removed in the best way | Overlap | Its own training images |
+|---|---:|---:|---:|---:|
+| 1,024 hidden units, 50% dropout (what we had called the paper's version) | 66.6% (67.4, 66.1, 66.3) | 77.8% | 0.77 | 69% |
+| 4,096 hidden units, 50% dropout, both as in the paper | **96.1%** (96.3, 95.9, 96.1) | 97.3% | 0.86 | 98.0% |
+| 1,024 hidden units, no dropout | **98.5%** (98.4, 98.6, 98.4) | 98.9% | 0.93 | 99.6% |
+| Best version: one box, a convolution at the end, cross-entropy | 98.4% (98.7, 97.8, 98.6) | 99.3% | | 99.6% |
+
+- The dropout it is, not the length of the training: without it, the first YOLO with 1,024 units is as good as our best version, after the same normal training. I expected 96 to 98.5%.
+- With the paper's 4,096 units, the dropout costs only 2 points, better than the 88 to 95% I expected.
+- So on these images, neither the dense layers, nor the two boxes, nor the squared errors hold the first YOLO back, when all of them are together. The learning rates 3e-4 and 3e-3 are still running, they can only make these numbers better.
+- Dropout is there against learning by heart, and our 100,000 images don't need that: even without it, 99.6% of the training images and 98.5% of new ones are correct. With few real photos that can be different. The first YOLO was trained on those, and a version without dropout is added to the trainings on PASCAL VOC.
+
+**Result:** open: the other learning rates and amounts of dropout, and test 2.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
 
