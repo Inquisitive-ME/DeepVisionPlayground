@@ -52,8 +52,9 @@ def same_color(image: np.ndarray) -> np.ndarray:
     return (off > ONE_COLOR).astype(np.uint8)
 
 
-def smooth_and_split(image: np.ndarray) -> np.ndarray:
-    smooth = cv2.GaussianBlur(image, (0, 0), BLUR).astype(np.float32)
+def smooth_and_split(image: np.ndarray, blur: float | None = None) -> np.ndarray:
+    blur = BLUR if blur is None else blur
+    smooth = (cv2.GaussianBlur(image, (0, 0), blur) if blur else image).astype(np.float32)
     off = np.linalg.norm(smooth - np.median(border(smooth), axis=0), axis=2)
     levels = (255 * off / max(float(off.max()), 1e-6)).astype(np.uint8)
     split = cv2.threshold(levels, 0, 1, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]

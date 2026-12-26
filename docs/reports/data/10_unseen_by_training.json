@@ -1,0 +1,4943 @@
+[
+ {
+  "test_seed": 20261224,
+  "run": "img_plain_s1",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.525,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.525,
+     "called": {
+      "circle": 0.86,
+      "rectangle": 0.14
+     }
+    },
+    "40-64": {
+     "median_px": 0.439,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.439,
+     "called": {
+      "circle": 0.994,
+      "rectangle": 0.006
+     }
+    },
+    "64-96": {
+     "median_px": 0.429,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.429,
+     "called": {
+      "circle": 0.996,
+      "rectangle": 0.004
+     }
+    },
+    "96-128": {
+     "median_px": 0.403,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.403,
+     "called": {
+      "circle": 0.864,
+      "rectangle": 0.136
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.618,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.967,
+     "called": {
+      "rectangle": 0.807,
+      "circle": 0.184,
+      "triangle": 0.009
+     }
+    },
+    "40-64": {
+     "median_px": 0.544,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.331,
+     "called": {
+      "rectangle": 0.901,
+      "circle": 0.099
+     }
+    },
+    "64-96": {
+     "median_px": 0.814,
+     "within_5_px": 1.0,
+     "median_px_to_body": 4.881,
+     "called": {
+      "rectangle": 0.993,
+      "triangle": 0.007
+     }
+    },
+    "96-128": {
+     "median_px": 1.77,
+     "within_5_px": 1.0,
+     "median_px_to_body": 6.003,
+     "called": {
+      "rectangle": 0.917,
+      "triangle": 0.083
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.768,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.768,
+     "called": {
+      "rectangle": 0.587,
+      "triangle": 0.411,
+      "circle": 0.002
+     }
+    },
+    "40-64": {
+     "median_px": 1.041,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.041,
+     "called": {
+      "triangle": 0.978,
+      "rectangle": 0.022
+     }
+    },
+    "64-96": {
+     "median_px": 1.618,
+     "within_5_px": 0.999,
+     "median_px_to_body": 1.618,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 2.045,
+     "within_5_px": 0.996,
+     "median_px_to_body": 2.045,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.927,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.927,
+     "called": {
+      "triangle": 0.994,
+      "rectangle": 0.006
+     }
+    },
+    "40-64": {
+     "median_px": 1.182,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.182,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 2.162,
+     "within_5_px": 0.997,
+     "median_px_to_body": 2.162,
+     "called": {
+      "triangle": 0.991,
+      "rectangle": 0.009
+     }
+    },
+    "96-128": {
+     "median_px": 3.988,
+     "within_5_px": 0.757,
+     "median_px_to_body": 3.988,
+     "called": {
+      "triangle": 0.855,
+      "rectangle": 0.145
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.981,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.981,
+     "called": {
+      "triangle": 0.548,
+      "rectangle": 0.437,
+      "circle": 0.015
+     }
+    },
+    "40-64": {
+     "median_px": 1.707,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.707,
+     "called": {
+      "triangle": 0.973,
+      "rectangle": 0.027
+     }
+    },
+    "64-96": {
+     "median_px": 3.206,
+     "within_5_px": 0.963,
+     "median_px_to_body": 3.206,
+     "called": {
+      "triangle": 0.575,
+      "rectangle": 0.425
+     }
+    },
+    "96-128": {
+     "median_px": 5.756,
+     "within_5_px": 0.335,
+     "median_px_to_body": 5.756,
+     "called": {
+      "rectangle": 0.715,
+      "triangle": 0.266,
+      "circle": 0.019
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_plain_s2",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.46,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.46,
+     "called": {
+      "circle": 0.896,
+      "rectangle": 0.104
+     }
+    },
+    "40-64": {
+     "median_px": 0.344,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.344,
+     "called": {
+      "circle": 0.998,
+      "rectangle": 0.002
+     }
+    },
+    "64-96": {
+     "median_px": 0.331,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.331,
+     "called": {
+      "circle": 0.999,
+      "rectangle": 0.001
+     }
+    },
+    "96-128": {
+     "median_px": 0.367,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.367,
+     "called": {
+      "circle": 0.993,
+      "rectangle": 0.007
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.498,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.039,
+     "called": {
+      "rectangle": 0.788,
+      "circle": 0.199,
+      "triangle": 0.013
+     }
+    },
+    "40-64": {
+     "median_px": 0.469,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.294,
+     "called": {
+      "rectangle": 0.862,
+      "circle": 0.138
+     }
+    },
+    "64-96": {
+     "median_px": 0.831,
+     "within_5_px": 1.0,
+     "median_px_to_body": 4.715,
+     "called": {
+      "rectangle": 0.955,
+      "circle": 0.043,
+      "triangle": 0.002
+     }
+    },
+    "96-128": {
+     "median_px": 1.547,
+     "within_5_px": 1.0,
+     "median_px_to_body": 6.019,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.629,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.629,
+     "called": {
+      "rectangle": 0.562,
+      "triangle": 0.437,
+      "circle": 0.001
+     }
+    },
+    "40-64": {
+     "median_px": 0.687,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.687,
+     "called": {
+      "triangle": 0.939,
+      "rectangle": 0.061
+     }
+    },
+    "64-96": {
+     "median_px": 0.832,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.832,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.958,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.958,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.982,
+     "within_5_px": 0.999,
+     "median_px_to_body": 0.982,
+     "called": {
+      "triangle": 0.974,
+      "rectangle": 0.026
+     }
+    },
+    "40-64": {
+     "median_px": 1.217,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.217,
+     "called": {
+      "triangle": 0.919,
+      "rectangle": 0.081
+     }
+    },
+    "64-96": {
+     "median_px": 1.744,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.744,
+     "called": {
+      "triangle": 0.776,
+      "rectangle": 0.224
+     }
+    },
+    "96-128": {
+     "median_px": 2.795,
+     "within_5_px": 0.972,
+     "median_px_to_body": 2.795,
+     "called": {
+      "triangle": 0.686,
+      "rectangle": 0.313,
+      "circle": 0.001
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.849,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.849,
+     "called": {
+      "rectangle": 0.575,
+      "triangle": 0.343,
+      "circle": 0.082
+     }
+    },
+    "40-64": {
+     "median_px": 0.721,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.721,
+     "called": {
+      "rectangle": 0.739,
+      "triangle": 0.261
+     }
+    },
+    "64-96": {
+     "median_px": 0.711,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.711,
+     "called": {
+      "rectangle": 0.613,
+      "circle": 0.387
+     }
+    },
+    "96-128": {
+     "median_px": 2.88,
+     "within_5_px": 0.753,
+     "median_px_to_body": 2.88,
+     "called": {
+      "circle": 0.753,
+      "rectangle": 0.247
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_plain_s3",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.563,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.563,
+     "called": {
+      "circle": 0.878,
+      "rectangle": 0.121,
+      "triangle": 0.001
+     }
+    },
+    "40-64": {
+     "median_px": 0.457,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.457,
+     "called": {
+      "circle": 0.989,
+      "rectangle": 0.011
+     }
+    },
+    "64-96": {
+     "median_px": 0.477,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.477,
+     "called": {
+      "circle": 0.992,
+      "rectangle": 0.008
+     }
+    },
+    "96-128": {
+     "median_px": 0.541,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.541,
+     "called": {
+      "circle": 0.941,
+      "rectangle": 0.059
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.637,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.162,
+     "called": {
+      "rectangle": 0.674,
+      "circle": 0.307,
+      "triangle": 0.019
+     }
+    },
+    "40-64": {
+     "median_px": 0.544,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.561,
+     "called": {
+      "rectangle": 0.825,
+      "circle": 0.175
+     }
+    },
+    "64-96": {
+     "median_px": 0.564,
+     "within_5_px": 1.0,
+     "median_px_to_body": 5.299,
+     "called": {
+      "rectangle": 0.959,
+      "circle": 0.041
+     }
+    },
+    "96-128": {
+     "median_px": 1.144,
+     "within_5_px": 1.0,
+     "median_px_to_body": 6.607,
+     "called": {
+      "rectangle": 0.99,
+      "circle": 0.01
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.862,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.862,
+     "called": {
+      "triangle": 0.619,
+      "rectangle": 0.38,
+      "circle": 0.001
+     }
+    },
+    "40-64": {
+     "median_px": 1.01,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.01,
+     "called": {
+      "triangle": 0.989,
+      "rectangle": 0.011
+     }
+    },
+    "64-96": {
+     "median_px": 1.56,
+     "within_5_px": 0.999,
+     "median_px_to_body": 1.56,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 1.808,
+     "within_5_px": 0.997,
+     "median_px_to_body": 1.808,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 1.12,
+     "within_5_px": 0.999,
+     "median_px_to_body": 1.12,
+     "called": {
+      "triangle": 0.994,
+      "rectangle": 0.006
+     }
+    },
+    "40-64": {
+     "median_px": 1.379,
+     "within_5_px": 0.999,
+     "median_px_to_body": 1.379,
+     "called": {
+      "triangle": 0.937,
+      "rectangle": 0.063
+     }
+    },
+    "64-96": {
+     "median_px": 2.211,
+     "within_5_px": 0.999,
+     "median_px_to_body": 2.211,
+     "called": {
+      "triangle": 0.678,
+      "rectangle": 0.322
+     }
+    },
+    "96-128": {
+     "median_px": 3.779,
+     "within_5_px": 0.809,
+     "median_px_to_body": 3.779,
+     "called": {
+      "rectangle": 0.672,
+      "triangle": 0.328
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.922,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.922,
+     "called": {
+      "triangle": 0.496,
+      "rectangle": 0.47,
+      "circle": 0.034
+     }
+    },
+    "40-64": {
+     "median_px": 1.246,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.246,
+     "called": {
+      "rectangle": 0.651,
+      "triangle": 0.347,
+      "circle": 0.002
+     }
+    },
+    "64-96": {
+     "median_px": 1.775,
+     "within_5_px": 0.998,
+     "median_px_to_body": 1.775,
+     "called": {
+      "rectangle": 0.637,
+      "circle": 0.363
+     }
+    },
+    "96-128": {
+     "median_px": 4.81,
+     "within_5_px": 0.52,
+     "median_px_to_body": 4.81,
+     "called": {
+      "circle": 0.619,
+      "rectangle": 0.381
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_plain_long_s1",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.231,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.231,
+     "called": {
+      "circle": 0.965,
+      "rectangle": 0.035
+     }
+    },
+    "40-64": {
+     "median_px": 0.176,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.176,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.175,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.175,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.184,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.184,
+     "called": {
+      "circle": 0.984,
+      "rectangle": 0.016
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.278,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.974,
+     "called": {
+      "rectangle": 0.94,
+      "circle": 0.058,
+      "triangle": 0.002
+     }
+    },
+    "40-64": {
+     "median_px": 0.353,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.249,
+     "called": {
+      "rectangle": 0.901,
+      "circle": 0.099
+     }
+    },
+    "64-96": {
+     "median_px": 1.137,
+     "within_5_px": 1.0,
+     "median_px_to_body": 4.342,
+     "called": {
+      "rectangle": 0.892,
+      "circle": 0.108
+     }
+    },
+    "96-128": {
+     "median_px": 2.198,
+     "within_5_px": 1.0,
+     "median_px_to_body": 5.348,
+     "called": {
+      "rectangle": 0.965,
+      "circle": 0.035
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.38,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.38,
+     "called": {
+      "rectangle": 0.577,
+      "triangle": 0.423
+     }
+    },
+    "40-64": {
+     "median_px": 0.425,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.425,
+     "called": {
+      "triangle": 0.979,
+      "rectangle": 0.021
+     }
+    },
+    "64-96": {
+     "median_px": 0.571,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.571,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.782,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.782,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.67,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.67,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 1.185,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.185,
+     "called": {
+      "triangle": 0.969,
+      "rectangle": 0.031
+     }
+    },
+    "64-96": {
+     "median_px": 1.978,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.978,
+     "called": {
+      "triangle": 0.9,
+      "rectangle": 0.1
+     }
+    },
+    "96-128": {
+     "median_px": 3.035,
+     "within_5_px": 0.988,
+     "median_px_to_body": 3.035,
+     "called": {
+      "triangle": 0.865,
+      "rectangle": 0.135
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.415,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.415,
+     "called": {
+      "rectangle": 0.651,
+      "triangle": 0.34,
+      "circle": 0.009
+     }
+    },
+    "40-64": {
+     "median_px": 0.668,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.668,
+     "called": {
+      "rectangle": 0.638,
+      "triangle": 0.362
+     }
+    },
+    "64-96": {
+     "median_px": 1.369,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.369,
+     "called": {
+      "rectangle": 0.985,
+      "triangle": 0.014,
+      "circle": 0.001
+     }
+    },
+    "96-128": {
+     "median_px": 2.826,
+     "within_5_px": 0.87,
+     "median_px_to_body": 2.826,
+     "called": {
+      "rectangle": 0.696,
+      "circle": 0.304
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_plain_long_s2",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.238,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.238,
+     "called": {
+      "circle": 0.965,
+      "rectangle": 0.035
+     }
+    },
+    "40-64": {
+     "median_px": 0.196,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.196,
+     "called": {
+      "circle": 0.999,
+      "rectangle": 0.001
+     }
+    },
+    "64-96": {
+     "median_px": 0.194,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.194,
+     "called": {
+      "circle": 0.955,
+      "rectangle": 0.045
+     }
+    },
+    "96-128": {
+     "median_px": 0.222,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.222,
+     "called": {
+      "circle": 0.9,
+      "rectangle": 0.1
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.287,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.977,
+     "called": {
+      "rectangle": 0.877,
+      "circle": 0.116,
+      "triangle": 0.007
+     }
+    },
+    "40-64": {
+     "median_px": 0.366,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.217,
+     "called": {
+      "rectangle": 0.88,
+      "circle": 0.12
+     }
+    },
+    "64-96": {
+     "median_px": 0.975,
+     "within_5_px": 1.0,
+     "median_px_to_body": 4.496,
+     "called": {
+      "rectangle": 0.952,
+      "circle": 0.048
+     }
+    },
+    "96-128": {
+     "median_px": 1.745,
+     "within_5_px": 1.0,
+     "median_px_to_body": 5.784,
+     "called": {
+      "rectangle": 0.996,
+      "circle": 0.004
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.361,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.361,
+     "called": {
+      "rectangle": 0.63,
+      "triangle": 0.367,
+      "circle": 0.003
+     }
+    },
+    "40-64": {
+     "median_px": 0.361,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.361,
+     "called": {
+      "triangle": 0.9,
+      "rectangle": 0.1
+     }
+    },
+    "64-96": {
+     "median_px": 0.371,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.371,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.494,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.494,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.624,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.624,
+     "called": {
+      "triangle": 0.98,
+      "rectangle": 0.02
+     }
+    },
+    "40-64": {
+     "median_px": 1.063,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.063,
+     "called": {
+      "triangle": 0.895,
+      "rectangle": 0.105
+     }
+    },
+    "64-96": {
+     "median_px": 1.74,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.74,
+     "called": {
+      "triangle": 0.624,
+      "rectangle": 0.376
+     }
+    },
+    "96-128": {
+     "median_px": 2.427,
+     "within_5_px": 0.999,
+     "median_px_to_body": 2.427,
+     "called": {
+      "triangle": 0.576,
+      "rectangle": 0.424
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.452,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.452,
+     "called": {
+      "rectangle": 0.697,
+      "circle": 0.159,
+      "triangle": 0.144
+     }
+    },
+    "40-64": {
+     "median_px": 0.594,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.594,
+     "called": {
+      "rectangle": 0.949,
+      "triangle": 0.05,
+      "circle": 0.001
+     }
+    },
+    "64-96": {
+     "median_px": 0.641,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.641,
+     "called": {
+      "rectangle": 0.871,
+      "circle": 0.129
+     }
+    },
+    "96-128": {
+     "median_px": 1.107,
+     "within_5_px": 0.992,
+     "median_px_to_body": 1.107,
+     "called": {
+      "circle": 0.754,
+      "rectangle": 0.246
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_plain_long_s3",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.253,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.253,
+     "called": {
+      "circle": 0.97,
+      "rectangle": 0.03
+     }
+    },
+    "40-64": {
+     "median_px": 0.208,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.208,
+     "called": {
+      "circle": 0.997,
+      "rectangle": 0.003
+     }
+    },
+    "64-96": {
+     "median_px": 0.192,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.192,
+     "called": {
+      "circle": 0.997,
+      "rectangle": 0.003
+     }
+    },
+    "96-128": {
+     "median_px": 0.217,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.217,
+     "called": {
+      "circle": 0.939,
+      "rectangle": 0.061
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.301,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.025,
+     "called": {
+      "rectangle": 0.913,
+      "circle": 0.069,
+      "triangle": 0.018
+     }
+    },
+    "40-64": {
+     "median_px": 0.306,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.337,
+     "called": {
+      "rectangle": 0.978,
+      "circle": 0.022
+     }
+    },
+    "64-96": {
+     "median_px": 0.755,
+     "within_5_px": 1.0,
+     "median_px_to_body": 4.725,
+     "called": {
+      "rectangle": 0.989,
+      "circle": 0.011
+     }
+    },
+    "96-128": {
+     "median_px": 1.521,
+     "within_5_px": 1.0,
+     "median_px_to_body": 6.033,
+     "called": {
+      "rectangle": 0.993,
+      "circle": 0.005,
+      "triangle": 0.002
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.431,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.431,
+     "called": {
+      "triangle": 0.592,
+      "rectangle": 0.398,
+      "circle": 0.01
+     }
+    },
+    "40-64": {
+     "median_px": 0.449,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.449,
+     "called": {
+      "triangle": 0.986,
+      "rectangle": 0.014
+     }
+    },
+    "64-96": {
+     "median_px": 0.528,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.528,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.696,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.696,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.675,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.675,
+     "called": {
+      "triangle": 0.999,
+      "rectangle": 0.001
+     }
+    },
+    "40-64": {
+     "median_px": 1.082,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.082,
+     "called": {
+      "triangle": 0.978,
+      "rectangle": 0.022
+     }
+    },
+    "64-96": {
+     "median_px": 1.83,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.83,
+     "called": {
+      "triangle": 0.794,
+      "rectangle": 0.203,
+      "circle": 0.003
+     }
+    },
+    "96-128": {
+     "median_px": 2.539,
+     "within_5_px": 0.998,
+     "median_px_to_body": 2.539,
+     "called": {
+      "rectangle": 0.556,
+      "triangle": 0.408,
+      "circle": 0.036
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.429,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.429,
+     "called": {
+      "rectangle": 0.698,
+      "triangle": 0.153,
+      "circle": 0.149
+     }
+    },
+    "40-64": {
+     "median_px": 0.54,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.54,
+     "called": {
+      "rectangle": 0.977,
+      "triangle": 0.016,
+      "circle": 0.007
+     }
+    },
+    "64-96": {
+     "median_px": 0.717,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.717,
+     "called": {
+      "rectangle": 0.545,
+      "circle": 0.455
+     }
+    },
+    "96-128": {
+     "median_px": 1.743,
+     "within_5_px": 0.933,
+     "median_px_to_body": 1.743,
+     "called": {
+      "circle": 0.75,
+      "rectangle": 0.25
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_average_long_s1",
+  "params": 98436,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.106,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.106,
+     "called": {
+      "circle": 0.976,
+      "rectangle": 0.021,
+      "triangle": 0.003
+     }
+    },
+    "40-64": {
+     "median_px": 0.052,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.052,
+     "called": {
+      "circle": 0.511,
+      "rectangle": 0.489
+     }
+    },
+    "64-96": {
+     "median_px": 0.038,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.038,
+     "called": {
+      "rectangle": 0.915,
+      "circle": 0.085
+     }
+    },
+    "96-128": {
+     "median_px": 0.036,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.036,
+     "called": {
+      "rectangle": 0.995,
+      "circle": 0.005
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.19,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.058,
+     "called": {
+      "rectangle": 0.704,
+      "circle": 0.236,
+      "triangle": 0.06
+     }
+    },
+    "40-64": {
+     "median_px": 0.168,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.414,
+     "called": {
+      "rectangle": 0.931,
+      "triangle": 0.058,
+      "circle": 0.011
+     }
+    },
+    "64-96": {
+     "median_px": 0.213,
+     "within_5_px": 1.0,
+     "median_px_to_body": 5.243,
+     "called": {
+      "rectangle": 0.794,
+      "triangle": 0.206
+     }
+    },
+    "96-128": {
+     "median_px": 0.266,
+     "within_5_px": 1.0,
+     "median_px_to_body": 7.299,
+     "called": {
+      "rectangle": 0.96,
+      "triangle": 0.04
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.437,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.437,
+     "called": {
+      "triangle": 0.728,
+      "rectangle": 0.231,
+      "circle": 0.041
+     }
+    },
+    "40-64": {
+     "median_px": 0.199,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.199,
+     "called": {
+      "triangle": 0.931,
+      "rectangle": 0.069
+     }
+    },
+    "64-96": {
+     "median_px": 0.14,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.14,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.119,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.119,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.527,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.527,
+     "called": {
+      "triangle": 0.998,
+      "rectangle": 0.002
+     }
+    },
+    "40-64": {
+     "median_px": 0.304,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.304,
+     "called": {
+      "triangle": 0.966,
+      "circle": 0.021,
+      "rectangle": 0.013
+     }
+    },
+    "64-96": {
+     "median_px": 0.266,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.266,
+     "called": {
+      "triangle": 0.685,
+      "rectangle": 0.244,
+      "circle": 0.071
+     }
+    },
+    "96-128": {
+     "median_px": 0.189,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.189,
+     "called": {
+      "triangle": 0.539,
+      "rectangle": 0.453,
+      "circle": 0.008
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.554,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.554,
+     "called": {
+      "triangle": 0.919,
+      "rectangle": 0.08,
+      "circle": 0.001
+     }
+    },
+    "40-64": {
+     "median_px": 0.307,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.307,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.227,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.227,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.218,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.218,
+     "called": {
+      "triangle": 0.701,
+      "rectangle": 0.299
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_average_long_s2",
+  "params": 98436,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.101,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.101,
+     "called": {
+      "circle": 0.958,
+      "rectangle": 0.037,
+      "triangle": 0.005
+     }
+    },
+    "40-64": {
+     "median_px": 0.053,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.053,
+     "called": {
+      "circle": 0.655,
+      "rectangle": 0.345
+     }
+    },
+    "64-96": {
+     "median_px": 0.043,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.043,
+     "called": {
+      "rectangle": 0.797,
+      "circle": 0.203
+     }
+    },
+    "96-128": {
+     "median_px": 0.044,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.044,
+     "called": {
+      "rectangle": 0.967,
+      "circle": 0.033
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.196,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.08,
+     "called": {
+      "rectangle": 0.651,
+      "circle": 0.246,
+      "triangle": 0.103
+     }
+    },
+    "40-64": {
+     "median_px": 0.172,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.44,
+     "called": {
+      "rectangle": 0.741,
+      "triangle": 0.204,
+      "circle": 0.055
+     }
+    },
+    "64-96": {
+     "median_px": 0.179,
+     "within_5_px": 1.0,
+     "median_px_to_body": 5.249,
+     "called": {
+      "triangle": 0.847,
+      "rectangle": 0.153
+     }
+    },
+    "96-128": {
+     "median_px": 0.163,
+     "within_5_px": 1.0,
+     "median_px_to_body": 7.385,
+     "called": {
+      "triangle": 0.693,
+      "rectangle": 0.307
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.402,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.402,
+     "called": {
+      "triangle": 0.77,
+      "rectangle": 0.189,
+      "circle": 0.041
+     }
+    },
+    "40-64": {
+     "median_px": 0.212,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.212,
+     "called": {
+      "triangle": 0.781,
+      "rectangle": 0.219
+     }
+    },
+    "64-96": {
+     "median_px": 0.127,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.127,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.123,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.123,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.481,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.481,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.307,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.307,
+     "called": {
+      "triangle": 0.979,
+      "circle": 0.021
+     }
+    },
+    "64-96": {
+     "median_px": 0.249,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.249,
+     "called": {
+      "triangle": 0.961,
+      "circle": 0.039
+     }
+    },
+    "96-128": {
+     "median_px": 0.215,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.215,
+     "called": {
+      "triangle": 0.983,
+      "circle": 0.017
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.495,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.495,
+     "called": {
+      "triangle": 0.984,
+      "circle": 0.011,
+      "rectangle": 0.005
+     }
+    },
+    "40-64": {
+     "median_px": 0.356,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.356,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.369,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.369,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.33,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.33,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_average_long_s3",
+  "params": 98436,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.123,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.123,
+     "called": {
+      "circle": 0.939,
+      "rectangle": 0.061
+     }
+    },
+    "40-64": {
+     "median_px": 0.069,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.069,
+     "called": {
+      "circle": 0.573,
+      "rectangle": 0.427
+     }
+    },
+    "64-96": {
+     "median_px": 0.055,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.055,
+     "called": {
+      "rectangle": 0.699,
+      "circle": 0.301
+     }
+    },
+    "96-128": {
+     "median_px": 0.052,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.052,
+     "called": {
+      "rectangle": 0.871,
+      "circle": 0.129
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.227,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.108,
+     "called": {
+      "rectangle": 0.743,
+      "circle": 0.203,
+      "triangle": 0.054
+     }
+    },
+    "40-64": {
+     "median_px": 0.192,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.476,
+     "called": {
+      "rectangle": 0.865,
+      "triangle": 0.114,
+      "circle": 0.021
+     }
+    },
+    "64-96": {
+     "median_px": 0.167,
+     "within_5_px": 1.0,
+     "median_px_to_body": 5.294,
+     "called": {
+      "triangle": 0.817,
+      "rectangle": 0.183
+     }
+    },
+    "96-128": {
+     "median_px": 0.169,
+     "within_5_px": 1.0,
+     "median_px_to_body": 7.377,
+     "called": {
+      "triangle": 0.929,
+      "rectangle": 0.071
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.507,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.507,
+     "called": {
+      "triangle": 0.886,
+      "rectangle": 0.093,
+      "circle": 0.021
+     }
+    },
+    "40-64": {
+     "median_px": 0.273,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.273,
+     "called": {
+      "triangle": 0.991,
+      "rectangle": 0.009
+     }
+    },
+    "64-96": {
+     "median_px": 0.22,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.22,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.21,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.21,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.719,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.719,
+     "called": {
+      "triangle": 0.992,
+      "circle": 0.007,
+      "rectangle": 0.001
+     }
+    },
+    "40-64": {
+     "median_px": 0.449,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.449,
+     "called": {
+      "triangle": 0.998,
+      "rectangle": 0.002
+     }
+    },
+    "64-96": {
+     "median_px": 0.322,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.322,
+     "called": {
+      "triangle": 0.957,
+      "rectangle": 0.043
+     }
+    },
+    "96-128": {
+     "median_px": 0.215,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.215,
+     "called": {
+      "triangle": 0.968,
+      "rectangle": 0.032
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.681,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.681,
+     "called": {
+      "triangle": 0.876,
+      "rectangle": 0.109,
+      "circle": 0.015
+     }
+    },
+    "40-64": {
+     "median_px": 0.426,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.426,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.338,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.338,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.176,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.176,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_rectangles_s1",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.284,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.284,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.206,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.206,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.194,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.194,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.194,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.194,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.419,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.826,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.761,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.808,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 1.805,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.632,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 3.504,
+     "within_5_px": 0.978,
+     "median_px_to_body": 4.031,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.438,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.438,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.282,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.282,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.268,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.268,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.273,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.273,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 1.014,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.014,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 1.971,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.971,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 3.688,
+     "within_5_px": 0.981,
+     "median_px_to_body": 3.688,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 6.001,
+     "within_5_px": 0.13,
+     "median_px_to_body": 6.001,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.436,
+     "within_5_px": 0.999,
+     "median_px_to_body": 0.436,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.469,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.469,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.648,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.648,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 1.863,
+     "within_5_px": 0.664,
+     "median_px_to_body": 1.863,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_rectangles_s2",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.311,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.311,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.235,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.235,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.208,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.208,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.217,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.217,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.465,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.8,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.803,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.763,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 1.829,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.627,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 3.432,
+     "within_5_px": 0.984,
+     "median_px_to_body": 4.077,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.47,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.47,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.319,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.319,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.277,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.277,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.306,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.306,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 1.091,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.091,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 2.117,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.117,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 3.884,
+     "within_5_px": 0.962,
+     "median_px_to_body": 3.884,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 6.065,
+     "within_5_px": 0.077,
+     "median_px_to_body": 6.065,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.48,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.48,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.52,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.52,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.637,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.637,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 1.736,
+     "within_5_px": 0.875,
+     "median_px_to_body": 1.736,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_rectangles_s3",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.286,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.286,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.203,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.203,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.189,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.189,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.204,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.204,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.43,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.815,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.672,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.875,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 1.586,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.86,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 3.343,
+     "within_5_px": 0.986,
+     "median_px_to_body": 4.174,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.428,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.428,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.271,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.271,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.256,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.256,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.285,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.285,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.982,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.982,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 1.869,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.869,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 3.537,
+     "within_5_px": 0.996,
+     "median_px_to_body": 3.537,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 5.904,
+     "within_5_px": 0.149,
+     "median_px_to_body": 5.904,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.423,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.423,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.41,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.41,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.508,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.508,
+     "called": {
+      "rectangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 2.256,
+     "within_5_px": 0.742,
+     "median_px_to_body": 2.256,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_everything_s1",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.656,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.656,
+     "called": {
+      "circle": 0.592,
+      "triangle": 0.391,
+      "rectangle": 0.017
+     }
+    },
+    "40-64": {
+     "median_px": 0.523,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.523,
+     "called": {
+      "circle": 0.991,
+      "rectangle": 0.009
+     }
+    },
+    "64-96": {
+     "median_px": 0.505,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.505,
+     "called": {
+      "circle": 0.999,
+      "rectangle": 0.001
+     }
+    },
+    "96-128": {
+     "median_px": 0.555,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.555,
+     "called": {
+      "circle": 1.0
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.692,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.053,
+     "called": {
+      "triangle": 0.547,
+      "circle": 0.396,
+      "rectangle": 0.057
+     }
+    },
+    "40-64": {
+     "median_px": 0.649,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.576,
+     "called": {
+      "rectangle": 0.617,
+      "circle": 0.377,
+      "triangle": 0.006
+     }
+    },
+    "64-96": {
+     "median_px": 0.781,
+     "within_5_px": 1.0,
+     "median_px_to_body": 6.012,
+     "called": {
+      "rectangle": 0.876,
+      "circle": 0.124
+     }
+    },
+    "96-128": {
+     "median_px": 0.96,
+     "within_5_px": 1.0,
+     "median_px_to_body": 8.128,
+     "called": {
+      "rectangle": 0.81,
+      "circle": 0.19
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.84,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.84,
+     "called": {
+      "triangle": 0.832,
+      "circle": 0.162,
+      "rectangle": 0.006
+     }
+    },
+    "40-64": {
+     "median_px": 0.611,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.611,
+     "called": {
+      "triangle": 0.434,
+      "rectangle": 0.302,
+      "circle": 0.264
+     }
+    },
+    "64-96": {
+     "median_px": 0.813,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.813,
+     "called": {
+      "triangle": 0.885,
+      "rectangle": 0.115
+     }
+    },
+    "96-128": {
+     "median_px": 1.354,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.354,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.983,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.983,
+     "called": {
+      "triangle": 0.955,
+      "circle": 0.024,
+      "rectangle": 0.021
+     }
+    },
+    "40-64": {
+     "median_px": 1.656,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.656,
+     "called": {
+      "triangle": 0.949,
+      "rectangle": 0.05,
+      "circle": 0.001
+     }
+    },
+    "64-96": {
+     "median_px": 2.566,
+     "within_5_px": 0.952,
+     "median_px_to_body": 2.566,
+     "called": {
+      "triangle": 0.822,
+      "rectangle": 0.178
+     }
+    },
+    "96-128": {
+     "median_px": 2.529,
+     "within_5_px": 0.922,
+     "median_px_to_body": 2.529,
+     "called": {
+      "rectangle": 0.521,
+      "triangle": 0.479
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.635,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.635,
+     "called": {
+      "circle": 0.869,
+      "triangle": 0.095,
+      "rectangle": 0.036
+     }
+    },
+    "40-64": {
+     "median_px": 0.621,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.621,
+     "called": {
+      "circle": 0.982,
+      "rectangle": 0.018
+     }
+    },
+    "64-96": {
+     "median_px": 0.617,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.617,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.717,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.717,
+     "called": {
+      "circle": 0.995,
+      "rectangle": 0.005
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_everything_s2",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.684,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.684,
+     "called": {
+      "circle": 0.558,
+      "triangle": 0.272,
+      "rectangle": 0.17
+     }
+    },
+    "40-64": {
+     "median_px": 0.493,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.493,
+     "called": {
+      "circle": 0.992,
+      "rectangle": 0.008
+     }
+    },
+    "64-96": {
+     "median_px": 0.467,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.467,
+     "called": {
+      "circle": 0.999,
+      "rectangle": 0.001
+     }
+    },
+    "96-128": {
+     "median_px": 0.54,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.54,
+     "called": {
+      "circle": 1.0
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.745,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.15,
+     "called": {
+      "triangle": 0.395,
+      "rectangle": 0.324,
+      "circle": 0.281
+     }
+    },
+    "40-64": {
+     "median_px": 0.661,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.753,
+     "called": {
+      "rectangle": 0.79,
+      "circle": 0.201,
+      "triangle": 0.009
+     }
+    },
+    "64-96": {
+     "median_px": 1.026,
+     "within_5_px": 1.0,
+     "median_px_to_body": 6.335,
+     "called": {
+      "rectangle": 0.856,
+      "circle": 0.144
+     }
+    },
+    "96-128": {
+     "median_px": 1.409,
+     "within_5_px": 1.0,
+     "median_px_to_body": 8.76,
+     "called": {
+      "rectangle": 0.784,
+      "circle": 0.216
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.966,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.966,
+     "called": {
+      "triangle": 0.764,
+      "rectangle": 0.13,
+      "circle": 0.106
+     }
+    },
+    "40-64": {
+     "median_px": 0.648,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.648,
+     "called": {
+      "rectangle": 0.689,
+      "triangle": 0.209,
+      "circle": 0.102
+     }
+    },
+    "64-96": {
+     "median_px": 0.931,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.931,
+     "called": {
+      "triangle": 0.793,
+      "rectangle": 0.207
+     }
+    },
+    "96-128": {
+     "median_px": 1.453,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.453,
+     "called": {
+      "triangle": 0.999,
+      "rectangle": 0.001
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 1.373,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.373,
+     "called": {
+      "triangle": 0.928,
+      "rectangle": 0.06,
+      "circle": 0.012
+     }
+    },
+    "40-64": {
+     "median_px": 2.82,
+     "within_5_px": 0.965,
+     "median_px_to_body": 2.82,
+     "called": {
+      "triangle": 0.936,
+      "rectangle": 0.064
+     }
+    },
+    "64-96": {
+     "median_px": 3.428,
+     "within_5_px": 0.844,
+     "median_px_to_body": 3.428,
+     "called": {
+      "triangle": 0.889,
+      "rectangle": 0.111
+     }
+    },
+    "96-128": {
+     "median_px": 3.041,
+     "within_5_px": 0.842,
+     "median_px_to_body": 3.041,
+     "called": {
+      "triangle": 0.811,
+      "rectangle": 0.189
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.63,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.63,
+     "called": {
+      "circle": 0.818,
+      "rectangle": 0.156,
+      "triangle": 0.026
+     }
+    },
+    "40-64": {
+     "median_px": 0.564,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.564,
+     "called": {
+      "circle": 0.981,
+      "rectangle": 0.019
+     }
+    },
+    "64-96": {
+     "median_px": 0.587,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.587,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.653,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.653,
+     "called": {
+      "circle": 1.0
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_everything_s3",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.698,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.698,
+     "called": {
+      "triangle": 0.488,
+      "circle": 0.485,
+      "rectangle": 0.027
+     }
+    },
+    "40-64": {
+     "median_px": 0.576,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.576,
+     "called": {
+      "circle": 0.965,
+      "rectangle": 0.025,
+      "triangle": 0.01
+     }
+    },
+    "64-96": {
+     "median_px": 0.538,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.538,
+     "called": {
+      "circle": 0.977,
+      "rectangle": 0.022,
+      "triangle": 0.001
+     }
+    },
+    "96-128": {
+     "median_px": 0.638,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.638,
+     "called": {
+      "circle": 0.966,
+      "rectangle": 0.034
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.717,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.059,
+     "called": {
+      "triangle": 0.586,
+      "circle": 0.396,
+      "rectangle": 0.018
+     }
+    },
+    "40-64": {
+     "median_px": 0.6,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.453,
+     "called": {
+      "circle": 0.618,
+      "rectangle": 0.248,
+      "triangle": 0.134
+     }
+    },
+    "64-96": {
+     "median_px": 0.642,
+     "within_5_px": 1.0,
+     "median_px_to_body": 5.531,
+     "called": {
+      "rectangle": 0.756,
+      "circle": 0.191,
+      "triangle": 0.053
+     }
+    },
+    "96-128": {
+     "median_px": 0.814,
+     "within_5_px": 1.0,
+     "median_px_to_body": 7.494,
+     "called": {
+      "rectangle": 0.916,
+      "circle": 0.067,
+      "triangle": 0.017
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.823,
+     "within_5_px": 0.999,
+     "median_px_to_body": 0.823,
+     "called": {
+      "triangle": 0.799,
+      "circle": 0.196,
+      "rectangle": 0.005
+     }
+    },
+    "40-64": {
+     "median_px": 0.621,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.621,
+     "called": {
+      "triangle": 0.661,
+      "circle": 0.258,
+      "rectangle": 0.081
+     }
+    },
+    "64-96": {
+     "median_px": 0.684,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.684,
+     "called": {
+      "triangle": 0.932,
+      "rectangle": 0.06,
+      "circle": 0.008
+     }
+    },
+    "96-128": {
+     "median_px": 1.123,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.123,
+     "called": {
+      "triangle": 0.998,
+      "rectangle": 0.002
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.849,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.849,
+     "called": {
+      "triangle": 0.867,
+      "circle": 0.117,
+      "rectangle": 0.016
+     }
+    },
+    "40-64": {
+     "median_px": 1.081,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.081,
+     "called": {
+      "triangle": 0.923,
+      "rectangle": 0.06,
+      "circle": 0.017
+     }
+    },
+    "64-96": {
+     "median_px": 1.582,
+     "within_5_px": 0.984,
+     "median_px_to_body": 1.582,
+     "called": {
+      "triangle": 0.722,
+      "rectangle": 0.278
+     }
+    },
+    "96-128": {
+     "median_px": 2.172,
+     "within_5_px": 0.925,
+     "median_px_to_body": 2.172,
+     "called": {
+      "rectangle": 0.593,
+      "triangle": 0.407
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.651,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.651,
+     "called": {
+      "circle": 0.809,
+      "triangle": 0.162,
+      "rectangle": 0.029
+     }
+    },
+    "40-64": {
+     "median_px": 0.618,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.618,
+     "called": {
+      "circle": 0.946,
+      "rectangle": 0.05,
+      "triangle": 0.004
+     }
+    },
+    "64-96": {
+     "median_px": 0.63,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.63,
+     "called": {
+      "circle": 0.971,
+      "rectangle": 0.029
+     }
+    },
+    "96-128": {
+     "median_px": 0.852,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.852,
+     "called": {
+      "circle": 0.954,
+      "rectangle": 0.046
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_plain+edges_s1",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.606,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.606,
+     "called": {
+      "circle": 0.906,
+      "rectangle": 0.089,
+      "triangle": 0.005
+     }
+    },
+    "40-64": {
+     "median_px": 0.437,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.437,
+     "called": {
+      "circle": 0.994,
+      "rectangle": 0.006
+     }
+    },
+    "64-96": {
+     "median_px": 0.417,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.417,
+     "called": {
+      "circle": 0.993,
+      "rectangle": 0.007
+     }
+    },
+    "96-128": {
+     "median_px": 0.467,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.467,
+     "called": {
+      "circle": 0.998,
+      "rectangle": 0.002
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.75,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.165,
+     "called": {
+      "rectangle": 0.751,
+      "circle": 0.192,
+      "triangle": 0.057
+     }
+    },
+    "40-64": {
+     "median_px": 1.086,
+     "within_5_px": 1.0,
+     "median_px_to_body": 4.495,
+     "called": {
+      "rectangle": 0.854,
+      "circle": 0.145,
+      "triangle": 0.001
+     }
+    },
+    "64-96": {
+     "median_px": 2.235,
+     "within_5_px": 1.0,
+     "median_px_to_body": 7.674,
+     "called": {
+      "rectangle": 0.828,
+      "circle": 0.172
+     }
+    },
+    "96-128": {
+     "median_px": 2.891,
+     "within_5_px": 1.0,
+     "median_px_to_body": 10.411,
+     "called": {
+      "rectangle": 0.848,
+      "circle": 0.152
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.983,
+     "within_5_px": 0.999,
+     "median_px_to_body": 0.983,
+     "called": {
+      "triangle": 0.531,
+      "rectangle": 0.43,
+      "circle": 0.039
+     }
+    },
+    "40-64": {
+     "median_px": 0.871,
+     "within_5_px": 0.999,
+     "median_px_to_body": 0.871,
+     "called": {
+      "triangle": 0.872,
+      "rectangle": 0.127,
+      "circle": 0.001
+     }
+    },
+    "64-96": {
+     "median_px": 0.988,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.988,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 1.089,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.089,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 2.96,
+     "within_5_px": 0.959,
+     "median_px_to_body": 2.96,
+     "called": {
+      "triangle": 0.856,
+      "rectangle": 0.136,
+      "circle": 0.008
+     }
+    },
+    "40-64": {
+     "median_px": 4.493,
+     "within_5_px": 0.688,
+     "median_px_to_body": 4.493,
+     "called": {
+      "triangle": 0.741,
+      "rectangle": 0.259
+     }
+    },
+    "64-96": {
+     "median_px": 4.735,
+     "within_5_px": 0.598,
+     "median_px_to_body": 4.735,
+     "called": {
+      "triangle": 0.636,
+      "rectangle": 0.364
+     }
+    },
+    "96-128": {
+     "median_px": 3.749,
+     "within_5_px": 0.78,
+     "median_px_to_body": 3.749,
+     "called": {
+      "rectangle": 0.602,
+      "triangle": 0.398
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.597,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.597,
+     "called": {
+      "circle": 0.926,
+      "rectangle": 0.074
+     }
+    },
+    "40-64": {
+     "median_px": 0.455,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.455,
+     "called": {
+      "circle": 0.993,
+      "rectangle": 0.007
+     }
+    },
+    "64-96": {
+     "median_px": 0.427,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.427,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.584,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.584,
+     "called": {
+      "circle": 0.967,
+      "rectangle": 0.033
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_plain+edges_s2",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.64,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.64,
+     "called": {
+      "circle": 0.815,
+      "rectangle": 0.182,
+      "triangle": 0.003
+     }
+    },
+    "40-64": {
+     "median_px": 0.43,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.43,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.43,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.43,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.463,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.463,
+     "called": {
+      "circle": 0.999,
+      "rectangle": 0.001
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.746,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.257,
+     "called": {
+      "rectangle": 0.884,
+      "circle": 0.102,
+      "triangle": 0.014
+     }
+    },
+    "40-64": {
+     "median_px": 1.034,
+     "within_5_px": 1.0,
+     "median_px_to_body": 4.447,
+     "called": {
+      "rectangle": 0.863,
+      "circle": 0.136,
+      "triangle": 0.001
+     }
+    },
+    "64-96": {
+     "median_px": 2.144,
+     "within_5_px": 1.0,
+     "median_px_to_body": 7.587,
+     "called": {
+      "rectangle": 0.684,
+      "circle": 0.316
+     }
+    },
+    "96-128": {
+     "median_px": 2.642,
+     "within_5_px": 1.0,
+     "median_px_to_body": 10.19,
+     "called": {
+      "rectangle": 0.635,
+      "circle": 0.365
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 1.049,
+     "within_5_px": 0.998,
+     "median_px_to_body": 1.049,
+     "called": {
+      "rectangle": 0.832,
+      "triangle": 0.158,
+      "circle": 0.01
+     }
+    },
+    "40-64": {
+     "median_px": 0.915,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.915,
+     "called": {
+      "triangle": 0.661,
+      "rectangle": 0.339
+     }
+    },
+    "64-96": {
+     "median_px": 1.127,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.127,
+     "called": {
+      "triangle": 0.997,
+      "rectangle": 0.003
+     }
+    },
+    "96-128": {
+     "median_px": 1.17,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.17,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 2.852,
+     "within_5_px": 0.937,
+     "median_px_to_body": 2.852,
+     "called": {
+      "triangle": 0.817,
+      "rectangle": 0.182,
+      "circle": 0.001
+     }
+    },
+    "40-64": {
+     "median_px": 4.559,
+     "within_5_px": 0.635,
+     "median_px_to_body": 4.559,
+     "called": {
+      "triangle": 0.84,
+      "rectangle": 0.16
+     }
+    },
+    "64-96": {
+     "median_px": 4.209,
+     "within_5_px": 0.68,
+     "median_px_to_body": 4.209,
+     "called": {
+      "triangle": 0.796,
+      "rectangle": 0.204
+     }
+    },
+    "96-128": {
+     "median_px": 2.805,
+     "within_5_px": 0.888,
+     "median_px_to_body": 2.805,
+     "called": {
+      "triangle": 0.796,
+      "rectangle": 0.204
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.656,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.656,
+     "called": {
+      "circle": 0.913,
+      "rectangle": 0.087
+     }
+    },
+    "40-64": {
+     "median_px": 0.486,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.486,
+     "called": {
+      "circle": 0.999,
+      "rectangle": 0.001
+     }
+    },
+    "64-96": {
+     "median_px": 0.464,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.464,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.707,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.707,
+     "called": {
+      "circle": 0.998,
+      "rectangle": 0.002
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_plain+edges_s3",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.683,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.683,
+     "called": {
+      "circle": 0.82,
+      "rectangle": 0.18
+     }
+    },
+    "40-64": {
+     "median_px": 0.46,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.46,
+     "called": {
+      "circle": 0.996,
+      "rectangle": 0.004
+     }
+    },
+    "64-96": {
+     "median_px": 0.405,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.405,
+     "called": {
+      "circle": 0.996,
+      "rectangle": 0.004
+     }
+    },
+    "96-128": {
+     "median_px": 0.523,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.523,
+     "called": {
+      "circle": 0.994,
+      "rectangle": 0.006
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.889,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.266,
+     "called": {
+      "rectangle": 0.845,
+      "circle": 0.141,
+      "triangle": 0.014
+     }
+    },
+    "40-64": {
+     "median_px": 0.961,
+     "within_5_px": 1.0,
+     "median_px_to_body": 4.319,
+     "called": {
+      "rectangle": 0.889,
+      "circle": 0.111
+     }
+    },
+    "64-96": {
+     "median_px": 2.082,
+     "within_5_px": 1.0,
+     "median_px_to_body": 7.577,
+     "called": {
+      "rectangle": 0.814,
+      "circle": 0.186
+     }
+    },
+    "96-128": {
+     "median_px": 2.679,
+     "within_5_px": 1.0,
+     "median_px_to_body": 10.166,
+     "called": {
+      "rectangle": 0.761,
+      "circle": 0.239
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 1.16,
+     "within_5_px": 0.997,
+     "median_px_to_body": 1.16,
+     "called": {
+      "rectangle": 0.686,
+      "triangle": 0.307,
+      "circle": 0.007
+     }
+    },
+    "40-64": {
+     "median_px": 1.119,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.119,
+     "called": {
+      "triangle": 0.841,
+      "rectangle": 0.159
+     }
+    },
+    "64-96": {
+     "median_px": 1.764,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.764,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 1.859,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.859,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 3.393,
+     "within_5_px": 0.854,
+     "median_px_to_body": 3.393,
+     "called": {
+      "triangle": 0.87,
+      "rectangle": 0.129,
+      "circle": 0.001
+     }
+    },
+    "40-64": {
+     "median_px": 4.679,
+     "within_5_px": 0.622,
+     "median_px_to_body": 4.679,
+     "called": {
+      "triangle": 0.75,
+      "rectangle": 0.248,
+      "circle": 0.002
+     }
+    },
+    "64-96": {
+     "median_px": 4.106,
+     "within_5_px": 0.746,
+     "median_px_to_body": 4.106,
+     "called": {
+      "triangle": 0.635,
+      "rectangle": 0.365
+     }
+    },
+    "96-128": {
+     "median_px": 2.768,
+     "within_5_px": 0.917,
+     "median_px_to_body": 2.768,
+     "called": {
+      "rectangle": 0.509,
+      "triangle": 0.491
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.713,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.713,
+     "called": {
+      "circle": 0.952,
+      "rectangle": 0.048
+     }
+    },
+    "40-64": {
+     "median_px": 0.474,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.474,
+     "called": {
+      "circle": 0.997,
+      "rectangle": 0.003
+     }
+    },
+    "64-96": {
+     "median_px": 0.49,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.49,
+     "called": {
+      "circle": 0.997,
+      "rectangle": 0.003
+     }
+    },
+    "96-128": {
+     "median_px": 0.67,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.67,
+     "called": {
+      "circle": 0.946,
+      "rectangle": 0.054
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_plain+degrade_s1",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.605,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.605,
+     "called": {
+      "circle": 0.667,
+      "triangle": 0.235,
+      "rectangle": 0.098
+     }
+    },
+    "40-64": {
+     "median_px": 0.458,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.458,
+     "called": {
+      "circle": 0.995,
+      "rectangle": 0.005
+     }
+    },
+    "64-96": {
+     "median_px": 0.447,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.447,
+     "called": {
+      "circle": 0.994,
+      "rectangle": 0.006
+     }
+    },
+    "96-128": {
+     "median_px": 0.487,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.487,
+     "called": {
+      "circle": 0.997,
+      "rectangle": 0.003
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.644,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.145,
+     "called": {
+      "circle": 0.437,
+      "triangle": 0.345,
+      "rectangle": 0.218
+     }
+    },
+    "40-64": {
+     "median_px": 0.535,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.537,
+     "called": {
+      "rectangle": 0.57,
+      "circle": 0.422,
+      "triangle": 0.008
+     }
+    },
+    "64-96": {
+     "median_px": 0.646,
+     "within_5_px": 1.0,
+     "median_px_to_body": 5.08,
+     "called": {
+      "rectangle": 0.926,
+      "circle": 0.073,
+      "triangle": 0.001
+     }
+    },
+    "96-128": {
+     "median_px": 1.581,
+     "within_5_px": 1.0,
+     "median_px_to_body": 6.006,
+     "called": {
+      "rectangle": 0.973,
+      "circle": 0.017,
+      "triangle": 0.01
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.727,
+     "within_5_px": 0.999,
+     "median_px_to_body": 0.727,
+     "called": {
+      "triangle": 0.699,
+      "circle": 0.183,
+      "rectangle": 0.118
+     }
+    },
+    "40-64": {
+     "median_px": 0.579,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.579,
+     "called": {
+      "triangle": 0.66,
+      "rectangle": 0.253,
+      "circle": 0.087
+     }
+    },
+    "64-96": {
+     "median_px": 0.783,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.783,
+     "called": {
+      "triangle": 0.996,
+      "rectangle": 0.004
+     }
+    },
+    "96-128": {
+     "median_px": 1.05,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.05,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.83,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.83,
+     "called": {
+      "triangle": 0.933,
+      "rectangle": 0.04,
+      "circle": 0.027
+     }
+    },
+    "40-64": {
+     "median_px": 1.013,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.013,
+     "called": {
+      "triangle": 0.952,
+      "rectangle": 0.047,
+      "circle": 0.001
+     }
+    },
+    "64-96": {
+     "median_px": 1.567,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.567,
+     "called": {
+      "triangle": 0.819,
+      "rectangle": 0.181
+     }
+    },
+    "96-128": {
+     "median_px": 3.23,
+     "within_5_px": 0.857,
+     "median_px_to_body": 3.23,
+     "called": {
+      "rectangle": 0.572,
+      "triangle": 0.428
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.648,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.648,
+     "called": {
+      "circle": 0.744,
+      "rectangle": 0.198,
+      "triangle": 0.058
+     }
+    },
+    "40-64": {
+     "median_px": 0.661,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.661,
+     "called": {
+      "rectangle": 0.704,
+      "circle": 0.261,
+      "triangle": 0.035
+     }
+    },
+    "64-96": {
+     "median_px": 1.221,
+     "within_5_px": 0.999,
+     "median_px_to_body": 1.221,
+     "called": {
+      "rectangle": 0.977,
+      "circle": 0.013,
+      "triangle": 0.01
+     }
+    },
+    "96-128": {
+     "median_px": 4.156,
+     "within_5_px": 0.577,
+     "median_px_to_body": 4.156,
+     "called": {
+      "rectangle": 1.0
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_plain+degrade_s2",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.591,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.591,
+     "called": {
+      "circle": 0.65,
+      "triangle": 0.21,
+      "rectangle": 0.14
+     }
+    },
+    "40-64": {
+     "median_px": 0.481,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.481,
+     "called": {
+      "circle": 0.986,
+      "rectangle": 0.014
+     }
+    },
+    "64-96": {
+     "median_px": 0.405,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.405,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.421,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.421,
+     "called": {
+      "circle": 0.998,
+      "rectangle": 0.002
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.616,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.272,
+     "called": {
+      "rectangle": 0.416,
+      "triangle": 0.297,
+      "circle": 0.287
+     }
+    },
+    "40-64": {
+     "median_px": 0.573,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.614,
+     "called": {
+      "rectangle": 0.813,
+      "circle": 0.187
+     }
+    },
+    "64-96": {
+     "median_px": 0.641,
+     "within_5_px": 1.0,
+     "median_px_to_body": 5.11,
+     "called": {
+      "rectangle": 0.926,
+      "circle": 0.073,
+      "triangle": 0.001
+     }
+    },
+    "96-128": {
+     "median_px": 1.582,
+     "within_5_px": 1.0,
+     "median_px_to_body": 6.039,
+     "called": {
+      "rectangle": 0.99,
+      "circle": 0.01
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.771,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.771,
+     "called": {
+      "triangle": 0.785,
+      "rectangle": 0.151,
+      "circle": 0.064
+     }
+    },
+    "40-64": {
+     "median_px": 0.652,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.652,
+     "called": {
+      "triangle": 0.734,
+      "rectangle": 0.248,
+      "circle": 0.018
+     }
+    },
+    "64-96": {
+     "median_px": 1.024,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.024,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 1.258,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.258,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.914,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.914,
+     "called": {
+      "triangle": 0.944,
+      "rectangle": 0.045,
+      "circle": 0.011
+     }
+    },
+    "40-64": {
+     "median_px": 1.118,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.118,
+     "called": {
+      "triangle": 0.925,
+      "rectangle": 0.071,
+      "circle": 0.004
+     }
+    },
+    "64-96": {
+     "median_px": 1.381,
+     "within_5_px": 0.994,
+     "median_px_to_body": 1.381,
+     "called": {
+      "triangle": 0.891,
+      "rectangle": 0.109
+     }
+    },
+    "96-128": {
+     "median_px": 2.783,
+     "within_5_px": 0.855,
+     "median_px_to_body": 2.783,
+     "called": {
+      "triangle": 0.868,
+      "rectangle": 0.132
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.674,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.674,
+     "called": {
+      "circle": 0.487,
+      "rectangle": 0.441,
+      "triangle": 0.072
+     }
+    },
+    "40-64": {
+     "median_px": 0.808,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.808,
+     "called": {
+      "rectangle": 0.862,
+      "circle": 0.137,
+      "triangle": 0.001
+     }
+    },
+    "64-96": {
+     "median_px": 1.356,
+     "within_5_px": 0.999,
+     "median_px_to_body": 1.356,
+     "called": {
+      "rectangle": 0.954,
+      "circle": 0.046
+     }
+    },
+    "96-128": {
+     "median_px": 4.135,
+     "within_5_px": 0.609,
+     "median_px_to_body": 4.135,
+     "called": {
+      "rectangle": 0.857,
+      "triangle": 0.142,
+      "circle": 0.001
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_plain+degrade_s3",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.621,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.621,
+     "called": {
+      "triangle": 0.534,
+      "circle": 0.429,
+      "rectangle": 0.037
+     }
+    },
+    "40-64": {
+     "median_px": 0.502,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.502,
+     "called": {
+      "circle": 0.908,
+      "triangle": 0.046,
+      "rectangle": 0.046
+     }
+    },
+    "64-96": {
+     "median_px": 0.5,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.5,
+     "called": {
+      "circle": 0.981,
+      "rectangle": 0.018,
+      "triangle": 0.001
+     }
+    },
+    "96-128": {
+     "median_px": 0.554,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.554,
+     "called": {
+      "circle": 0.927,
+      "rectangle": 0.073
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.688,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.17,
+     "called": {
+      "triangle": 0.613,
+      "circle": 0.337,
+      "rectangle": 0.05
+     }
+    },
+    "40-64": {
+     "median_px": 0.607,
+     "within_5_px": 1.0,
+     "median_px_to_body": 3.353,
+     "called": {
+      "circle": 0.557,
+      "rectangle": 0.247,
+      "triangle": 0.196
+     }
+    },
+    "64-96": {
+     "median_px": 0.88,
+     "within_5_px": 1.0,
+     "median_px_to_body": 4.859,
+     "called": {
+      "rectangle": 0.612,
+      "circle": 0.222,
+      "triangle": 0.166
+     }
+    },
+    "96-128": {
+     "median_px": 2.104,
+     "within_5_px": 1.0,
+     "median_px_to_body": 5.581,
+     "called": {
+      "rectangle": 0.794,
+      "triangle": 0.179,
+      "circle": 0.027
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.798,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.798,
+     "called": {
+      "triangle": 0.762,
+      "circle": 0.205,
+      "rectangle": 0.033
+     }
+    },
+    "40-64": {
+     "median_px": 0.592,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.592,
+     "called": {
+      "triangle": 0.671,
+      "circle": 0.252,
+      "rectangle": 0.077
+     }
+    },
+    "64-96": {
+     "median_px": 0.712,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.712,
+     "called": {
+      "triangle": 0.924,
+      "rectangle": 0.055,
+      "circle": 0.021
+     }
+    },
+    "96-128": {
+     "median_px": 1.229,
+     "within_5_px": 0.993,
+     "median_px_to_body": 1.229,
+     "called": {
+      "triangle": 0.999,
+      "rectangle": 0.001
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.878,
+     "within_5_px": 0.999,
+     "median_px_to_body": 0.878,
+     "called": {
+      "triangle": 0.797,
+      "circle": 0.168,
+      "rectangle": 0.035
+     }
+    },
+    "40-64": {
+     "median_px": 1.126,
+     "within_5_px": 0.999,
+     "median_px_to_body": 1.126,
+     "called": {
+      "triangle": 0.82,
+      "rectangle": 0.095,
+      "circle": 0.085
+     }
+    },
+    "64-96": {
+     "median_px": 1.854,
+     "within_5_px": 0.995,
+     "median_px_to_body": 1.854,
+     "called": {
+      "triangle": 0.611,
+      "rectangle": 0.344,
+      "circle": 0.045
+     }
+    },
+    "96-128": {
+     "median_px": 3.752,
+     "within_5_px": 0.768,
+     "median_px_to_body": 3.752,
+     "called": {
+      "rectangle": 0.671,
+      "triangle": 0.322,
+      "circle": 0.007
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.67,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.67,
+     "called": {
+      "circle": 0.635,
+      "triangle": 0.286,
+      "rectangle": 0.079
+     }
+    },
+    "40-64": {
+     "median_px": 0.822,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.822,
+     "called": {
+      "circle": 0.588,
+      "rectangle": 0.363,
+      "triangle": 0.049
+     }
+    },
+    "64-96": {
+     "median_px": 1.231,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.231,
+     "called": {
+      "rectangle": 0.836,
+      "circle": 0.161,
+      "triangle": 0.003
+     }
+    },
+    "96-128": {
+     "median_px": 4.092,
+     "within_5_px": 0.573,
+     "median_px_to_body": 4.092,
+     "called": {
+      "rectangle": 0.949,
+      "triangle": 0.051
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_cups_around_s1",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.779,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.779,
+     "called": {
+      "circle": 0.939,
+      "rectangle": 0.061
+     }
+    },
+    "40-64": {
+     "median_px": 0.582,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.582,
+     "called": {
+      "circle": 0.996,
+      "rectangle": 0.004
+     }
+    },
+    "64-96": {
+     "median_px": 0.542,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.542,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.601,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.601,
+     "called": {
+      "circle": 0.997,
+      "rectangle": 0.003
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 1.016,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.055,
+     "called": {
+      "rectangle": 0.74,
+      "circle": 0.239,
+      "triangle": 0.021
+     }
+    },
+    "40-64": {
+     "median_px": 2.093,
+     "within_5_px": 0.976,
+     "median_px_to_body": 1.801,
+     "called": {
+      "rectangle": 0.687,
+      "circle": 0.311,
+      "triangle": 0.002
+     }
+    },
+    "64-96": {
+     "median_px": 4.662,
+     "within_5_px": 0.578,
+     "median_px_to_body": 1.678,
+     "called": {
+      "rectangle": 0.493,
+      "circle": 0.477,
+      "triangle": 0.03
+     }
+    },
+    "96-128": {
+     "median_px": 6.369,
+     "within_5_px": 0.208,
+     "median_px_to_body": 1.982,
+     "called": {
+      "circle": 0.53,
+      "rectangle": 0.427,
+      "triangle": 0.043
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 1.396,
+     "within_5_px": 0.995,
+     "median_px_to_body": 1.396,
+     "called": {
+      "rectangle": 0.539,
+      "triangle": 0.418,
+      "circle": 0.043
+     }
+    },
+    "40-64": {
+     "median_px": 1.661,
+     "within_5_px": 0.997,
+     "median_px_to_body": 1.661,
+     "called": {
+      "triangle": 0.878,
+      "rectangle": 0.121,
+      "circle": 0.001
+     }
+    },
+    "64-96": {
+     "median_px": 3.056,
+     "within_5_px": 0.944,
+     "median_px_to_body": 3.056,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 3.432,
+     "within_5_px": 0.922,
+     "median_px_to_body": 3.432,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 2.151,
+     "within_5_px": 0.956,
+     "median_px_to_body": 2.151,
+     "called": {
+      "triangle": 0.998,
+      "rectangle": 0.002
+     }
+    },
+    "40-64": {
+     "median_px": 2.129,
+     "within_5_px": 0.978,
+     "median_px_to_body": 2.129,
+     "called": {
+      "triangle": 0.994,
+      "rectangle": 0.006
+     }
+    },
+    "64-96": {
+     "median_px": 3.125,
+     "within_5_px": 0.875,
+     "median_px_to_body": 3.125,
+     "called": {
+      "triangle": 0.877,
+      "rectangle": 0.122,
+      "circle": 0.001
+     }
+    },
+    "96-128": {
+     "median_px": 5.624,
+     "within_5_px": 0.378,
+     "median_px_to_body": 5.624,
+     "called": {
+      "triangle": 0.606,
+      "rectangle": 0.38,
+      "circle": 0.014
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 3.422,
+     "within_5_px": 0.726,
+     "median_px_to_body": 3.422,
+     "called": {
+      "triangle": 0.768,
+      "rectangle": 0.203,
+      "circle": 0.029
+     }
+    },
+    "40-64": {
+     "median_px": 6.166,
+     "within_5_px": 0.313,
+     "median_px_to_body": 6.166,
+     "called": {
+      "triangle": 0.945,
+      "rectangle": 0.048,
+      "circle": 0.007
+     }
+    },
+    "64-96": {
+     "median_px": 9.449,
+     "within_5_px": 0.042,
+     "median_px_to_body": 9.449,
+     "called": {
+      "triangle": 0.909,
+      "rectangle": 0.091
+     }
+    },
+    "96-128": {
+     "median_px": 25.131,
+     "within_5_px": 0.0,
+     "median_px_to_body": 25.131,
+     "called": {
+      "triangle": 0.661,
+      "rectangle": 0.29,
+      "circle": 0.049
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_cups_around_s2",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.851,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.851,
+     "called": {
+      "circle": 0.868,
+      "rectangle": 0.132
+     }
+    },
+    "40-64": {
+     "median_px": 0.647,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.647,
+     "called": {
+      "circle": 0.994,
+      "rectangle": 0.006
+     }
+    },
+    "64-96": {
+     "median_px": 0.616,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.616,
+     "called": {
+      "circle": 0.982,
+      "rectangle": 0.018
+     }
+    },
+    "96-128": {
+     "median_px": 0.616,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.616,
+     "called": {
+      "circle": 0.98,
+      "rectangle": 0.02
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 1.099,
+     "within_5_px": 1.0,
+     "median_px_to_body": 1.846,
+     "called": {
+      "rectangle": 0.817,
+      "circle": 0.159,
+      "triangle": 0.024
+     }
+    },
+    "40-64": {
+     "median_px": 2.198,
+     "within_5_px": 0.985,
+     "median_px_to_body": 1.613,
+     "called": {
+      "rectangle": 0.98,
+      "triangle": 0.011,
+      "circle": 0.009
+     }
+    },
+    "64-96": {
+     "median_px": 4.395,
+     "within_5_px": 0.674,
+     "median_px_to_body": 1.531,
+     "called": {
+      "rectangle": 0.931,
+      "triangle": 0.064,
+      "circle": 0.005
+     }
+    },
+    "96-128": {
+     "median_px": 6.472,
+     "within_5_px": 0.123,
+     "median_px_to_body": 1.758,
+     "called": {
+      "rectangle": 0.868,
+      "triangle": 0.131,
+      "circle": 0.001
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 1.297,
+     "within_5_px": 0.999,
+     "median_px_to_body": 1.297,
+     "called": {
+      "triangle": 0.512,
+      "rectangle": 0.483,
+      "circle": 0.005
+     }
+    },
+    "40-64": {
+     "median_px": 1.562,
+     "within_5_px": 0.998,
+     "median_px_to_body": 1.562,
+     "called": {
+      "triangle": 0.95,
+      "rectangle": 0.05
+     }
+    },
+    "64-96": {
+     "median_px": 1.804,
+     "within_5_px": 0.994,
+     "median_px_to_body": 1.804,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 2.163,
+     "within_5_px": 0.98,
+     "median_px_to_body": 2.163,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 2.083,
+     "within_5_px": 0.968,
+     "median_px_to_body": 2.083,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 1.914,
+     "within_5_px": 0.985,
+     "median_px_to_body": 1.914,
+     "called": {
+      "triangle": 0.998,
+      "rectangle": 0.002
+     }
+    },
+    "64-96": {
+     "median_px": 3.095,
+     "within_5_px": 0.911,
+     "median_px_to_body": 3.095,
+     "called": {
+      "triangle": 0.989,
+      "rectangle": 0.011
+     }
+    },
+    "96-128": {
+     "median_px": 5.983,
+     "within_5_px": 0.304,
+     "median_px_to_body": 5.983,
+     "called": {
+      "triangle": 0.882,
+      "rectangle": 0.118
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 3.017,
+     "within_5_px": 0.792,
+     "median_px_to_body": 3.017,
+     "called": {
+      "triangle": 0.907,
+      "rectangle": 0.08,
+      "circle": 0.013
+     }
+    },
+    "40-64": {
+     "median_px": 4.476,
+     "within_5_px": 0.571,
+     "median_px_to_body": 4.476,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 10.257,
+     "within_5_px": 0.205,
+     "median_px_to_body": 10.257,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 27.003,
+     "within_5_px": 0.0,
+     "median_px_to_body": 27.003,
+     "called": {
+      "triangle": 0.952,
+      "rectangle": 0.048
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "img_cups_around_s3",
+  "params": 184086,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.877,
+     "within_5_px": 0.999,
+     "median_px_to_body": 0.877,
+     "called": {
+      "circle": 0.892,
+      "rectangle": 0.107,
+      "triangle": 0.001
+     }
+    },
+    "40-64": {
+     "median_px": 0.617,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.617,
+     "called": {
+      "circle": 0.979,
+      "rectangle": 0.021
+     }
+    },
+    "64-96": {
+     "median_px": 0.598,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.598,
+     "called": {
+      "circle": 0.99,
+      "rectangle": 0.01
+     }
+    },
+    "96-128": {
+     "median_px": 0.66,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.66,
+     "called": {
+      "circle": 0.963,
+      "rectangle": 0.037
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 1.14,
+     "within_5_px": 0.999,
+     "median_px_to_body": 1.914,
+     "called": {
+      "rectangle": 0.798,
+      "circle": 0.181,
+      "triangle": 0.021
+     }
+    },
+    "40-64": {
+     "median_px": 2.137,
+     "within_5_px": 0.974,
+     "median_px_to_body": 1.858,
+     "called": {
+      "rectangle": 0.935,
+      "triangle": 0.053,
+      "circle": 0.012
+     }
+    },
+    "64-96": {
+     "median_px": 4.07,
+     "within_5_px": 0.71,
+     "median_px_to_body": 2.048,
+     "called": {
+      "rectangle": 0.902,
+      "triangle": 0.097,
+      "circle": 0.001
+     }
+    },
+    "96-128": {
+     "median_px": 5.908,
+     "within_5_px": 0.252,
+     "median_px_to_body": 2.281,
+     "called": {
+      "rectangle": 0.94,
+      "triangle": 0.059,
+      "circle": 0.001
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 1.466,
+     "within_5_px": 0.985,
+     "median_px_to_body": 1.466,
+     "called": {
+      "triangle": 0.606,
+      "rectangle": 0.39,
+      "circle": 0.004
+     }
+    },
+    "40-64": {
+     "median_px": 1.81,
+     "within_5_px": 0.929,
+     "median_px_to_body": 1.81,
+     "called": {
+      "triangle": 0.909,
+      "rectangle": 0.09,
+      "circle": 0.001
+     }
+    },
+    "64-96": {
+     "median_px": 1.904,
+     "within_5_px": 0.988,
+     "median_px_to_body": 1.904,
+     "called": {
+      "triangle": 0.999,
+      "rectangle": 0.001
+     }
+    },
+    "96-128": {
+     "median_px": 2.091,
+     "within_5_px": 0.99,
+     "median_px_to_body": 2.091,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 2.351,
+     "within_5_px": 0.938,
+     "median_px_to_body": 2.351,
+     "called": {
+      "triangle": 0.995,
+      "rectangle": 0.005
+     }
+    },
+    "40-64": {
+     "median_px": 2.28,
+     "within_5_px": 0.991,
+     "median_px_to_body": 2.28,
+     "called": {
+      "triangle": 0.992,
+      "rectangle": 0.008
+     }
+    },
+    "64-96": {
+     "median_px": 2.934,
+     "within_5_px": 0.933,
+     "median_px_to_body": 2.934,
+     "called": {
+      "triangle": 0.867,
+      "rectangle": 0.133
+     }
+    },
+    "96-128": {
+     "median_px": 5.09,
+     "within_5_px": 0.478,
+     "median_px_to_body": 5.09,
+     "called": {
+      "triangle": 0.594,
+      "rectangle": 0.403,
+      "circle": 0.003
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 4.311,
+     "within_5_px": 0.594,
+     "median_px_to_body": 4.311,
+     "called": {
+      "triangle": 0.915,
+      "rectangle": 0.085
+     }
+    },
+    "40-64": {
+     "median_px": 4.533,
+     "within_5_px": 0.555,
+     "median_px_to_body": 4.533,
+     "called": {
+      "triangle": 0.986,
+      "rectangle": 0.014
+     }
+    },
+    "64-96": {
+     "median_px": 9.883,
+     "within_5_px": 0.06,
+     "median_px_to_body": 9.883,
+     "called": {
+      "rectangle": 0.504,
+      "triangle": 0.496
+     }
+    },
+    "96-128": {
+     "median_px": 23.013,
+     "within_5_px": 0.002,
+     "median_px_to_body": 23.013,
+     "called": {
+      "rectangle": 0.541,
+      "triangle": 0.459
+     }
+    }
+   }
+  }
+ },
+ {
+  "test_seed": 20261224,
+  "run": "rule",
+  "params": 0,
+  "shapes": {
+   "hexagon": {
+    "20-40": {
+     "median_px": 0.041,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.041,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.028,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.028,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.017,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.017,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.012,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.012,
+     "called": {
+      "circle": 1.0
+     }
+    }
+   },
+   "cup": {
+    "20-40": {
+     "median_px": 0.325,
+     "within_5_px": 1.0,
+     "median_px_to_body": 2.348,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.905,
+     "within_5_px": 1.0,
+     "median_px_to_body": 4.407,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 1.499,
+     "within_5_px": 1.0,
+     "median_px_to_body": 6.973,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 2.078,
+     "within_5_px": 1.0,
+     "median_px_to_body": 9.627,
+     "called": {
+      "circle": 1.0
+     }
+    }
+   },
+   "star": {
+    "20-40": {
+     "median_px": 0.06,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.06,
+     "called": {
+      "circle": 0.829,
+      "triangle": 0.171
+     }
+    },
+    "40-64": {
+     "median_px": 0.051,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.051,
+     "called": {
+      "triangle": 0.998,
+      "circle": 0.002
+     }
+    },
+    "64-96": {
+     "median_px": 0.053,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.053,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.048,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.048,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "crescent": {
+    "20-40": {
+     "median_px": 0.203,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.203,
+     "called": {
+      "triangle": 0.559,
+      "circle": 0.441
+     }
+    },
+    "40-64": {
+     "median_px": 0.19,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.19,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.145,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.145,
+     "called": {
+      "triangle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.132,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.132,
+     "called": {
+      "triangle": 1.0
+     }
+    }
+   },
+   "ring": {
+    "20-40": {
+     "median_px": 0.05,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.05,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "40-64": {
+     "median_px": 0.035,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.035,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "64-96": {
+     "median_px": 0.035,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.035,
+     "called": {
+      "circle": 1.0
+     }
+    },
+    "96-128": {
+     "median_px": 0.024,
+     "within_5_px": 1.0,
+     "median_px_to_body": 0.024,
+     "called": {
+      "circle": 1.0
+     }
+    }
+   }
+  }
+ }
+]
