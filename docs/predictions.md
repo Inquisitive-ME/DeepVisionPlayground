@@ -819,6 +819,20 @@ was set wrong.** Found with five shapes, and with ten:
   hardly moved in 1,500 epochs. The same holds for the transformer. This says that they did not learn it with these settings, not
   that they cannot.
 
+**Three trainings each (December 26, 2026): the picture stays.** Found with five shapes, and with ten:
+
+| Network | Five shapes | Ten shapes |
+|---|---:|---:|
+| Vote, position by position | 54% (55.5, 54.9, 52.9) | 50% (53.6, 52.3, 45.5) |
+| Vote, as in report 1 | 99.8% (99.9, 99.8, 99.8) | 98.1% (99.1, 97.0, 98.2) |
+| Vote, position by position, plus one attention layer | 99.1% (100, 99.7, 97.7) | 95.8% (99.5, 99.2, 88.8) |
+| Map with 6 layers | 100% (all three) | 99.6% (99.8, 99.6, 99.5) |
+| Map with 6 layers, position by position | 20% (20.8, 19.0, 20.4), chance | 11% (10.1, 11.7, 10.7), chance |
+| Dense layers | 99.6% (99.8, 99.4, 99.7) | 95.4% (98.7, 91.3, 96.1) |
+| Small transformer | 22% (20.9, 22.0, 21.7), chance | 12% (11.7, 11.5, 11.5), chance |
+
+The third training with the attention layer is clearly weaker than the other two (it names 93% correctly instead of 99 to 100%). With ten shapes, all three still find at least 85%, as predicted.
+
 ## 30. A small transformer on the usual task
 
 **Written:** December 23, 2026, before these trainings started. Known: the vote is 0.1 px off on average with endless images and
@@ -852,6 +866,8 @@ The vote is 0.09 px off with endless images and 0.13 px with 10,000 (three train
   loss on the training images falls far below that of guessing, so it learns those names by heart, but not the rule.
 - **Why is open.** It was still improving slowly at the end, so more training may help. One guess is the first step, which turns a
   patch of 16 px into one cell with a single linear layer. Neither is tested.
+
+**The repeats (December 26, 2026),** endless images, 3e-4, three trainings: 0.22 px (0.21, 0.24, 0.21) and 51% named correctly (49, 57, 47). The same as the first one. The guess about the first step is answered in 35: with convolutions in front, it names at least 99%.
 
 ## 31. A box is two more numbers. Does a network that finds centers learn them faster?
 
@@ -3864,7 +3880,9 @@ not from more cats.
 - Still open for these: the learning rate 3 for the arms with 1 as the best one. Only color and amplitudes had it so far (79.1% on the held back photos, less than with 1).
 - The ResNet-50 started, in the order normal, color and amplitudes, color with noise, blur and crops, swapped amplitudes, random filters, color, larger crops.
 
-**Result:** open: ResNet-50, the learning rate 3, painting styles.
+**The learning rate 3 (December 26, 2026), seed 1, on the held back photos:** worse than 1 for normal (81.5 against 81.8%), color (80.5 against 81.9%) and swapped amplitudes (78.8 against 80.8%). So 1 stays, and these three rows are final. Missing: larger crops, and color with noise, blur and larger crops. Both are queued.
+
+**Result:** open: ResNet-50, the learning rate 3 for two arms, painting styles.
 
 ## 118. ImageNet or COCO: do the photos decide what a network goes by?
 
