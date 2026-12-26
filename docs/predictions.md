@@ -4468,6 +4468,9 @@ All of that is small, and half of the distance in missed shapes comes from share
 - *But missed shapes cost more.* If all second answers are ignored in both versions, the distance only shrinks from 18 to 15 points with up to 10 shapes, from 26 to 19 with up to 30, and from 16 to 12 with up to 100.
 - The cutoff of each network is chosen for the most correct images, so it trades missed shapes against second answers. That is why single trainings differ so much in both.
 
+**100 questions, up to 10 shapes, without self-attention, final (December 26, 2026):** with its best rate, 1e-3, three trainings get 78.3% (85.1, 70.0, 79.7), separate images 77.9% (83.4, 72.0, 78.2). So the first training was the best of the three, and "82.7 against 85.1%" above came from it. With 20 questions it was 69.9%, so 100 questions bring 8 points, but the trainings differ by 15.
+The version with self-attention is still open (87.4% with 3e-4, one training, 1e-4 is running).
+
 **Result:** open: 60,000 steps with 3e-3 for up to 100 shapes, and 100 questions with up to 10. Up to 30 shapes is finished.
 
 ## 124. Does the square root help the first YOLO on its own?
@@ -4667,13 +4670,15 @@ brings 5 points over 15,000 steps (65%, three trainings). What the dense layers 
 |---|---:|---:|
 | 100,000 images, 240,000 steps | 70.4% (69.4; 99.1) | **95.5%** (94.2; 99.1) |
 | 1,600,000 images, 15,000 steps | 64.0% (67.1; 65.3) | 85.9% (84.5; 83.6) |
-| 1,600,000 images, 60,000 steps | **85.4%** (83.0; 86.9) | running |
+| 1,600,000 images, 60,000 steps | **85.4%** (83.0; 86.9) | **93.1%** (91.9; 92.7) |
 
 - DETR with sixteen times the training: 94 to 96% expected, so yes. It gets nearly all of its own training images correct, just like the dense layers, but new ones, too.
 - After 15,000 steps, sixteen times the images change nothing for either. There, the training is too short, not the images too few.
 - Dense layers with the most images and 60,000 steps: 83 to 88% expected, so yes. That is where DETR is with 100,000 images and 15,000 steps (84%). So they need four times the training and more than four times the images for the same result.
 
 **The learning rate of the dense layers with 1,600,000 images and 60,000 steps (December 26, 2026), seed 1,** five shapes: 83.7% with 1e-3 (separate images 80.8), 85.4% with 3e-3 (83.0). 1e-2 is running.
+
+DETR with 1,600,000 images and 60,000 steps gets 93.1%, and with 100,000 images it was 92% (three trainings). So sixteen times the images bring DETR nothing yet, and it gets no more of its own training images correct than new ones: it needs longer training. The dense layers gain 20 points from the same step (65 to 85%). The distance is 8 points there instead of 19 after the normal training.
 
 **Result:** open.
 
@@ -4738,6 +4743,8 @@ and between 1 point less and 2 points more when starting from ImageNet. If it co
 
 **Test 5, few images, asked by the video session, written on December 26, 2026, before the start:** only 10,000 images instead of 100,000, 15,000 steps, own learning rate each, three trainings: 4,096 units with 50% dropout, 4,096 without, and the convolution at the end. If the network learns its images by heart there, dropout should help it, and that would be the reason why the paper has it.
 The video session expects that dropout helps the version with dense layers, and that the convolution stays clearly ahead of both. I expect the same: 2 to 8 points for the dropout, and the convolution at least 3 points ahead of the better one of the two.
+
+**Learning rates for test 1 (December 26, 2026), seed 1, 1,500 separate images:** 4,096 units with 50% dropout get 95.1, 96.6 and 90.9% with 3e-4, 1e-3 and 3e-3, so 1e-3 is the best and 96.1% is final. 1,024 units without dropout: 99.3% with 3e-4 and 98.4% with 1e-3, 3e-3 is running.
 
 **Result:** open: the other learning rates and amounts of dropout, and tests 2, 4 and 5.
 
