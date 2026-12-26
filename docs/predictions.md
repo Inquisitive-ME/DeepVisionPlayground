@@ -3744,6 +3744,22 @@ a comparison with the state of the art.
 
 **Order for the ResNet-50, fixed before the first result of the ResNet-18 (December 25, 2026):** the machine stays on overnight. First the normal training, then every arm that loses at most 2 points on normal photos, the best one in the cat test first, then the others. 60 epochs, own learning rate, three trainings each.
 
+**Has somebody already done it? (December 25, 2026, from a web search and by reading the papers, so I may have missed something.)** Partly. Hermann et al. (2020, tables 2 and 3) trained ResNet-50 on all of ImageNet for 90 epochs and added one augmentation after the other:
+
+| Added one after the other | Shape bias | Normal photos |
+|---|---:|---:|
+| Nothing | 19.5% | 76.6% |
+| Color distortion | 25.8% | 76.9% |
+| Blur | 30.7% | 76.8% |
+| Noise | 36.1% | 75.9% |
+| Larger crops | 48.7% | 73.5% |
+| All of it stronger | 55.2% | 72.0% |
+| Three times as long | 62.2% | 71.1% |
+
+So simple augmentations can make a network go by the shape, that isn't new. But it costs 4.6 to 5.5 points on normal photos, and without a loss they stop at 31%. They call it a trade-off. Li et al. (2021) mix shape and texture of two photos with style transfer and gain half a point on normal photos (76.9 instead of 76.4%), but don't
+report the shape bias on these images. Golpayegani et al. (2024) compare 39 augmentations on 100 categories, 40 epochs, one learning rate, and give the shape bias only in a figure. I found nobody with at least 50% and at most 1 point less for a ResNet-50 with augmentation. That is the open question here, and what is new is only the comparison:
+the same measurement for all, an own learning rate for each, three trainings.
+
 **Result:** open.
 
 ## 118. ImageNet or COCO: do the photos decide what a network goes by?
@@ -3873,7 +3889,19 @@ for 64 answers, more answers, more questions, and longer trainings.
 
 **Refuted if** the gap with four times the training is less than 10 points.
 
-**Result:** open.
+**First results (December 25, 2026), one training each,** images with five shapes (all images; separate images):
+
+| | Five shapes | All | Separate |
+|---|---:|---:|---:|
+| 64 answers, 3e-3 (the video, three trainings) | 65% | 86.9% | 86.2% |
+| 64 answers, 1e-2 | 60% | 85.2% | 84.5% |
+| 128 answers, 3e-3 | 62% | 86.2% | 85.3% |
+| 20 questions, 1e-3 (the video, three trainings) | 84% | 94.2% | |
+| 40 questions, 1e-3 | 78% | 91.7% | 91.3% |
+
+None of them is better, so the settings of the video stay. My guess of less than 55% for 1e-2 was too low, the other two were correct at the lower end.
+
+**Result:** open, four times the training is still missing.
 
 ## 123. When does self-attention help DETR?
 
