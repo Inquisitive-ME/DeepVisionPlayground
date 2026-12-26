@@ -4646,3 +4646,14 @@ So the condition in 127 that refutes our explanation is met: both are within 2 p
 So the pull towards the average is real, but it is only a part of the loss.
 
 **Result:** open: tests 1 and 2.
+
+## 130. Does the dropout in EfficientNet's head cost it the center?
+
+**Written:** December 26, 2026, before the start, asked by the session that reviews the videos after 129. EfficientNet-B0 with ImageNet weights and 1,000 images places the center 0.9 px off with its usual head (average pooling, then x, y and the shape from one layer) and 0.5 px with our averaging head. We say the reason is the average over the feature map. But its usual head also has 20% dropout in front of the last layer, and ours has none.
+Known from the saved answers: there is no pull towards the average (slope 0.99 to 1.00), different from 129.
+
+**Test.** The usual head without dropout, the same training otherwise, own learning rate chosen on development images, then three trainings.
+
+**Prediction:** 0.75 to 0.95 px, so the average over the feature map stays the main reason. **Refuted if** it gets to 0.65 px or less.
+
+**Result:** open.
