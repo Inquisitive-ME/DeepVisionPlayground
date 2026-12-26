@@ -4425,6 +4425,18 @@ So with its best rate, the version with self-attention divides the image into sm
 
 The distance is 16 points instead of 18, without an overlap. I had expected 3 to 10, so self-attention doesn't only make the training faster here. Both gain little from the longer training, and the three trainings of each version differ by 9 to 13 points. The rate 1e-3 was chosen for 15,000 steps, not for 60,000.
 
+**The shared question with up to 30 shapes and the best rate (3e-3), 60 questions, 15,000 steps, three trainings each (December 26, 2026),** 2,000 new images with about 30,000 shapes. It wasn't predicted, only repeated, because the first test here used networks with 1e-3:
+
+| | With self-attention | Without |
+|---|---:|---:|
+| Shapes that share their question | 17% (17, 16, 17) | 16% (16, 15, 18) |
+| Missed: shares it with one other shape | **6.7%** (3.3, 4.7, 12.0) | **12.8%** (11.8, 10.9, 15.6) |
+| Missed: has a question for itself | **0.3%** (0.1, 0.2, 0.6) | **1.4%** (1.4, 1.1, 1.7) |
+| Missed shapes that share their question | 82% (84, 83, 80) | 63% (60, 64, 66) |
+
+So the same as with up to 10 shapes: without self-attention, a shape that shares its question is missed about twice as often (1.9 times, with up to 10 shapes 2.8 times). The third training with self-attention is the weak one (75.8% completely correct), and it misses as many shared ones as the networks without.
+But shapes with a question for themselves are missed more often without it, too, and they are more than a third of its mistakes. So the shared question explains most of the distance, not all of it.
+
 **Result:** open: the repeats with up to 100 shapes, and the tests above. Up to 30 shapes is finished.
 
 ## 124. Does the square root help the first YOLO on its own?
