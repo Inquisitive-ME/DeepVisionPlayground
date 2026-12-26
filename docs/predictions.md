@@ -4332,6 +4332,19 @@ So 74.5 and 53.0% above are not the best these networks can do, although the com
 - *Up to 100 shapes, 200 questions, 3e-3,* 15,000 steps, one training each. I expect 3e-3 to be better there, too, by 5 to 20 points for both. If it is, the long trainings with 1e-3 don't show where DETR ends up, and the best length is repeated with 3e-3.
 - *The shared question,* on the networks with 100 questions: if spare questions replace self-attention, fewer than 10% of the shapes share their question there (with 20 questions 21 to 27%). Refuted if it is more than 20%.
 
+**The shared question with 100 questions, up to 10 shapes (December 26, 2026),** one training each, 2,000 new images:
+
+| | With self-attention | Without |
+|---|---:|---:|
+| Shapes that share their question, 100 questions | **47%** | **7%** |
+| The same with 20 questions, three trainings | 21 to 27% | 21 to 27% |
+| Missed, 100 questions: shares it with one other shape | 5.3% | 23.1% |
+| Missed, 100 questions: has a question for itself | 1.1% | 1.1% |
+
+- Without self-attention, fewer than 10% share their question, as expected, so the spare questions give each one a smaller area of its own. A shape that still shares one is missed as often as before (23.1%, with 20 questions 20.4%).
+- With self-attention it is the opposite of what I expected: far more shapes share one, 47%. The network can hand shapes over to other questions, so it doesn't need to keep them apart.
+- So there may be two ways to give every shape its own answer: many questions that each keep to a small area, or questions that see each other. That comes from one training each, the repeats follow.
+
 **Result:** open: the repeats with up to 100 shapes, 1e-2 with up to 30, and the tests above.
 
 ## 124. Does the square root help the first YOLO on its own?
@@ -4442,6 +4455,10 @@ So the best weight is around 20, not 5, and more than that hurts, more than I ex
 | Best version | 98.4% (99.3) | 99.1% (99.2) | 99.7% |
 
 The paper's version gains 16 points, 8 with the better way of counting. 84 to 90% was my guess, so yes. The distance shrinks from 32 points (as first counted, 15,000 steps) to 14 (60,000 steps, better counted).
+
+**The box counting 20 times, now three trainings (December 26, 2026):** 74.6% (78.4, 74.2, 71.3). With the best way of removing doubles 82.7 and 81.6% in the second and third. So the first training was a lucky one, and I expected 76 to 80%. Compared with 66.6% (77.8) for the paper's weight of 5, it still helps.
+
+**Four times the images, 400,000, with 15,000 steps (December 26, 2026), one training each:** paper's version 66.2% (79.2), best version 98.9% (99.2). With 100,000 it was 66.6% (77.8) and 98.4% (99.3), so more images change nothing after this short training, less than 3 points as expected.
 
 **Result:** open.
 
