@@ -3926,7 +3926,8 @@ the size, and the rate was chosen with it. Around the true center, 1e-3 gives th
 - *Four sides and width and height within 0.01:* only when the box counts a tenth (0.955 and 0.956). When it counts fully, the four sides are 0.03 ahead (0.969 against 0.940). At 1e-3 it was 0.955 against 0.937.
 - *Refuted if a version that lost at 1e-3 wins clearly with its own rate:* not refuted. The four sides with a tenth lost by 0.009 at 1e-3, now both are level.
 
-**Still open:** blurry images.
+**Blurry images (a blur of 4 px), 15,000 steps (December 26, 2026).** Chosen on 500 separate images with seed 1, 1e-3 is the best rate for all five ways (center and size is level at 3e-4). Test images at 3e-4 / 1e-3 / 3e-3, seed 1: center and size 0.970 / 0.971 / 0.960, one template 0.971 / 0.973 / 0.971, four sides 0.971 / 0.974 / 0.971,
+bins 0.972 / 0.975 / 0.972, bins with DFL 0.970 / 0.974 / 0.971. So the trainings of 44 stay the final ones: one template 0.973 (0.973, 0.973, 0.972), four sides 0.973 (0.974, 0.973, 0.973), bins 0.974 (0.975, 0.975, 0.974), bins with DFL 0.973 (0.974, 0.974, 0.973). Center and size gets its second and third training.
 
 ## 121. The tricks from famous papers, each with its own learning rate
 
