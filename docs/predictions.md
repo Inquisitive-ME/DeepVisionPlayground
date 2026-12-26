@@ -3804,6 +3804,11 @@ Chosen on the separate images with seed 1, bold: 12 answers for up to 3 shapes (
 - *Does it learn the images by heart?* Completely correct on 2,000 training images and on 2,000 new ones, seed 1: 52.1 and 50.7% after 15,000 steps, 78.7 and 74.4, 91.1 and 86.9, 97.9 and 93.7, and 98.9 and 96.0% after 240,000. So the gap is 3 to 4 points from 30,000 steps on, and at the end most of the mistakes that are left on new images
 are gone on the training images. The 100,000 images, and not only the number of steps, limit the end of the curve. The question "where does it stop" has the answer "with these 100,000 images".
 
+**240,000 steps, all three trainings (December 26, 2026): 95.6%** (95.5, 96.5, 94.7), separate images 95.8% (95.8, 96.1, 95.4). Images with a mistake: 4.4%, 0.74 times as many as after 120,000 steps (one training).
+- So with sixteen times the training, DETR is level with the grid after 15,000 steps (95.4%: 97.0, 95.1, 94.2). The last doubling still brings 1.6 points, so by the rule it isn't the plateau yet.
+- *Learned by heart:* 98.9, 99.5 and 98.8% of 2,000 training images are completely correct, 96.0, 97.2 and 96.0% of 2,000 other new ones. So three of the four points that are missing can't come from a longer training with these images. 400,000 images are the next test (123, step 4).
+- *My guess at the start, 80 to 95% for the plateau,* is just missed, and "about 97%", the later one, is too high.
+
 **Dense layers with 100 answers at 3e-3, up to 100 shapes, three trainings:** 1.5% (1.4, 1.6, 1.6).
 
 **Result:** open. 240,000 steps with three trainings started early, before the result of 60,000: with 22 points for the first doubling, two doublings in a row below 1 point aren't possible before 240,000 if the second one brings more than a point, too.
