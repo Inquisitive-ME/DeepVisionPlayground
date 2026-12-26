@@ -4082,3 +4082,22 @@ overlap, the error of the covered and of the visible sides, and the width of the
 **Refuted if** a distribution is ahead by more than 0.01 on covered rectangles, or if the covered sides are not wider (less than 1.1 times) with DFL. In the second case, the explanation of the video doesn't hold for these networks.
 
 **Result:** open.
+
+## 126. Four sides, or just more maps?
+
+**Written:** December 26, 2026, before these trainings started, asked by the video session. In 120, the soft-argmax with four sides beats the one with width and height when the box counts fully (0.969 against 0.940). The video session noticed that two things differ. With width and height, one map does everything: its average position is the
+center, and the size is read from the features averaged with the same map. With four sides, every side has its own map and a linear correction of its position. And the center of the box is off by 3.05 px for triangles with width and height, only by 0.55 for rectangles and 0.37 for circles (four sides: 0.63, 0.38, 0.24). For a triangle,
+the middle of the box isn't the center of the shape, so there the map has the hardest job.
+
+**Test.** Width and height, 1,500 epochs, the box counting fully, own rate, three trainings each:
+- *A, own map:* width and height are read with a map of their own, the center keeps its map.
+- *B, own map and correction:* the same, and the center gets a linear correction like the sides have.
+- *C, correction only:* one map as before, but with the correction. My addition, so that the map and the correction can be told apart.
+
+**Prediction.**
+- *The video session:* A brings the center error for triangles from 3 px to below 1, and the overlap to at least 0.955. B is within 0.005 of the four sides (0.969). If A changes nothing, its explanation is wrong.
+- *Mine:* the same direction. A 0.950 to 0.965, triangles 0.8 to 1.5 px. B 0.960 to 0.970. C helps the center of triangles too, because the correction can move the center away from where the map looks, and lands at 0.945 to 0.960.
+
+**Refuted if** neither A nor B gets within 0.01 of the four sides. Then describing the box by its sides is really the better way for this network.
+
+**Result:** open.
