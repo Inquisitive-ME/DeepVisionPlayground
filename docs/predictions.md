@@ -2691,7 +2691,21 @@ images. Also the color shortcut with exactly 1,000 diverse images and a random h
 
 **Refuted if** all three together are worse than the convolution alone.
 
-**Result:** open.
+**Result (December 26, 2026):** images with everything correct on the test images, 15,000 steps:
+
+| | Everything correct | Overlap (IoU) |
+|---|---:|---:|
+| The paper's version (box x 5) | 66.6%, three trainings | |
+| One box, a convolution and cross-entropy together, 3e-4 | **98.4%** (98.7, 97.8, 98.6) | 0.94 |
+| Only the convolution, 3e-3 | 98.1% (98.1, 97.1, 99.2) | |
+| Box x 1, one training | 51.9% | 0.73 |
+| Box x 2, one training | 59.5% | 0.75 |
+| Box x 10, one training | 71.7% | 0.78 |
+| Box x 20, one training | 78.4% | 0.79 |
+
+- All three together are 0.3 points better than the convolution alone, so at most one point, as expected, and the trainings overlap. At least 98.5% was just missed. Rates from 1e-4 to 1e-2 all get 98 to 99% with seed 1.
+- The weight of the box: x 2 to x 10 stays within 8 points, and x 1 is worse, as expected. But it doesn't stop at 5, the highest one tried is the best. So the box learns too little with the paper's weight on our images. 50 and 100 are next (127).
+- The repeats of 61 were done before.
 
 **The learning rates of the first YOLO's versions (56), December 26, 2026.** Until now all of them had 1e-3. Every version got 3e-4 and 3e-3, too, and 1e-2 where 3e-3 was the best. Chosen on 500 separate images with seed 1, images with everything correct on the test images, three trainings:
 
@@ -4348,6 +4362,8 @@ So about a third of the difference comes from how we count. The rest are boxes t
 **Prediction** (doubles removed in the best way for each): the paper's version gets 84 to 90% with four times the training, 88 to 95% with sixteen times, and four times the images bring less than 3 points. No dropout brings 2 to 8 points, more hidden units less than 4. The best one stays above 99%.
 
 **Refuted if** the paper's version gets within 2 points of the best one in any of these. Then it was only the training, and not the design.
+
+**Added on December 26, 2026, before these started, after the box weights in 87:** the box counting 20 times (seeds 2 and 3), 50 and 100 times, and 20 and 50 times with 400,000 images and 60,000 steps. With 15,000 steps I expect 76 to 80% for 20 on average and less than 5 points more for 50. With a weight of 100, the certainty suffers, and the number of boxes is wrong more often.
 
 **Result:** open.
 
