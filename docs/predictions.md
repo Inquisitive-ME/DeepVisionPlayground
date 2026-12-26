@@ -3636,6 +3636,18 @@ more than 3 points, the long trainings use 200 questions.
 **Result of the control (December 25, 2026), one training each, 1,000 separate images:** DETR with 200 questions 35.0%, with 100 it was 29.9, 27.5 and 25.7% (test images 32.9 against 28.5, 27.1 and 26.5%). That is more than 3 points, so the long trainings use 200 questions. The dense layers with 200 answers 1.0%, with 100 answers 1.0 to 1.2%: spare
 answers do not help them here. My guess of 30 to 40% was correct, the one for the dense layers (under 6%), too.
 
+**The dense layers with fewer shapes (December 25, 2026), one training each, separate images (test images):** each with three rates, 1e-3, 3e-3 and 1e-2, and with as many answers as shapes or twice as many.
+
+| Up to | As many answers as shapes, best rate | Twice as many, best rate |
+|---:|---:|---:|
+| 3 shapes | 77.6% (76.8), 3e-3 | 77.6% (75.7), 1e-2 |
+| 10 | 34.0% (31.8), 3e-3 | **50.3%** (47.8), 1e-3 |
+| 30 | 13.5% (15.1), 3e-3 | **20.8%** (22.3), 1e-3 |
+| 100 | 1.0 to 1.2%, only 1e-3 so far | 1.0%, only 1e-3 so far |
+
+So higher rates don't help, but spare answers do with 10 and 30 shapes. Twice as many answers is the most tried so far, and 1e-3 is the lowest rate. Before the next trainings: four times as many answers, and 3e-4. I expect less than 10 more points from four times as many answers with 10 shapes, and with 30 shapes the dense layers stay below 40%.
+Then three trainings of the best version. The grid had 99 and 98% there.
+
 **Settings, 15,000 steps, one training each:** with up to five shapes and 20 questions on separate images: 1e-3 92.4%, 3e-4 89.3 and 90.3%, 1e-4 69.9%, 3e-3 6.3%. A loss after every layer at 3e-4 89.6%, with six layers 91.4%. With up to 100 shapes at 3e-4 13.2%, with a loss after every layer 15.3%. So the low rate of the paper is too low for
 this short training. A loss after every layer at 1e-3 is still running.
 
