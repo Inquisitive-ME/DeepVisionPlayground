@@ -4644,6 +4644,8 @@ brings 5 points over 15,000 steps (65%, three trainings). What the dense layers 
 - After 15,000 steps, sixteen times the images change nothing for either. There, the training is too short, not the images too few.
 - Dense layers with the most images and 60,000 steps: 83 to 88% expected, so yes. That is where DETR is with 100,000 images and 15,000 steps (84%). So they need four times the training and more than four times the images for the same result.
 
+**The learning rate of the dense layers with 1,600,000 images and 60,000 steps (December 26, 2026), seed 1,** five shapes: 83.7% with 1e-3 (separate images 80.8), 85.4% with 3e-3 (83.0). 1e-2 is running.
+
 **Result:** open.
 
 ## 129. Was it the dropout? The paper's dense layer is four times as wide as ours
