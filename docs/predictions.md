@@ -4268,6 +4268,15 @@ Self-attention doesn't matter with up to 100 shapes if the difference after 60,0
 - *A possible reason, not tested:* one image with up to 100 shapes shows ten times as many shapes as one with up to 10. So after the same 15,000 steps, the network without self-attention had ten times as much practice, and may have learned another rule for who takes what. The long training with up to 10 shapes, which is running, tests that: the distance should then become much smaller after 60,000 steps.
 
 
+**A, up to 100 shapes, 60,000 steps (December 26, 2026), one training each: now there is a difference.** Test images (separate images):
+
+| | With self-attention | Without |
+|---|---:|---:|
+| 15,000 steps | 47.2% (48.2), three trainings | 46.4% (47.7), one |
+| 60,000 steps | **86.7%** (86.4), one | **72.8%** (70.8), one |
+
+14 points, inside both guesses (the video session: 5 to 15, mine at first 3 to 12 and this morning 5 to 15). So the training was too short to see it. It also speaks against my idea that self-attention only makes the learning faster: here the distance grows with the training. Two more trainings each follow.
+
 **Up to five shapes, for comparison (December 26, 2026),** loss after every layer, three trainings each, 2,000 new images. The video session's limit, set before: with more than about 15% that share their question, its sentence "with up to five, two shapes rarely share one" is wrong. It is 6.5% (6.0, 7.1, 6.4) with and 9.8% (7.6, 13.5, 8.2) without self-attention.
 The shared ones are missed equally often there: 11.2% (10.5, 13.2, 9.8) and 11.3% (12.5, 7.0, 14.5).
 
