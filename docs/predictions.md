@@ -4435,7 +4435,7 @@ The distance is 16 points instead of 18, without an overlap. I had expected 3 to
 | Missed shapes that share their question | 82% (84, 83, 80) | 63% (60, 64, 66) |
 
 So the same as with up to 10 shapes: without self-attention, a shape that shares its question is missed about twice as often (1.9 times, with up to 10 shapes 2.8 times). The third training with self-attention is the weak one (75.8% completely correct), and it misses as many shared ones as the networks without.
-But shapes with a question for themselves are missed more often without it, too, and they are more than a third of its mistakes. So the shared question explains most of the distance, not all of it.
+But shapes with a question for themselves are missed more often without it, too. Without self-attention, 2.0% more of all shapes are missed, and only half of that (1.0%) are shapes that share their question. So with up to 30 shapes, the shared question explains half of the distance. What the other half is, I don't know yet.
 
 **Result:** open: the repeats with up to 100 shapes, and the tests above. Up to 30 shapes is finished.
 
