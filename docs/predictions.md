@@ -3900,4 +3900,9 @@ In B, I expect more second answers and more missed shapes without self-attention
 
 **Refuted if** B costs less than 5 points in a group, or if the control loses as much as the group.
 
+**Added on December 25, 2026, before the first result:** the session that reviews the videos looked at the finished networks with one to five shapes, 2,400 new images, three trainings each, with / without self-attention. Mistakes (missed shapes plus second answers): 0.7 / 0.6% for a shape alone in the area of one question,
+2.8 / 5.2% for a shape between two areas, 15.0 / 12.1% for two shapes in the area of one question. So with several shapes in one area it doesn't help so far, and B may show less than I guessed. My guess above stays as it is.
+
+- *D. The loss after every layer, one to five shapes, without self-attention:* three trainings. With self-attention it is 95.5% (96.0, 94.3, 96.2). I expect 0 to 2 points less without it.
+
 **Result:** open.
