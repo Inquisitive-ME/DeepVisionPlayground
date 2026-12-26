@@ -3933,4 +3933,19 @@ In B, I expect more second answers and more missed shapes without self-attention
 
 - *D. The loss after every layer, one to five shapes, without self-attention:* three trainings. With self-attention it is 95.5% (96.0, 94.3, 96.2). I expect 0 to 2 points less without it.
 
+**B, all shapes in one group, 15,000 steps, three trainings each (December 25, 2026): completely correct images can't answer the question here.** They are 12, 75 and 14% with self-attention and 14, 47 and 29% without. The reason is the shape category: with these small shapes, the networks name only 37, 93 and 38% (with) and 39, 75 and 58% (without) of the
+shapes they find, instead of 99% in 109. In the training curves, the category suddenly starts to work in some trainings and not yet in others. So the training is too short for it, and which one makes it is chance. Without the category:
+
+| Test images | With self-attention | Without |
+|---|---:|---:|
+| Missed shapes | 3.5% (3.3, 4.4, 2.9) | 3.9% (3.6, 4.5, 3.5) |
+| Second answers | 0.03% (0.07, 0.01, 0.02) | 0.12% (0.10, 0.06, 0.20) |
+| Images with the correct number of answers | **98.9%** (98.9, 98.2, 99.6) | **96.4%** (96.5, 96.1, 96.5) |
+
+The number of answers is the first sign of what self-attention does: without it, three times as many images have one answer too many or too few, and the trainings don't overlap. In the images of 109 it is 97.6% (97.0, 98.2, 97.7) and 96.4% (95.9, 97.2, 96.1), a smaller difference that overlaps. But I chose this number after looking at the results, so it is
+only a hypothesis so far.
+
+**The test for it, written before the start:** the same again with 60,000 steps, for the group and for shapes anywhere in the image, three trainings each. The number of answers is what counts now. I expect 99 to 99.8% with self-attention and 97 to 99% without it in a group, without an overlap, and a smaller difference for shapes anywhere. Refuted if the trainings
+overlap in a group.
+
 **Result:** open.
