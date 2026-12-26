@@ -4064,3 +4064,21 @@ the network practically stops using its second box (0.4% of the shapes have two 
 **Refuted if** it gets within 1 point of the version with the square root, or finds as many shapes below 24 px (within 5 points).
 
 **Result:** open.
+
+## 125. Does a distribution help when a side of the shape is hidden?
+
+**Written:** December 26, 2026, before these trainings started, asked by the video session. Distributions over bins (GFL, YOLOv8) are explained with sides that are hard to see: a blurry image, or something in front of the shape. In 44 and 120, blur doesn't make a difference between the ways to write a box. The session that reviews the videos measured why:
+the distributions are as wide on blurry images as on sharp ones (9.0 px, 6.8 px with DFL), so the network was never less sure. The middle of a blurry edge is still exactly where the side is.
+
+**Test.** Everything as in 44, plus one gray bar in every image. In about three of four images it covers one side of one shape, 16 to 48 px wide and at most 60% of the shape. The side lies anywhere under the bar, so the bar doesn't tell where. In the other images it covers nothing. The correct box is that of the whole shape. Center and size, one template,
+four sides, bins, and bins with DFL, each at 3e-4, 1e-3 and 3e-3 (further at the edge), chosen on 3,000 separate images, then three trainings. Measured on 3,000 test images, separately for shapes with a covered side and for the others, and for rectangles on their own, because a covered circle or triangle gives its side away:
+overlap, the error of the covered and of the visible sides, and the width of the distribution (standard deviation in px).
+
+**Prediction.**
+- *The video session:* the distributions are ahead on the covered shapes, but by less than 0.01.
+- *Mine:* less than 0.005, and no clear winner. All of them are read as one number, the average, and the loss for the overlap trains the best single guess for every way. So a distribution has no advantage in the box itself.
+- *Mine:* the width is where it shows. For rectangles, the distribution of the covered side is at least 1.3 times as wide as those of the visible ones with DFL, and less clearly without it.
+
+**Refuted if** a distribution is ahead by more than 0.01 on covered rectangles, or if the covered sides are not wider (less than 1.1 times) with DFL. In the second case, the explanation of the video doesn't hold for these networks.
+
+**Result:** open.
