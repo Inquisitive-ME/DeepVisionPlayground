@@ -4758,7 +4758,9 @@ The video session expects that dropout helps the version with dense layers, and 
 In 127, I had expected less than 4 points from more units. With 256, the network gets only 13.9% of its own training images completely correct, so it can't learn the positions, however long it trains. With 1,024 units and 3e-3 instead of 1e-3 it is 75.3%, so the learning rate wasn't the reason either.
 *10% dropout* with 1,024 units after the normal training: 97.3% (98.2), one training. I expected 92 to 97%.
 
-**Result:** open: 25% dropout, 4,096 units without it, and tests 2, 4 and 5.
+**Test 6, asked by the video session, written on December 26, 2026, before the start:** the same after the normal training (100,000 images, 15,000 steps), with 256 units, with 50% dropout and without any, own learning rate each, three trainings. The version without dropout shows whether 256 units are simply too few. I expect less than 15% with dropout, and 94 to 98% without it. If the version without it stays below 80%, the units themselves are the problem.
+
+**Result:** open: 25% dropout, 4,096 units without it, and tests 2, 4, 5 and 6.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
 
