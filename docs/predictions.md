@@ -4078,7 +4078,35 @@ overlap in a group.
 **The control of B, the same small shapes anywhere in the image, 15,000 steps:** correct number of answers 99.1, 99.3 and 90.5% with self-attention, 98.2, 98.3 and 95.8% without. In the third training of both, the category never got going (34 and 35% named correctly), and the rest is worse there, too, so this doesn't answer anything yet. In the four trainings that worked,
 everything is correct in 96.7 and 97.2% with and 96.8 and 96.5% without it.
 
-**Result:** open: A with 60,000 steps, B with 60,000 steps, and C.
+**The hypothesis about the number of answers, 60,000 steps, three trainings each (December 26, 2026): it holds, but the difference is small.**
+
+| Test images | Group, with self-attention | Group, without | Anywhere, with | Anywhere, without |
+|---|---:|---:|---:|---:|
+| **Correct number of answers** | **99.8%** (99.8, 99.8, 99.8) | **98.8%** (99.0, 99.5, 98.0) | 98.8% (99.1, 99.3, 98.1) | 98.6% (99.1, 98.7, 97.9) |
+| Separate images | 99.8% (99.7, 99.8, 99.8) | 99.0% (99.4, 99.4, 98.1) | 98.8% (99.1, 99.2, 98.2) | 98.5% (99.2, 98.4, 97.8) |
+| Everything correct | 97.3% (96.7, 97.7, 97.4) | 95.8% (95.1, 96.6, 95.9) | 97.4% (97.9, 98.3, 96.0) | 97.1% (98.2, 97.6, 95.6) |
+| Missed shapes | 0.48% | 0.71% | 0.61% | 0.65% |
+| Second answers | 0.02% (0.01, 0.03, 0.03) | 0.14% (0.14, 0.14, 0.14) | 0.07% (0.03, 0.08, 0.11) | 0.11% (0.01, 0.25, 0.08) |
+
+- As expected: 99 to 99.8% with and 97 to 99.5% without it in a group, no overlap, and no clear difference for shapes anywhere. The category works in all twelve trainings now (at least 99.2% named correctly).
+- The guess for B above is refuted: 1.5 points less in a group, not 5 to 25, and not the 10 or more of the video session.
+
+**C, 15,000 steps, one training each (December 26, 2026): much more than any of us expected.**
+
+| Test images (separate images) | With self-attention | Without | Missed shapes | Second answers |
+|---|---:|---:|---:|---:|
+| Up to 10 shapes, 20 questions | 89.8% (88.7) | 71.6% (73.3) | 1.6 and 6.0% | 0.5 and 1.5% |
+| Up to 30 shapes, 60 questions | 73.2% (72.6) | 52.4% (52.8) | 2.6 and 4.0% | 0.1 and 2.1% |
+
+We expected less than 3 and 0 to 6 points, it is 18 and 21. In the training curves, the distance is there from the first third of the training to the end. But these are single trainings, both with the rate that was chosen for the version with self-attention.
+
+**The next tests, written before their start:**
+- *Repeats:* both, with two more trainings each. I expect at least 10 points on average and no overlap.
+- *Own learning rate:* both versions at 3e-4 and 3e-3, seed 1, chosen on separate images. I expect 1e-3 for both.
+- *Four times the training* (60,000 steps) with up to 10 shapes. If self-attention only makes the training faster, the distance is below 3 points then. I expect 3 to 10.
+- *More spare questions:* up to 10 shapes with 100 questions. With up to five shapes, there are four questions for every shape, here only two. If a question without self-attention gets into trouble because its area often has several shapes, more and smaller areas help it: I expect less than 6 points.
+
+**Result:** open: A with 60,000 steps, and the next tests of C.
 
 ## 124. Does the square root help the first YOLO on its own?
 
