@@ -3752,9 +3752,12 @@ self-attention is worth less than the 10 points of the first pair.
 | Up to 30 | 12.9% (13.0) | **19.3%** (17.7), three | 19.2% (17.2) | | |
 | Up to 100 | about 1% | about 1% | | | |
 
-Chosen on the separate images with seed 1, bold: 12 answers for up to 3 shapes (85.8 against 84.5% with 24), 80 for up to 10 (56.3 against 55.4% with 40, on the test images both are level), 60 for up to 30. The grid has 99, 99, 98 and 97%.
+Chosen on the separate images with seed 1, bold: 12 answers for up to 3 shapes (85.8 against 84.5% with 24), 80 for up to 10 (56.3 against 55.4% with 40, on the test images both are level), 60 for up to 30. The grid has 99, 99, 98 and 95%.
 
-**So far:** 120,000 steps bring 7.6 more points, so there is no plateau yet. Every doubling cuts the images with a mistake in about half: 48, 26, 14, 6%. If that goes on, 240,000 steps reach about 97%, the score of the grid after 15,000 steps. My guess of 80 to 95% for the plateau would be too low then, and the video session's 75 to 90% is already refuted.
+**Correction (December 26, 2026, noticed by the video session): the grid with up to 100 shapes has 95.4%, not 97%.** 97.0% was the first training, the other two have 95.1 and 94.2% (separate images 95.9, 95.1 and 94.5%). Wherever 97% is written for it in 116 and before, this is what it should say. On the separate images,
+1e-3 is the best rate for it, too (seed 1: 95.9%, against 95.7% at 3e-3 and 92.2% at 1e-2).
+
+**So far:** 120,000 steps bring 7.6 more points, so there is no plateau yet. Every doubling cuts the images with a mistake in about half: 48, 26, 14, 6%. If that goes on, 240,000 steps reach about 97%, more than the grid after 15,000 steps (95.4%, corrected). My guess of 80 to 95% for the plateau would be too low then, and the video session's 75 to 90% is already refuted.
 
 **Result:** open. 240,000 steps with three trainings started early, before the result of 60,000: with 22 points for the first doubling, two doublings in a row below 1 point aren't possible before 240,000 if the second one brings more than a point, too.
 
