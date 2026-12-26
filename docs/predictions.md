@@ -4375,6 +4375,9 @@ With up to 100 shapes and 3e-3, two more trainings with self-attention start rig
 **What changes because of this:** the two long trainings without self-attention at 1e-3 (240,000 steps, with 100,000 and with 400,000 images) are stopped, because 1e-3 isn't a fair rate for that version. The one with self-attention and 400,000 images goes on, it can be compared with the three trainings with 240,000 steps at 1e-3. New: 60,000 steps at 3e-3, both versions, seed 1.
 I expect 88 to 93% with self-attention (86.7% at 1e-3) and 78 to 88% without it (72.8% at 1e-3).
 
+**With self-attention at 3e-3, up to 100 shapes, 15,000 steps, now three trainings (December 26, 2026): 58.9%** (53.2, 54.2, 69.3), separate images 59.9% (55.0, 52.4, 72.3). At 1e-3 it was 47.2% (49.4, 45.5, 46.8). So 3e-3 is clearly better without an overlap, by 12 points, but the third training is far ahead of the other two. With a loss only at the end, it stays at 32.0%
+(32.9, 36.1, 27.1) with its best rate, 1e-3. The loss after every layer therefore brings 27 points and not 15. 1e-2 is running, and two more trainings without self-attention at 3e-3 follow.
+
 **Result:** open: the repeats with up to 100 shapes, 1e-2 with up to 30, and the tests above.
 
 ## 124. Does the square root help the first YOLO on its own?
