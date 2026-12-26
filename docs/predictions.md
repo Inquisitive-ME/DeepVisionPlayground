@@ -4360,6 +4360,21 @@ A question counts when it finds at least 30 shapes, and the radius is the averag
 gets its own rate, chosen with seed 1 on separate images. The rates go up or down until the best one isn't the last one tried, then seeds 2 and 3 follow with it. This replaces the repeats at 1e-3. I expect 1e-3 to stay the best with 100 questions for both, and less than 6 points between the two versions with the best rates.
 With up to 100 shapes and 3e-3, two more trainings with self-attention start right away, and one with a loss only at the end. The three trainings with 240,000 steps at 1e-3 (without self-attention, and both with 400,000 images) are paused until it's known which rate is better.
 
+**The learning rate with up to 100 shapes, 200 questions, 15,000 steps, seed 1 (December 26, 2026).** Separate images (test images):
+
+| | 1e-3 | 3e-3 |
+|---|---:|---:|
+| With self-attention | 52.0% (49.4) | **55.0%** (53.2) |
+| Without | 47.7% (46.4) | **59.5%** (56.2) |
+| With it, a loss only at the end | **35.0%** (32.9) | 31.2% (30.7) |
+
+3e-3 is better for the first two, but only by 3 points with self-attention, less than the 5 to 20 I expected, and by 12 without it. With a loss only at the end, 1e-3 stays the best. After this short training, the version without self-attention isn't behind at all. Seeds 2 and 3 with self-attention at 3e-3 are running, and 1e-2 follows for both.
+
+**Two more rates (December 26, 2026):** with up to 30 shapes, 1e-2 fails (separate images 2.6% with and 8.9% without self-attention), so 3e-3 is the best one for both. With 100 questions and up to 10 shapes, 3e-3 fails for both (nothing is found at all), so 3e-4 comes next.
+
+**What changes because of this:** the two long trainings without self-attention at 1e-3 (240,000 steps, with 100,000 and with 400,000 images) are stopped, because 1e-3 isn't a fair rate for that version. The one with self-attention and 400,000 images goes on, it can be compared with the three trainings with 240,000 steps at 1e-3. New: 60,000 steps at 3e-3, both versions, seed 1.
+I expect 88 to 93% with self-attention (86.7% at 1e-3) and 78 to 88% without it (72.8% at 1e-3).
+
 **Result:** open: the repeats with up to 100 shapes, 1e-2 with up to 30, and the tests above.
 
 ## 124. Does the square root help the first YOLO on its own?
