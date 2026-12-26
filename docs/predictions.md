@@ -4516,6 +4516,9 @@ The paper's version gains 16 points, 8 with the better way of counting. 84 to 90
 - The weight of the box still helps after the longer training, by 4 points (3 with the better way of counting).
 - The distance to the best version is now 8 to 14 points instead of 32. So more than half of it came from too little training, the weight of the box and how doubles are removed. The rest is still there.
 
+**Which change matters after the longer training? Written on December 26, 2026, before the start, asked by the video session.** Everything with 400,000 images and 60,000 steps: as in the paper, the box counting 20 times, only one box per cell, only the convolution at the end, and the best version (all three changes). Each with its own learning rate, chosen with seed 1 on
+separate images, then two more trainings with it. With 15,000 steps and 100,000 images it was 66.6, 74.6, 93.3, 98.1 and 98.4%. I expect only the convolution within 1 point of the best version, one box per cell at 95 to 98%, the box counting 20 times at 88 to 92%, and the paper's version at 84 to 87%, all of them on average.
+
 **Result:** open.
 
 ## 128. The broad sweep: does one network learn faster, need more images, or need more parameters?
