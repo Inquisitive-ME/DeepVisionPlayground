@@ -4237,7 +4237,7 @@ are missed equally often (within a factor of 1.3) in one of them.
 |---|---:|---:|
 | **Everything correct** | **88.0%** (89.8, 83.8, 90.5) | **69.9%** (71.6, 70.0, 68.0) |
 | Separate images | 88.3% (88.7, 84.5, 91.6) | 70.7% (73.3, 70.1, 68.7) |
-| Missed shapes | 2.3% (1.6, 3.5, 1.7) | 6.2% (6.0, 5.5, 7.6) |
+| Missed shapes | 2.3% (1.6, 3.5, 1.7) | 6.4% (6.0, 5.5, 7.6) |
 | Second answers | 0.4% (0.5, 0.2, 0.4) | 1.9% (1.5, 2.9, 1.4) |
 
 18 points, as I expected after the first training (at least 10, no overlap). Before it, all of us had expected less than 3. The learning rate is still the one chosen with self-attention.
