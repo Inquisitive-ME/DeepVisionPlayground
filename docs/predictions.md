@@ -4714,7 +4714,19 @@ brings 5 points over 15,000 steps (65%, three trainings). What the dense layers 
 - After 15,000 steps, sixteen times the images change nothing for either. There, the training is too short, not the images too few.
 - Dense layers with the most images and 60,000 steps: 83 to 88% expected, so yes. That is where DETR is with 100,000 images and 15,000 steps (84%). So they need four times the training and more than four times the images for the same result.
 
-**The learning rate of the dense layers with 1,600,000 images and 60,000 steps (December 26, 2026), seed 1,** five shapes: 83.7% with 1e-3 (separate images 80.8), 85.4% with 3e-3 (83.0). 1e-2 is running.
+**The learning rate of the dense layers with 1,600,000 images and 60,000 steps (December 26, 2026), seed 1,** five shapes: 83.7% with 1e-3 (separate images 80.8), 85.4% with 3e-3 (83.0). With 1e-2 nothing is learned (0%), so 3e-3 is the best.
+
+**The learning rate of DETR there (December 26, 2026), seed 1,** five shapes: 94.4% with 3e-4 (separate images 92.3), 93.1% with 1e-3 (91.9), 90.4% with 2e-3 (89.6). 3e-4 and 1e-3 are level, and 1e-4 wasn't tried.
+
+**The size of the dense layers there (December 26, 2026), 3e-3, seed 1:**
+
+| Hidden units | Parameters | Five shapes (separate images) |
+|---:|---:|---:|
+| 64 | 4.4 million | 70.2% (69.6) |
+| 256 | 17.1 million | **85.4%** (83.0) |
+| 1,024 | 67.8 million | 80.9% (80.3) |
+
+So more units bring nothing with this learning rate, and I had expected 1 to 4 points. 64 units cost 15 points. The other learning rates for these two sizes follow (64 with 1e-2, 1,024 with 1e-3).
 
 DETR with 1,600,000 images and 60,000 steps gets 93.1%, and with 100,000 images it was 92% (three trainings). So sixteen times the images bring DETR nothing yet, and it gets no more of its own training images correct than new ones: it needs longer training. The dense layers gain 20 points from the same step (65 to 85%). The distance is 8 points there instead of 19 after the normal training.
 
