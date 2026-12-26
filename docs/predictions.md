@@ -4391,7 +4391,20 @@ overlap, the error of the covered and of the visible sides, and the width of the
 
 **Refuted if** a distribution is ahead by more than 0.01 on covered rectangles, or if the covered sides are not wider (less than 1.1 times) with DFL. In the second case, the explanation of the video doesn't hold for these networks.
 
-**Result:** open.
+**Result (December 26, 2026), three trainings each with the best rate for each way, 3,000 test images, 2,269 shapes with a covered side, 718 of them rectangles:** the distributions know that a covered side is less certain, but it doesn't help the box.
+
+| Way, learning rate | Overlap, covered shapes | Overlap, covered rectangles | Overlap, all other shapes | Error of the covered and the visible sides, rectangles | Width of the distribution, the same sides |
+|---|---:|---:|---:|---:|---:|
+| Center and size, 0.001 | 0.906 | **0.897** (0.899, 0.896, 0.895) | 0.964 | 4.7 and 0.5 px |  |
+| One template, 0.003 | 0.906 | **0.896** (0.896, 0.895, 0.896) | 0.965 | 4.8 and 0.5 px |  |
+| Four sides, 0.001 | 0.907 | **0.897** (0.896, 0.898, 0.896) | 0.965 | 4.8 and 0.5 px |  |
+| Distributions, 0.003 | 0.910 | **0.900** (0.899, 0.899, 0.901) | 0.967 | 4.7 and 0.4 px | 13.8 and 8.9 px |
+| Distributions with DFL, 0.003 | 0.908 | **0.898** (0.899, 0.897, 0.898) | 0.965 | 4.8 and 0.4 px | 8.9 and 6.7 px |
+
+- *The box:* on covered rectangles, all five are between 0.896 and 0.900. The distributions are ahead by 0.003 at most, less than the 0.01 of the video session and the 0.005 I expected. The covered side is about 4.7 px off for every way, the visible ones about half a pixel. What is hidden can only be guessed.
+- *The width:* the covered side of a rectangle gets a wider distribution than its visible sides, 1.3 times as wide with DFL and 1.6 times without it. I expected at least 1.3 with DFL. But without DFL it is clearer and not less clear, I was wrong about that.
+- *A weak sign only:* how wide the distribution is and how far off the covered side is have a correlation of only 0.24 to 0.29 for rectangles. So the network knows that a side is covered, but hardly how wrong its guess is.
+- So the explanation of the video holds for hidden sides, but not for blurry ones (9.0 px, the same as sharp ones).
 
 ## 126. Four sides, or just more maps?
 
