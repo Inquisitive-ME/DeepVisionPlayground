@@ -3718,6 +3718,9 @@ self-attention is worth less than the 10 points of the first pair.
 
 **Dense layers with up to 10 shapes and four times as many answers, one training:** 55.8% (55.4) at 1e-3, 12.9% (16.5) at 3e-4. Twice as many had 47.8% (50.3). I expected less than 10 more points: 5 to 8, so yes. But four times as many is again the most tried, so the number is doubled until it stops helping, up to 16 answers per shape.
 
+**Dense layers with spare answers, three trainings of the best version so far (December 25, 2026),** test images (separate images). With up to 3 shapes 12 answers: 84.8% (83.0): 85.5, 84.7, 84.1. With up to 10 shapes 40 answers: 54.7% (55.0): 55.8, 52.2, 56.1. With up to 30 shapes 60 answers: 19.3% (17.7): 22.3, 16.4, 19.1; 120 answers are not better there
+(19.2%, separate images 17.2 against 20.8), so 60 are final. All at 1e-3, 3e-4 is far worse everywhere. With up to 3 and up to 10 shapes, four times as many is again the most tried, so 24 and 80 answers are next.
+
 **So far:** 120,000 steps bring 7.6 more points, so there is no plateau yet. Every doubling cuts the images with a mistake in about half: 48, 26, 14, 6%. If that goes on, 240,000 steps reach about 97%, the score of the grid after 15,000 steps. My guess of 80 to 95% for the plateau would be too low then, and the video session's 75 to 90% is already refuted.
 
 **Result:** open. 240,000 steps with three trainings started early, before the result of 60,000: with 22 points for the first doubling, two doublings in a row below 1 point aren't possible before 240,000 if the second one brings more than a point, too.
@@ -3901,7 +3904,19 @@ for 64 answers, more answers, more questions, and longer trainings.
 
 None of them is better, so the settings of the video stay. My guess of less than 55% for 1e-2 was too low, the other two were correct at the lower end.
 
-**Result:** open, four times the training is still missing.
+**Four times the training (60,000 steps), one training each (December 25, 2026):**
+
+| | Five shapes | All | Separate |
+|---|---:|---:|---:|
+| DETR, 20 questions | 92% instead of 84% | 97.6% instead of 94.2% | 97.3% |
+| Dense layers, 64 answers | **53%** instead of 65% | 82.7% instead of 86.9% | 81.6% instead of 86.2% |
+
+- DETR as expected (92 to 97%). The dense layers not at all: I expected 70 to 80%, and they get worse. So the gap doesn't stay, it doubles, from 19 to 39 points.
+- *Do the dense layers learn the 100,000 training images by heart?* Completely correct on 3,000 training images and on 3,000 new ones: with 15,000 steps 93.1% (91.7, 94.0, 93.6) and 86.2% (85.2, 87.7, 85.6), with 60,000 steps 91.1% and 81.5%. The center: 0.99 and 1.35 px, then 0.89 and 1.54 px. So the gap grows, and the center gets better only
+on images it has seen. But the training images aren't completely correct more often, so this explains only a part. DETR: 94.3 and 92.5% (one of three), then 98.5 and 97.3%.
+- More than 3 points in both cases, so both get their second and third training.
+
+**Result:** open until then.
 
 ## 123. When does self-attention help DETR?
 
@@ -3948,4 +3963,18 @@ only a hypothesis so far.
 **The test for it, written before the start:** the same again with 60,000 steps, for the group and for shapes anywhere in the image, three trainings each. The number of answers is what counts now. I expect 99 to 99.8% with self-attention and 97 to 99% without it in a group, without an overlap, and a smaller difference for shapes anywhere. Refuted if the trainings
 overlap in a group.
 
-**Result:** open.
+**D, the loss after every layer, one to five shapes, three trainings each (December 25, 2026).** They ended after the hypothesis about the number of answers above was written and pushed.
+
+| Test images (separate images) | With self-attention | Without |
+|---|---:|---:|
+| Everything correct | 95.5% (96.0, 94.3, 96.2) | 93.3% (93.7, 94.2, 91.9) |
+| Separate images | 94.8% (95.3, 93.4, 95.6) | 93.0% (92.5, 94.4, 92.2) |
+| **Correct number of answers** | **98.7%** (98.9, 98.3, 98.8) | **95.9%** (96.5, 96.9, 94.3) |
+| Separate images | 98.2% (98.5, 97.8, 98.4) | 95.6% (95.3, 97.1, 94.5) |
+| Missed shapes | 1.3% (1.2, 1.4, 1.2) | 2.1% (1.9, 1.5, 2.7) |
+| Second answers | 0.07% (0.00, 0.20, 0.00) | 0.20% (0.20, 0.23, 0.17) |
+
+- I expected 0 to 2 points less, it is 2.2 on the test images and 1.8 on the separate ones.
+- The number of answers doesn't overlap, on both sets of images: without self-attention, about three times as many test images have one answer too many or too few (4.1 instead of 1.3%). That is what the hypothesis said, on other networks than the ones it came from. More of it are missed shapes than second answers.
+
+**Result:** open: A, the control of B, B with 60,000 steps, and C.
