@@ -4305,7 +4305,34 @@ Self-attention doesn't matter with up to 100 shapes if the difference after 60,0
 **Up to five shapes, for comparison (December 26, 2026),** loss after every layer, three trainings each, 2,000 new images. The video session's limit, set before: with more than about 15% that share their question, its sentence "with up to five, two shapes rarely share one" is wrong. It is 6.5% (6.0, 7.1, 6.4) with and 9.8% (7.6, 13.5, 8.2) without self-attention.
 The shared ones are missed equally often there: 11.2% (10.5, 13.2, 9.8) and 11.3% (12.5, 7.0, 14.5).
 
-**Result:** open: the repeats with up to 100 shapes, the rates with up to 30, the long training and more questions with up to 10.
+**Four times the training with up to 10 shapes, 20 questions (December 26, 2026), one training each: the distance stays.** Test images (separate images):
+
+| | With self-attention | Without |
+|---|---:|---:|
+| 15,000 steps, three trainings | 88.0% (88.3) | 69.9% (70.7) |
+| 60,000 steps, one training | 86.0% (86.1) | 67.0% (69.4) |
+
+19 points, not the 3 to 10 I expected. So self-attention doesn't only make the learning faster, and my idea about the practice (step 1 above) is refuted by this training, too: four times the practice changes nothing. Neither version gains anything from the longer training, and it isn't learned by heart:
+with self-attention 86.2% of 2,000 training images and 86.3% of 2,000 new ones are completely correct, without it 72.7 and 69.7%. Two more trainings each are running.
+
+**More spare questions, up to 10 shapes with 100 questions, 15,000 steps, one training each:** 82.7% (separate images 82.5) with self-attention and 85.1% (83.4) without. Less than 6 points, as expected, and even no distance at all. With 20 questions it is 18 points. Missed shapes 3.3 and 2.8%, second answers 0.6 and 0.8%.
+
+**The learning rate with up to 30 shapes, 60 questions, seed 1:** 1e-3 is not the best one, against my guess. Separate images (test images):
+
+| | 3e-4 | 1e-3 | 3e-3 |
+|---|---:|---:|---:|
+| With self-attention | 56.3% (58.9) | 72.6% (73.2) | **87.0%** (88.0) |
+| Without | 40.3% (43.5) | 52.8% (52.4) | **62.4%** (64.1) |
+
+So 74.5 and 53.0% above are not the best these networks can do, although the comparison was fair (the same rate is the best tried one for both). 3e-3 is the highest rate tried, so 1e-2 has to follow. And with up to 100 shapes and 200 questions, no rate above 1e-3 was ever tried.
+
+**The next tests, written on December 26, 2026, before their start:**
+- *Up to 30 shapes:* 1e-2 for both, seed 1, and two more trainings each with 3e-3. I expect 1e-2 to be worse for both, and 15 to 30 points between them at 3e-3 without an overlap.
+- *Up to 10 shapes with 100 questions:* two more trainings each. I expect less than 6 points on average.
+- *Up to 100 shapes, 200 questions, 3e-3,* 15,000 steps, one training each. I expect 3e-3 to be better there, too, by 5 to 20 points for both. If it is, the long trainings with 1e-3 don't show where DETR ends up, and the best length is repeated with 3e-3.
+- *The shared question,* on the networks with 100 questions: if spare questions replace self-attention, fewer than 10% of the shapes share their question there (with 20 questions 21 to 27%). Refuted if it is more than 20%.
+
+**Result:** open: the repeats with up to 100 shapes, 1e-2 with up to 30, and the tests above.
 
 ## 124. Does the square root help the first YOLO on its own?
 
