@@ -3814,7 +3814,29 @@ Four ways: within 0.005 of each other after 15,000 steps. After 1,000 steps of t
 
 **Refuted if** a version that lost at 1e-3 wins clearly (more than 0.01) with its own rate.
 
-**Result:** open.
+**Result for the ways to write a box (December 25, 2026), seed 1, chosen on 500 separate images (average of the last three scores in training).** Average overlap (IoU) on 3,000 test images:
+
+| | 3e-4 | 1e-3 | 3e-3 | 1e-2 |
+|---|---:|---:|---:|---:|
+| *15,000 steps:* center and size | 0.974 | 0.973 | 0.974 | |
+| One template | 0.974 | **0.975** | 0.972 | |
+| Three templates | 0.971 | **0.974** | 0.973 | |
+| Four sides | 0.974 | **0.976** | 0.974 | |
+| Bins | 0.975 | **0.978** | 0.975 | |
+| Bins with DFL | 0.974 | **0.976** | 0.974 | |
+| *1,000 steps of their own:* center and size | 0.900 | **0.904** | 0.878 | 0.853 |
+| One template | 0.913 | **0.929** | 0.919 | 0.921 |
+| Three templates | 0.909 | **0.922** | 0.915 | 0.916 |
+| Four sides | 0.910 | **0.929** | 0.923 | 0.917 |
+| Bins | 0.917 | **0.936** | 0.931 | 0.920 |
+| Bins with DFL | 0.925 | **0.938** | 0.932 | 0.923 |
+
+- 1e-3 is the best rate on the separate images, too, with one exception: center and size with 15,000 steps gets 0.975 at 3e-3 and 0.974 at 1e-3, and both have the same score on the test images. So the three trainings of 44 at 1e-3 stay as they are.
+- *Within 0.005 of each other after 15,000 steps:* yes, 0.974 to 0.977 with three trainings each.
+- *0.02 to 0.06 apart after 1,000 steps of their own:* yes, 0.033 with one training. Two more are running.
+- Nothing is refuted: no version that lost at 1e-3 wins with its own rate.
+
+**Still open:** blurry images, and one box (31, 32).
 
 ## 121. The tricks from famous papers, each with its own learning rate
 
