@@ -3858,3 +3858,16 @@ bins 0.937 (0.936, 0.936, 0.937), bins with DFL **0.938** (0.938, 0.937, 0.938).
 **Refuted if** one of these comparisons turns around with its own rates.
 
 **Result:** open.
+
+## 122. Is the gap between the dense layers and DETR with five shapes final?
+
+**Written:** December 25, 2026, before these trainings started, asked by the video session. The video about transformers opens with the test images with five shapes: 65% completely correct for the dense layers (64 answers, 3e-3: 61.4, 69.2, 63.6) and 84% for DETR (20 questions, 1e-3: 81.2, 84.6, 86.5). Not tested yet: a higher rate
+for 64 answers, more answers, more questions, and longer trainings.
+
+**Test,** everything else as in 109 and 111, one training each at first: 64 answers at 1e-2, 128 answers at 3e-3, 40 questions at 1e-3, and both networks of the video with four times the training (60,000 steps). If one of them is more than 3 points better on the separate images, it gets three trainings.
+
+**Prediction,** images with five shapes: 64 answers at 1e-2 less than 55% (with 20 answers, 1e-2 cost 20 points). 128 answers 60 to 70%, 40 questions 80 to 90%, so neither changes the story. With four times the training, the dense layers get 70 to 80% and DETR 92 to 97%, so the gap stays between 12 and 25 points.
+
+**Refuted if** the gap with four times the training is less than 10 points.
+
+**Result:** open.
