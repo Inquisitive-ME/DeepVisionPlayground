@@ -239,7 +239,10 @@ failures that the scores only counted.
 - **Some trainings differ a lot,** where the ranges are wide. Of the three networks trained on warm on cool, one finds 72%
   of the shapes in opposite colors, another 6%. Trained with noise, blur and low contrast, the
   three get 46%, 68% and 84% of the smallest shapes correct.
-- **Learning rate:** the same for every kind of image. Whether the comparisons depend on it is being checked.
+- **Learning rate:** 1e-3 for every kind of image. We checked seven kinds with 3e-4, 3e-3 and 1e-2 too, one training each, on other
+  test images ([scores](data/10_learning_rates.json)). For six of them 1e-3 was the best or level. With all variation, 3e-3 was one
+  point ahead, less than trainings differ anyway. And the weaknesses stay: at every rate, the plain network finds 56% to 61% of
+  thin outlines, and the one with color jitter 55% to 79% of the shapes when all colors appear.
 - **The preprocessing had an advantage.** We wrote it knowing which changes were coming. On photographs, most of its assumptions would fail.
 - **The images are drawn by a new, faster renderer.** In an early check, three plain networks scored within about 5 points on
   the same kinds of images drawn by the old one.
