@@ -5523,3 +5523,26 @@ With 128 numbers, the new code starts and calculates exactly like the normal att
 *I expect* that stopping by the wrong labels costs less than 3 points against stopping by the correct ones with 1,000 images, and less than 1 point with 10,000.
 
 **Result:** open.
+
+## 141. How does the small network tell a triangle from a rectangle?
+
+**Written:** December 27, 2026, 10:50 AM, for a Short the project's owner asked for. Their question: what does a triangle look like for the network, is it the points that make it a triangle, and is there some calculation with the circumference?
+The three networks with 98,000 parameters from the video "My Neural Network Thinks This Circle Is a Triangle" (`coord_avg_l1_s1` to `s3`). Every cell of the last layer votes for a shape, and the answer is the average of all votes.
+
+**What I saw this morning, before any prediction** (20 to 40 shapes per step, so these are only observations): cutting the tips off a triangle mostly gives a rectangle. A square that is pushed into a sharp rhombus mostly becomes a triangle. Four shapes with the same area and the same circumference get different answers. The score for triangle minus the score for circle alone puts 95 to 97% of new shapes into the correct category, with the rectangles in the middle.
+**My mistake there:** I took the window of a cell for 46 px. It is 31 px, and its middle is 7.5 px further up and to the left than I had assumed (noticed by the session for the Shorts, checked again). So everything I had sorted by what a cell sees has to be measured again.
+
+**Test.** All three networks, 100 new shapes per step with new sizes, places, angles and colors, and new windows of 31 px.
+
+**Prediction,** in each of the three networks:
+1. *Cut tips:* whole triangles are at least 99% triangles. With 40% of half a side cut off at every tip, at least 75% are rectangles.
+2. *The same window:* if a cell sees exactly the same straight side in a triangle and in a rectangle, the votes differ by less than 5 on average, and the strongest one is triangle in both.
+3. *Corners:* a tip below 60 degrees in the window votes for triangle, at least three times as strongly as a corner of a rectangle does. A corner of a rectangle votes for rectangle the most.
+4. *Rhombus:* with an angle of 60 degrees at least 95% rectangles, with 20 degrees at least 65% triangles.
+5. *A new shape, a square with one corner pulled out* until its angle is 30 degrees: at least 50% triangles.
+6. *Another new one, a circle with one tip that gets sharper, like a drop:* if it is really one scale with the rectangle in the middle, the drop has to pass through rectangle, although it has nothing of one. At some angle, at least 50% are rectangles.
+7. *One number:* triangle minus circle alone gets at least 93% of 900 new normal shapes correct.
+
+**Refuted:** the idea of one scale, if the drop never gets above 25% rectangles. "It goes by the tips", if 1 or 4 fails in two of the three networks.
+
+**Result:** open.
