@@ -4570,10 +4570,20 @@ If 3e-4 is better for one of them on the separate images, that version gets seed
 
 So self-attention is worth 12 points with up to 100 shapes, without an overlap. With 1e-3 it had looked like 16. With the short training it is 4 points (58.9 and 55.2%), and there the trainings overlap. So here, longer training makes the difference larger, not smaller: the short training leaves so many other mistakes that the ones from missing self-attention don't show.
 
-**Up to 10 shapes, 60,000 steps with 3e-4 (December 26, 2026, 11:01 PM), seed 1:** 92.8% with self-attention (separate images 94.0), 72.3% without (72.8). With 1e-3, seed 1 had 86.0 (86.1) and 67.0% (69.4), and all three trainings on average 89.8 (90.2) and 73.8% (75.3). So with the same seed, 3e-4 is ahead for both, but against the average of three only with self-attention.
+**Up to 10 shapes, 60,000 steps with 3e-4 (December 26, 2026, 11:01 PM), seed 1:** 92.8% with self-attention (separate images 94.0), 72.3% without (72.8). With 1e-3, seed 1 had 86.0 (86.1) and 67.0% (69.4), and all three trainings on average 89.8 (90.2) and 73.8% (74.2, *corrected on December 27, it said 75.3 here*). So with the same seed, 3e-4 is ahead for both, but against the average of three only with self-attention.
 In 129, one lucky training had just chosen the wrong rate for us. So both versions get seeds 2 and 3 with 3e-4, not only the better one, and the average of three on the separate images decides. *Written before the start:* I expect 90 to 94% with self-attention and 71 to 77% without.
 
-**Result:** open: seeds 2 and 3 of 60,000 steps with 3e-4 for up to 10 shapes. Up to 30 and up to 100 shapes are finished.
+**Up to 10 shapes, 60,000 steps, final (December 27, 2026, 4:50 AM),** three trainings each:
+
+| Everything correct | 3e-4, test images | 3e-4, separate images | 1e-3, test images | 1e-3, separate images |
+|---|---:|---:|---:|---:|
+| With self-attention | **94.0%** (92.8, 96.2, 93.0) | 94.4% | 89.8% (86.0, 89.0, 94.5) | 90.2% |
+| Without | **75.8%** (72.3, 77.7, 77.4) | 76.5% | 73.8% (67.0, 74.4, 80.1) | 74.2% |
+
+3e-4 is ahead for both on the separate images, so it counts. Both averages are inside what I expected (90 to 94% and 71 to 77%). Self-attention is worth 18 points after four times the training, exactly as after 15,000 steps (88.0 and 69.9%), without an overlap. With 1e-3 it had looked like 16.
+So longer training doesn't replace self-attention here: both versions gain 6 points. Without it, 1.6% of the answers are second ones for the same shape (0.4% with it), and 4.4% of the shapes are missed (0.9%).
+
+**Result:** up to 10, 30 and 100 shapes are finished, each with 60,000 steps. Open: 400,000 images and 240,000 steps for up to 100 shapes, one training each.
 
 ## 124. Does the square root help the first YOLO on its own?
 
