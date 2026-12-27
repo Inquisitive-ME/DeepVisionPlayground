@@ -4993,7 +4993,17 @@ So it does what the paper made it for: it helps the small shapes, 11 points for 
 - **Not final:** for the version with dropout, the rates were chosen with one training, and the second best was close (first 1,000 photos: 42.6 against 41.0 from scratch, 61.2 against 59.6 from ImageNet). From scratch, the three trainings at 1.5e-3 have only 38.4 on average there, less than the one with 5e-4. So the second rate gets three trainings, too, and the average decides.
 - After 15,000 steps, none of the networks from scratch knows its own photos well (42 to 49). So this doesn't answer yet if dropout helps once they do. That is what the training with 45,000 steps is for, and it waits for the new choice of the rate.
 
-**Result:** tests 1, 2 and 3 are done. Open: tests 4, 5 and 6.
+**Test 6, 256 units (December 27, 2026, 3 AM), final,** 100,000 images, 15,000 steps, three trainings each:
+
+| 256 units | Rate | Everything correct, test images | Doubles removed in the best way | Overlap |
+|---|---:|---:|---:|---:|
+| 50% dropout | 1e-4 | 8.8% (9.1, 8.4, 8.8) | 18.9% | 0.68 |
+| No dropout | 1e-3 | **98.2%** (98.1, 98.2, 98.4) | 98.4% | 0.92 |
+
+- Confirmed: less than 15% with dropout. Without it, 256 units are even a bit better than the 94 to 98% I expected, and as good as 1,024 units (98.6%) and 4,096 (98.2%). So the number of units isn't the problem, only the dropout in front of so few of them.
+- With dropout, all five rates from 3e-5 to 3e-3 give 7 to 9%, so the rate isn't the reason.
+
+**Result:** tests 1, 2, 3 and 6 are done. Open: tests 4 and 5.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
 
