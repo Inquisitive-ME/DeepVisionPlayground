@@ -4913,6 +4913,21 @@ With 1,024 units and 25% dropout: 92.7% (95.0 with doubles removed in the best w
 - 1,024 units without dropout are as good with 3e-4 (98.6%) as with 1e-3 (98.5%).
 So as a whole, the small copy of the first YOLO is within 2.5 points of our best version. The three changes that bring something each bring about the same 2 points, so they probably repair the same thing, the boxes that don't fit well enough. That is a guess, and it isn't tested.
 
+**What happens to the second box? Measured by the session that reviews the videos (December 26, 2026),** 20,365 shapes in new images, 100,000 training images, 15,000 steps, 1e-3, three trainings unless noted:
+
+| | Both boxes of the cell confident (above 0.3) | The cell alone tells which of its two boxes is used |
+|---|---:|---:|
+| 4,096 units, 50% dropout | 92% (92, 92, 93) of the shapes | 58 to 60%, hardly more than guessing |
+| 4,096 units, no dropout | 0.7, 0.0, 2.2% | 98.6, 100, 98.4% |
+| 1,024 units, 10% dropout, one training | 94% | 57% |
+| 1,024 units, no dropout, 3e-4 | 0% in all three | at least 99.9% |
+
+Expected there before looking: below 5% confident twice (yes), and the cell decides for more than 99% of the shapes (missed in two of three trainings).
+- With dropout, both boxes draw nearly the same box (width to height differs by a factor of 1.09), and both are sure about it. That is where the double answers come from that one box per cell can't give.
+- Without dropout, every cell settles on one of its two boxes and never uses the other one. So neither network does what the two boxes were meant for, one for tall and one for wide shapes.
+- It isn't a rule: without the square root at 3e-3, the second box is gone in spite of 50% dropout.
+- Without the weights, most of the additional mistakes are boxes that don't fit, mostly around small shapes.
+
 **Result:** open: no square root with 1e-3 (seeds 2 and 3), and tests 4, 5 and 6.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
