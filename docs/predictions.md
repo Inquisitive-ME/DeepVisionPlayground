@@ -5547,7 +5547,7 @@ The three networks with 98,000 parameters from the video "My Neural Network Thin
 
 **Added at 10:50 AM, after the first results and before this one:** a sharp rhombus is also a thin shape, and it is already known that thin lines count as triangles for these networks. So a control: a long rectangle with the same area and the same circumference as each rhombus, with four corners of 90 degrees and no tip. If it turns into a triangle as well, then being thin is enough, and the tips of the rhombus prove nothing. *I expect* at 20 degrees (a rectangle about 10 times as long as wide) at least 50% triangles.
 
-**Result (December 27, 2026, 10:55 AM),** 100 new shapes per step, the three networks one after the other:
+**Result (December 27, 2026, 10:49 AM),** 100 new shapes per step, the three networks one after the other:
 
 | | Networks 1 / 2 / 3 | Expected | |
 |---|---|---|---|
@@ -5579,7 +5579,7 @@ So a tip votes for triangle because it is a thin place. A straight side votes fo
 - "It goes by the tips" isn't refuted by the rule from above, but it is too simple: one sharp tip on a square mostly isn't enough, and a thin rectangle needs none.
 - One scale with the rectangle in the middle holds: the drop goes from circle over rectangle towards triangle, although it has no corner of a rectangle.
 
-**The sentences for the Short, written before the next test (December 27, 2026, 11:05 AM).** The session for the Shorts has measured them on its own shapes, partly with the wrong middle of the windows (8 px off, like mine before). So they get repeated with 200 new shapes per kind, sizes 40 to 72 px (side of a square with the same area), in all three networks. A vote's strength is what it adds to its own shape, times the share of its cell.
+**The sentences for the Short, written before the next test (December 27, 2026, 10:50 AM).** The session for the Shorts has measured them on its own shapes, partly with the wrong middle of the windows (8 px off, like mine before). So they get repeated with 200 new shapes per kind, sizes 40 to 72 px (side of a square with the same area), in all three networks. A vote's strength is what it adds to its own shape, times the share of its cell.
 1. A triangle without its tips (40% cut off): at least 75% rectangles.
 2. In a triangle, at least 60% of the strength goes to triangle, and cells with only the shape's color vote for circle.
 3. In a square, cells that vote for triangle or circle have more of the weight than cells that vote for rectangle: at least 55% together.
@@ -5587,3 +5587,20 @@ So a tip votes for triangle because it is a thin place. A straight side votes fo
 5. Without the tips, triangle has at least 20 points less of the strength than with them.
 6. A rhombus with 18 to 20 degrees: at least 85% triangles.
 7. *At the corner itself* (the middle of the window at most 8 px from it): the session for the Shorts found that the corners of a square vote for triangle, only weaker than the tips. I found that they vote for rectangle, but with every cell that has the corner anywhere in its window. I expect that both are true: at most 8 px away and more outside than inside it is triangle, further inside it is rectangle.
+
+**Result for the sentences (December 27, 2026, 10:52 AM),** networks 1 / 2 / 3, 200 new shapes per kind:
+
+| | Measured | Expected | |
+|---|---|---|---|
+| 1. Without the tips: rectangles | 90 / 97 / 88%, the rest circles | at least 75% | yes |
+| 2. Triangle: strength for triangle | 80 / 78 / 75% | at least 60% | yes |
+| its middle votes for circle | +14 / +14 / +21 | circle | yes |
+| 3. Square: weight of the cells for triangle or circle | 64 / 69 / 75% | at least 55% | yes |
+| 4. Correlation of the votes for circle and triangle | -0.90 / -0.88 / -0.94 | below -0.8 | yes |
+| the square's sums, rectangle / circle / triangle | +8.1/-6.7/-1.4, +7.7/-6.4/-1.3, +7.7/-6.4/-1.3 | only rectangle positive | yes |
+| 5. Without the tips: strength for triangle | 80 to 43, 78 to 50, 75 to 46% | 20 points less | yes |
+| 6. Rhombus with 19 degrees: triangles | 78 / 90 / 96% | at least 85% | not in one |
+| 7. Right at the corner of a square, mostly outside: strongest vote | rectangle +14 / +10 / +16 (triangle -4 / +2 / +8) | triangle | **no** |
+
+- *The corner of a square votes for rectangle,* also right at the corner. That the session for the Shorts saw triangles there came from the middle of the windows, which was 8 px off. The cells 8 to 15 px away that see only a little of the square do vote for triangle (+16 / +30 / +45).
+- *The rhombus* wins as a triangle because there is hardly any middle left, not only because of its tips: the rectangle 10 times as long as wide does the same (see the control above).
