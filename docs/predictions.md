@@ -3989,7 +3989,23 @@ views with one noisy image at a time.
 
 **What it would mean:** if the short one gets to 80%, it is the noise of a single image, if the long one does, it is the number of views. If the control without a weight gets there, too, the weight has nothing to do with it.
 
-**Result:** open.
+**First result (December 25, 2026), 1e-2, one training each,** shapes with random colors correct:
+
+| | Correct | Expected |
+|---|---:|---:|
+| Weight 10, batches of 100, 15,000 steps | 53.3% | |
+| Exactly one diverse image in every batch | 58.9% | less than 60% |
+| Batches of 1,000, 15,000 steps | **83.9%** | 80 to 95% |
+| The same without a weight | **78.3%** | 45 to 65% |
+| Batches of 1,000, only 1,500 steps | 40.5% | 45 to 60% |
+| Batches of 100, 150,000 steps | 89.2% | 60 to 80% |
+
+So it isn't the noise of a single image (the short one is no better), it is the number of views: with ten times as many, both ways get far. And the control without a weight, which I had expected at 45 to 65%, gets nearly as far. So most of it comes from seeing the diverse images more often, and the weight adds little.
+
+**Written on December 26, 2026, before the next trainings, asked by the video session:** three trainings for one in every batch and for batches of 1,000 with a weight of 10, and own learning rates for batches of 1,000, with and without the weight (1e-2 was chosen with batches of 100). The rate is chosen with seed 2 on 3,000 separate images.
+I expect 55 to 62% for one in every batch, 80 to 88% with the weight and 76 to 86% without it, and less than 8 points between the two. **Refuted if** the weight brings 10 points or more. Then it does more than make one look count more.
+
+**Result:** open: these trainings.
 
 ## 120. The learning rate in the videos about boxes
 
@@ -4925,3 +4941,14 @@ It lands a little above the 0.75 to 0.95 px I expected, and far from the 0.65 px
 - The augmentations matter more for YOLO: without them, it was 91.5% and 1.47 px with 256 px (one training).
 - *Why it fits what we found in our own network:* there, the larger image only helped because it gave more cells (4 x 4 became 10 x 10), and 16 x 16 cells on the normal image did the same. YOLO26n makes its finest predictions on a map 8 times smaller than the image, so it has 32 x 32 cells even with 256 px. That the cells are the reason for YOLO, too, isn't tested, it only fits.
 - *Test 1:* as expected (0.06 to 0.10 px). Our small network with 1.5 million images is at 0.064 px (0.062, 0.062, 0.069), so it's level or a little better.
+
+## 133. How close does EfficientNet get with 10,000 images, if its learning rate is chosen by the distance?
+
+**Written:** December 26, 2026, before the start, asked by the session that reviews the videos. YOLO26n, pretrained with 10,000 images, is at 0.076 px (132), and our small network with 1.5 million images at 0.064 px (0.062, 0.062, 0.069). So we say that ours is as good as the best result of the large ones. But EfficientNet-B0 with our averaging head was only trained once with 10,000 images, with 1e-3: 0.15 px (55).
+With 1,000 images, a rate of 1e-2 made the same network twice as close (131).
+
+**Test.** EfficientNet-B0, pretrained, our averaging head, 10,000 images, only mirrored, 306,000 images shown, exactly as many as YOLO26n (55 had 300,000). 3e-3, 1e-2 and 3e-2 with seed 1, further at the edge, the smallest distance on the development images among the rates with at least 99% correct shapes. Then three trainings, also with the second-best rate if it is within 10%.
+
+**Prediction:** 0.065 to 0.095 px, about level with YOLO26n and a little behind ours. **Refuted if** it is below 0.06 px. Then the sentence in the video has to go.
+
+**Result:** open.
