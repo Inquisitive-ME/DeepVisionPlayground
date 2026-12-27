@@ -4547,7 +4547,16 @@ Both versions with the same rate and one training each had said the opposite (82
 **Added on December 26, 2026, before the start, asked by the session that reviews the videos:** up to 10 shapes, 20 questions, 60,000 steps with 3e-4, one training of each version. So far, the long trainings there only have 1e-3 (89.8 and 73.8%, three each), and with up to 100 shapes the other rate moved the version without self-attention by 9 points. After 15,000 steps, 3e-3 was clearly worse for both, and 3e-4 was 6 points behind without self-attention.
 If 3e-4 is better for one of them on the separate images, that version gets seeds 2 and 3. I expect 87 to 93% with self-attention and 70 to 79% without, so that the distance stays above 10 points.
 
-**Result:** open: seeds 2 and 3 of 60,000 steps with 3e-3 for up to 100 shapes, and 60,000 steps with 3e-4 for up to 10. Up to 30 shapes is finished.
+**Up to 100 shapes, 200 questions, 60,000 steps, final (December 26, 2026, 10:38 PM),** each version with its best rate, 3e-3, three trainings each:
+
+| Everything correct | Test images | Separate images |
+|---|---:|---:|
+| With self-attention | **92.3%** (91.1, 91.4, 94.4) | 92.5% (93.0, 92.2, 92.2) |
+| Without | **79.9%** (79.5, 80.5, 79.6) | 78.4% (79.8, 77.6, 77.7) |
+
+So self-attention is worth 12 points with up to 100 shapes, without an overlap. With 1e-3 it had looked like 16. With the short training it is 4 points (58.9 and 55.2%), and there the trainings overlap. So here, longer training makes the difference larger, not smaller: the short training leaves so many other mistakes that the ones from missing self-attention don't show.
+
+**Result:** open: 60,000 steps with 3e-4 for up to 10 shapes. Up to 30 and up to 100 shapes are finished.
 
 ## 124. Does the square root help the first YOLO on its own?
 
