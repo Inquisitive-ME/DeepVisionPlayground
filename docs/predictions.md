@@ -4885,7 +4885,7 @@ It lands a little above the 0.75 to 0.95 px I expected, and far from the 0.65 px
 | Ours | 1e-2 | **0.22 px** (0.23, 0.22, 0.22), it was 0.47 px with 1e-3 |
 | Usual one | 3e-2 | 1.31 px (1.36, 1.10, 1.48) |
 | Usual one, 1e-2 | second best | **0.92 px** (0.94, 0.92, 0.92) |
-| Usual one without dropout | 1e-2 | 1.00 px (1.05, 0.98, 0.98) |
+| Usual one without dropout | 1e-2 | 0.99 px (1.05, 0.98, 0.95) |
 
 - Our head gets twice as precise with the higher learning rate, a bit better than the 0.25 to 0.4 px I expected. 3e-2 was tried, too, and is no better (0.227 against 0.218 px on the development images).
 - For the usual head, 3e-2 and 1e-2 were level on the development images (1.00 and 1.02 px, one training each), but on average 3e-2 is clearly worse. One training was too little to choose between them. 0.92 px is the best this head reaches with any rate, so that is the fair number for it.
