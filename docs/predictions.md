@@ -4624,7 +4624,20 @@ So longer training doesn't replace self-attention here: both versions gain 6 poi
 - Self-attention doesn't make the centers more exact. After the normal training they are even further off with it, also for the same shapes. So if a center has to be within 1 px, there is no difference left with up to 10 shapes after the normal training (61 and 61%). After four times the training it is 80 against 66%.
 - So what it brings is that fewer shapes are missed or found twice, as described above, and not a better position. The video session measured the same with its own script on 500 other images.
 
-**Result:** up to 10, 30 and 100 shapes are finished, each with 60,000 steps. Open: 400,000 images and 240,000 steps for up to 100 shapes, one training each.
+**Four times the images, up to 100 shapes, with self-attention, 240,000 steps at 1e-3 (December 27, 2026, 9:38 AM), one training:**
+
+| | 100,000 images, three trainings | 400,000 images, one training |
+|---|---:|---:|
+| Test images | 95.6% (95.5, 96.5, 94.7) | 94.9% |
+| Separate images | 95.8% (95.8, 96.1, 95.4) | 95.4% |
+| Its own training images | 99.1% (98.9, 99.5, 98.8) | 97.0% |
+| Images with 60 to 100 shapes | 90.3% (90.2, 92.5, 88.3) | 89.0% |
+
+- Four times the images bring nothing here, as far as one training can show it. Both trainings are equally long, so each image is shown 60 times instead of 240 times.
+- The network knows its own images less by heart (1.6 points between them and the separate ones instead of about 3), but that doesn't make it better on new ones. So what I wrote after the 240,000 steps, that the 100,000 images limit the end of the curve, is not confirmed. If more images help here at all, they need an even longer training.
+- With one to five shapes it was similar: from 100,000 to 1,600,000 images, DETR gained 2 to 3 points and the dense layers about 20 (128).
+
+**Result:** finished. Up to 10, 30 and 100 shapes have three trainings each with their best rates, and the training with 400,000 images is there. The version without self-attention and 240,000 steps runs in 138.
 
 ## 124. Does the square root help the first YOLO on its own?
 
