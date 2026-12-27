@@ -5308,6 +5308,8 @@ Within the small shapes, where the size is always the same, the distance also gr
 
 **Added before any result, asked by the video session:** its explanation in the video is that without self-attention, shapes get lost when two of them share a question. That happens for 6.5 and 9.8% of the shapes with up to five large ones (with and without self-attention), and for 23.1 and 23.4% with up to 10 small ones. So the sharing should predict the result: if small shapes share their questions as rarely as large ones do, the distance should stay small. If the distance is large although hardly any of them share, the explanation isn't enough. The share of shared questions gets counted in the new networks, too.
 
+**Learning rates, added before any result, asked by the video session and the session that reviews the videos:** 1e-3 is the best rate for up to 10 small shapes, but nobody knows that for the three new sets. So each version also gets 3e-4 and 3e-3 with seed 1, and the separate images decide. If another rate wins or is within 3 points, it gets three trainings, too.
+
 **Result:** open.
 
 ## 137. Where does one matrix for key and value fall apart?
@@ -5330,5 +5332,8 @@ With 128 numbers, the new code starts and calculates exactly like the normal att
 
 (The query has to be as long as the key, so its matrix and the one after the attention grow, too. In the whole network that is 670,616 against 664,448 parameters for 16 and 8.)
 *I expect no difference at the same size,* less than 3 points everywhere. One matrix with twice as many numbers can do everything that two can: half of the numbers find the cell, the other half say what is in it, and the query is zero there. Refuted if two matrices are 5 points ahead at the same size.
+
+**Has somebody done it before?** Partly. Kayyam, Gopal and Lewis, "Do Transformers Need Three Projections? Systematic Study of QKV Variants" (ICML 2026, arXiv 2606.04032), found by the video session, compare three matrices with one shared one for key and value. By their abstract, it is on par on synthetic tasks and small image sets, and in a language model it halves the memory for the stored keys and values with 3.1% worse perplexity. We haven't found a test there of how short the vectors can get before one matrix isn't enough.
+**For the final numbers:** where the two versions drift apart, both get their own learning rate and three trainings, at that size and the next larger one.
 
 **Result:** open.
