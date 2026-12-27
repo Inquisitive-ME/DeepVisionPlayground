@@ -4519,7 +4519,16 @@ With 100 questions, it's 4.4% with (one training) and 9.9% without (4.1, 17.1, 8
 1e-4 is worse with self-attention (70.0% on the separate images), so 3e-4 is the best rate. The distance is 10 points without an overlap, and I had expected less than 6. So five times as many questions replace half of what self-attention brings, but not all of it. With self-attention, 20 questions are enough, 80 more bring nothing.
 Both versions with the same rate and one training each had said the opposite (82.7 and 85.1%).
 
-**Result:** open: 60,000 steps with 3e-3 for up to 100 shapes. Up to 10 and up to 30 shapes are finished.
+**Up to 100 shapes, 60,000 steps, the higher learning rate 3e-3 (December 26, 2026), one training each:**
+
+| Everything correct | 1e-3, three trainings each | 3e-3, one training each | 3e-3, separate images |
+|---|---:|---:|---:|
+| With self-attention | 86.6% | **91.1%** | 93.0% |
+| Without | 70.2% | **79.5%** | 79.8% |
+
+3e-3 is the better rate for both, and I had expected 88 to 93% and 78 to 88%. The distance shrinks from 16 to 12 points, but stays. Two more trainings each are running. After 15,000 steps with 3e-3, three trainings without self-attention get 55.2% (56.2, 54.7, 54.8), against 58.9% (53.2, 54.2, 69.3) with it: no clear difference that early.
+
+**Result:** open: seeds 2 and 3 of 60,000 steps with 3e-3 for up to 100 shapes. Up to 10 and up to 30 shapes are finished.
 
 ## 124. Does the square root help the first YOLO on its own?
 
@@ -4737,6 +4746,20 @@ brings 5 points over 15,000 steps (65%, three trainings). What the dense layers 
 | 1,024 | 67.8 million | 80.9% (80.3) |
 
 So more units bring nothing with this learning rate, and I had expected 1 to 4 points. 64 units cost 15 points. The other learning rates for these two sizes follow (64 with 1e-2, 1,024 with 1e-3).
+*Both are there now:* 1,024 units get 84.6% with 1e-3 (separate images 84.9), so with their own rate they are level with 256 units (85.4, 83.0), and four times the parameters still bring nothing. 64 units learn nothing with 1e-2 (0%).
+With only 100,000 images and 60,000 steps: 41.1% with 64 units and 60.2% with 1,024, against 65% with 256. There, 1,024 units get 97.1% of their own training images correct, so they have learned them by heart.
+
+**The size of DETR there (December 26, 2026), 1e-3, seed 1,** 1,600,000 images and 60,000 steps:
+
+| Numbers per question | Parameters | Five shapes (separate images) |
+|---:|---:|---:|
+| 64 | 0.37 million | **94.6%** (94.4) |
+| 128 | 0.85 million | 93.1% (91.9) |
+| 256 | 2.70 million | 93.4% (93.2) |
+
+So the size hardly matters for DETR either, and the smallest one isn't worse. I had expected that it costs 1 to 4 points. The smallest DETR has 12 times fewer parameters than the smallest network with dense layers (4.4 million) and is 24 points ahead of it. The second learning rate for 64 and 256 is running.
+
+**The YOLO grid with 16 x 16 cells there (December 26, 2026), 3e-3, 0.19 million parameters, one training each,** 60,000 steps: 93.1% with 100,000 images, 90.1% with 1,600,000. With 100,000, it gets 99.8% of its own training images with five shapes correct. That more images make it worse is one training each and not explained yet; with 1,600,000 it gives 1.5% of the shapes two answers, with 100,000 only 0.6%.
 
 DETR with 1,600,000 images and 60,000 steps gets 93.1%, and with 100,000 images it was 92% (three trainings). So sixteen times the images bring DETR nothing yet, and it gets no more of its own training images correct than new ones: it needs longer training. The dense layers gain 20 points from the same step (65 to 85%). The distance is 8 points there instead of 19 after the normal training.
 
@@ -4820,6 +4843,16 @@ In 127, I had expected less than 4 points from more units. With 256, the network
 
 **Test 6, asked by the video session, written on December 26, 2026, before the start:** the same after the normal training (100,000 images, 15,000 steps), with 256 units, with 50% dropout and without any, own learning rate each, three trainings. The version without dropout shows whether 256 units are simply too few. I expect less than 15% with dropout, and 94 to 98% without it. If the version without it stays below 80%, the units themselves are the problem.
 
+**Test 4, the first four trainings on real photos (December 26, 2026),** 15,000 steps (90 times through the photos), the same learning rate (5e-4), one training each, mAP on the 4,952 test photos:
+
+| | 50% dropout, as in the paper | No dropout |
+|---|---:|---:|
+| Starting from ImageNet | 58.9 | 59.1 |
+| From scratch | 39.5 | 41.0 |
+
+From scratch, I had expected that dropout helps by 1 to 4 points. So far it doesn't, the network without it is 1.5 ahead. That can be the short training: dropout slows a network down, and it only helps once the photos are learned by heart. So this is not a result yet.
+*Written before the next trainings:* the learning rates 1.7e-4 and 1.5e-3 for both versions, further at the edge, chosen on the first 1,000 test photos and then measured on the other 3,952, three trainings each. From scratch also 45,000 steps, with the score on their own training photos. I expect less than 1.5 points between the two when starting from ImageNet, and that dropout is 1 to 4 points ahead from scratch after 45,000 steps, because the version without it knows its photos by heart by then.
+
 **Result:** open: 25% dropout, 4,096 units without it, and tests 2, 4, 5 and 6.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
@@ -4842,7 +4875,18 @@ It lands a little above the 0.75 to 0.95 px I expected, and far from the 0.65 px
 
 **Prediction:** our head gets 0.25 to 0.4 px, the usual one stays at 0.85 to 1.05 px with and without dropout. So the distance between them grows from two times to about three times. **Refuted if** the usual head gets below 0.6 px.
 
-**Result:** open.
+**Result (December 26, 2026): the distance between them is larger than expected.** Three trainings each, median distance of the center, average over the four sizes:
+
+| Head | Best rate by distance | Test images |
+|---|---:|---:|
+| Ours | 1e-2 | **0.22 px** (0.23, 0.22, 0.22), it was 0.47 px with 1e-3 |
+| Usual one | 3e-2 | 1.31 px (1.36, 1.10, 1.48) |
+| Usual one, 1e-2 | second best | **0.92 px** (0.94, 0.92, 0.92) |
+| Usual one without dropout | 1e-2 | 1.00 px (1.05, 0.98, 0.98) |
+
+- Our head gets twice as precise with the higher learning rate, a bit better than the 0.25 to 0.4 px I expected. 3e-2 was tried, too, and is no better (0.227 against 0.218 px on the development images).
+- For the usual head, 3e-2 and 1e-2 were level on the development images (1.00 and 1.02 px, one training each), but on average 3e-2 is clearly worse. One training was too little to choose between them. 0.92 px is the best this head reaches with any rate, so that is the fair number for it.
+- So with the same convolutions, the usual head is about four times as far off as ours, not two times. The usual head never gets below 0.6 px.
 
 ## 132. YOLO26n without enlarging the images, and three times with 10,000 images
 
