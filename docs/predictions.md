@@ -4897,7 +4897,7 @@ With 1,024 units and 25% dropout: 92.7% (95.0 with doubles removed in the best w
 |---|---:|---:|---:|---:|
 | All of the paper's choices | 1e-3 | **96.1%** (96.3, 95.9, 96.1) | 97.3% | 0.86 |
 | No weights in the error | 1e-3 | **89.3%** (90.3, 88.8, 88.8) | 92.0% | 0.81 |
-| No square root | 3e-3 | 90.7% (93.6, 88.4, 90.0), *not final* | 91.0% | 0.84 |
+| No square root | 1e-3 | 94.4% (93.5, 95.1, 94.6) | 96.1% | 0.86 |
 | Cross-entropy | 1e-3 | 96.3% (95.7, 96.2, 97.1) | 97.1% | 0.87 |
 | The box counts 20 times instead of 5 | 1e-3 | 98.0% (98.0, 97.8, 98.1) | 98.1% | 0.88 |
 | One box per cell | 3e-4 | 98.2% (98.2, 98.1, 98.3) | 98.3% | 0.88 |
@@ -4906,10 +4906,10 @@ With 1,024 units and 25% dropout: 92.7% (95.0 with doubles removed in the best w
 | *Only the convolution at the end, no dense layers (87)* | 3e-3 | 98.1% (98.1, 97.1, 99.2) | | |
 | *Best version: one box, a convolution at the end, cross-entropy (87)* | 3e-4 | 98.4% (98.7, 97.8, 98.6) | 99.3% | 0.94 |
 
-- *No weights* costs 7 points (5 to 20 expected). It is the only one of the paper's choices that clearly matters here.
+- *No weights* costs 7 points (5 to 20 expected). Of the paper's choices, it matters by far the most here.
 - *Cross-entropy* changes nothing (0.2 points). With too few units, it had looked like 15 to 22.
 - *One box, a larger weight for the box, and no dropout* bring 2 points each (less than 5 expected). With too few units, one box had looked like 26 points and the larger weight like 8.
-- *No square root is not final.* I expected it within 2 points. 3e-3 was chosen because seed 1 was ahead by one point on the separate images (94.3 against 93.2). But the two other trainings with 3e-3 are 4 to 5 points worse than the first, so seed 1 was lucky, and the choice may be wrong. 1e-3 gets seeds 2 and 3, too (running), and the better average on the separate images counts.
+- *No square root* costs 1.7 points (within 2 expected), and the three trainings don't overlap with the paper's version. At first I had chosen 3e-3 for it, because seed 1 was ahead by one point on the separate images (94.3 against 93.2). But that training was lucky: with 3e-3, the three get 93.6, 88.4 and 90.0%, on average 90.7. So both rates got three trainings, and 1e-3 is clearly better on the separate images, too (96.4 against 91.1, doubles removed in the best way). With only the first choice, the square root would have looked worth 5 points.
 - 1,024 units without dropout are as good with 3e-4 (98.6%) as with 1e-3 (98.5%).
 So as a whole, the small copy of the first YOLO is within 2.5 points of our best version. The three changes that bring something each bring about the same 2 points, so they probably repair the same thing, the boxes that don't fit well enough. That is a guess, and it isn't tested.
 
@@ -4928,7 +4928,7 @@ Expected there before looking: below 5% confident twice (yes), and the cell deci
 - It isn't a rule: without the square root at 3e-3, the second box is gone in spite of 50% dropout.
 - Without the weights, most of the additional mistakes are boxes that don't fit, mostly around small shapes.
 
-**Result:** open: no square root with 1e-3 (seeds 2 and 3), and tests 4, 5 and 6.
+**Result:** tests 1, 2 and 3 are done. Open: tests 4, 5 and 6.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
 
