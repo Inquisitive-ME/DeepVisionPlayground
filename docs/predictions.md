@@ -5279,3 +5279,31 @@ Known, normal, 1e-3: 95.5% of the images completely correct (96.0, 94.3, 96.2), 
 | The 8 most read | 0.1% (0.1, 0.3, 0.0) |
 
 So the numbers that the queries read to find a cell are the same ones that the value needs the most. There aren't two separate parts. My reason above, that the matrix after the attention picks out the other part, is not what happens here. It's the trained network with a part taken out, so it shows what it uses, not what it would need if it were trained that way.
+
+## 136. Do dense layers and DETR without self-attention lose because of more shapes, or because the shapes are smaller?
+
+**Written:** December 27, 2026, before the trainings below started. The question comes from the project's owner, about the transformer video.
+
+**Measured on the finished networks first (three trainings each):**
+
+*Dense layers against DETR, one to five shapes.* The size is not the reason. The shapes are drawn from the same 20 to 90 px, however many there are: on average 52.7 px with one shape in the image and 52.0 px with five (12,000 new images). Shapes that are missed or get the wrong category:
+
+| Size | Dense layers, one shape | five shapes | DETR, one shape | five shapes |
+|---|---:|---:|---:|---:|
+| 20 to 35 px | 0.1% | 19.8% | 0.1% | 11.3% |
+| 35 to 50 px | 0.3% | 13.5% | 0.0% | 5.2% |
+| 50 to 65 px | 0.5% | 8.0% | 0.1% | 1.6% |
+| 65 to 90 px | 0.3% | 5.2% | 0.2% | 0.5% |
+
+So with one shape, both get even the smallest ones. With five, the dense layers lose shapes of every size, also the largest. The small ones suffer the most in both networks.
+
+*DETR with and without self-attention.* There the size does change: the images with up to five shapes have 20 to 90 px, the ones with up to 10, 30 and 100 have 12 to 20 px. In images with exactly five shapes, 86.8% are completely correct with self-attention and 83.1% without it when the shapes are large, but 95.1 and 74.0% when they are small. So the step from 4 to 18 points between "up to five" and "up to 10" can't come from the number of shapes alone.
+Within the small shapes, where the size is always the same, the distance also grows with the number: 2 points with one shape, 21 with five, 31 with ten (6,000 new images).
+
+**Test.** The two steps apart from each other: up to five shapes with 12 to 20 px, up to five with 24 to 40 px, and up to 10 with 24 to 40 px. Everything else as with up to 10 shapes before: 20 questions, 100,000 images, 15,000 steps, 1e-3, a center at most 6 px off, with and without self-attention, three trainings each.
+**Known:** up to 10 shapes with 12 to 20 px, 88.0 and 69.9%, so 18 points.
+
+**Prediction,** the distance between with and without, all test images: 5 to 12 points for up to five small shapes, 10 to 18 for up to 10 large ones, and 2 to 6 for up to five large ones. So both matter, and the number more than the size.
+**Refuted if** up to five small shapes have a distance of 15 points or more. Then it's mostly the size.
+
+**Result:** open.
