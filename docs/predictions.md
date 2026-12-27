@@ -5176,7 +5176,20 @@ So when a shape is 10 px larger, the box only gets 7.3 px larger with 1,024 unit
 - The dropout of the paper costs 2 points with the usual limit, but 13 with 0.7. So "it only costs 2 points" is only true for boxes that may be off by a lot.
 - With 10,000 images, dropout helps with every limit, by 6 to 8 points. That answer doesn't depend on it.
 
-**Result:** tests 2, 3 and 4 are done. Open: test 1.
+**Test 5, how strong is the pull with 256 units? By the video session, which wrote down its expectation at 4:17 AM on December 27, 2026, before it measured.** The wobble of a sum gets smaller with more units. If the pull only depends on that, the slope is 1 / (1 + c * p / (1 - p) / units), with p as the share that dropout switches off. With c from a single network (1,024 units, 50%: 0.73), it gives 0.89 for 25%, 0.96 for 10% and 0.92 for 4,096 units. Those three were known (0.87, 0.93, 0.90). For 256 units with 50% dropout it predicts 0.40, expected were 0.33 to 0.50, refuted above 0.60.
+*Result:* 0.34 and 0.34 in the first two trainings, 0.98 without dropout. So the prediction holds, at its lower end. It does not explain test 3, where the boxes wobble the same and are pulled less.
+*The same directly in pixels,* three trainings each, the more confident box of the cell: when a shape is 10 px larger, its box gets 3.3, 7.8 and 9.0 px larger with 256, 1,024 and 4,096 units and 50% dropout, and 9.7 to 9.9 px without dropout.
+*Checked on 15,045 shapes in the 3,000 test images:* 3.3, 7.8 and 9.1 px, the same. One thing comes on top of the pull: the two boxes of a cell differ in size, and the network is mostly more confident in the wrong one when the shape is small.
+
+| 50% dropout | Shape is 10 px larger, one box of the cell gets larger by | Smallest fifth (31 px): average of both boxes | the more confident one | it is the better one, small shapes | large shapes |
+|---|---:|---:|---:|---:|---:|
+| 256 units | 3.0 px | 42 px | 51 px | 10% | 100% |
+| 1,024 units | 7.4 px | 35 px | 38 px | 28% | 89% |
+| 4,096 units | 9.0 px | 33 px | 33 px | 56% | 62% |
+
+So the pull is there in every single box. But small shapes get boxes that are even larger than the pull alone makes them.
+
+**Result:** tests 2 to 5 are done. Open: test 1.
 
 ## 135. Does DETR need two matrices for the key and the value?
 
