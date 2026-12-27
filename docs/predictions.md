@@ -5579,3 +5579,11 @@ So a tip votes for triangle because it is a thin place. A straight side votes fo
 - "It goes by the tips" isn't refuted by the rule from above, but it is too simple: one sharp tip on a square mostly isn't enough, and a thin rectangle needs none.
 - One scale with the rectangle in the middle holds: the drop goes from circle over rectangle towards triangle, although it has no corner of a rectangle.
 
+**The sentences for the Short, written before the next test (December 27, 2026, 11:05 AM).** The session for the Shorts has measured them on its own shapes, partly with the wrong middle of the windows (8 px off, like mine before). So they get repeated with 200 new shapes per kind, sizes 40 to 72 px (side of a square with the same area), in all three networks. A vote's strength is what it adds to its own shape, times the share of its cell.
+1. A triangle without its tips (40% cut off): at least 75% rectangles.
+2. In a triangle, at least 60% of the strength goes to triangle, and cells with only the shape's color vote for circle.
+3. In a square, cells that vote for triangle or circle have more of the weight than cells that vote for rectangle: at least 55% together.
+4. The votes for triangle and for circle are opposites, with a correlation below -0.8. Added up, a square has a positive sum only for rectangle.
+5. Without the tips, triangle has at least 20 points less of the strength than with them.
+6. A rhombus with 18 to 20 degrees: at least 85% triangles.
+7. *At the corner itself* (the middle of the window at most 8 px from it): the session for the Shorts found that the corners of a square vote for triangle, only weaker than the tips. I found that they vote for rectangle, but with every cell that has the corner anywhere in its window. I expect that both are true: at most 8 px away and more outside than inside it is triangle, further inside it is rectangle.
