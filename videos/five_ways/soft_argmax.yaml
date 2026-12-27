@@ -8,7 +8,7 @@ max_objects: 5            # five answers, for up to five shapes
 epochs: 1500
 lr: 0.001
 lr_decay: cosine
-num_val_images: 1000
+num_val_images: 200
 gpu_data: true
 seed: 1
 
