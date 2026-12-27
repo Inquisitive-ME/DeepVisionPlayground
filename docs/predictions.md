@@ -4776,7 +4776,19 @@ With only 100,000 images and 60,000 steps: 41.1% with 64 units and 60.2% with 1,
 | 128 | 0.85 million | 93.1% (91.9) |
 | 256 | 2.70 million | 93.4% (93.2) |
 
-So the size hardly matters for DETR either, and the smallest one isn't worse. I had expected that it costs 1 to 4 points. The smallest DETR has 12 times fewer parameters than the smallest network with dense layers (4.4 million) and is 24 points ahead of it. The second learning rate for 64 and 256 is running.
+So the size hardly matters for DETR either, and the smallest one isn't worse. I had expected that it costs 1 to 4 points. The smallest DETR has 12 times fewer parameters than the smallest network with dense layers (4.4 million) and is 24 points ahead of it.
+*The second learning rate is there now, and six layers instead of three:*
+
+| Numbers per question | Layers | Parameters | Usual rate, 1e-3 | Second rate |
+|---:|---:|---:|---:|---:|
+| 64 | 3 | 0.37 million | **94.6%** (94.4) | 2e-3: 93.6% (92.6) |
+| 128 | 3 | 0.85 million | 93.1% (91.9) | 3e-4: 94.4% (92.3) |
+| 256 | 3 | 2.70 million | 93.4% (93.2) | 3e-4: 93.6% (93.8) |
+| 128 | 6 | 1.45 million | 87.2% (85.1) | 3e-4: **95.1%** (94.0) |
+
+With its own rate, each of the four gets 93.6 to 95.1%. So neither more numbers nor more layers bring anything that one training could show. With the usual rate, six layers would have looked 6 points worse than three. That is only the learning rate.
+
+**A loss after every layer (December 26, 2026), seed 1,** also 1,600,000 images, 60,000 steps and 1e-3, 128 numbers and three layers: **96.1%** (separate images 96.3), against 93.1% (91.9) when only the last layer is scored. That is the largest gain of everything tried here for DETR, without a single parameter more. One training.
 
 **The YOLO grid with 16 x 16 cells there (December 26, 2026), 3e-3, 0.19 million parameters, one training each,** 60,000 steps: 93.1% with 100,000 images, 90.1% with 1,600,000. With 100,000, it gets 99.8% of its own training images with five shapes correct. That more images make it worse is one training each and not explained yet; with 1,600,000 it gives 1.5% of the shapes two answers, with 100,000 only 0.6%.
 
