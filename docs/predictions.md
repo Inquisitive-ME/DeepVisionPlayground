@@ -5445,3 +5445,21 @@ With 128 numbers, the new code starts and calculates exactly like the normal att
 **Refuted if** the convolution isn't ahead at all. Then the step that helped the most with the shapes doesn't carry over to real photos.
 
 **Result:** open: real photos.
+
+## 140. How do you find wrong labels in your own data?
+
+**Written:** December 27, 2026, before any of these trainings. For a new video, the questions come from the sessions for the videos and the Shorts. Known: with random mistakes, the network averages them out (labels 10 px off, the network 0.5 px, 1.5 million images), a shift that is always the same is learned completely (8.0 px, the network 7.98 px, 0.11 px away from its labels). Finding such a shift was explained in a published video, but never tested.
+
+**1. How many careful new labels does it take to find a shift?** Only calculated so far, with normally distributed random mistakes of 8 px in x and new labels that are 1 px off, a t-test at 5%, found in at least 95% of the cases: a shift of 8, 4, 2 and 1 px needs about 15, 60, 250 and 900 new labels, if they are compared with the old ones. Compared with a network that is only 0.5 px off, it would be 3, 4, 8 and 20.
+*Test:* 10,000 images with mistakes of 8 px in x and in y, plus a shift of 0, 1, 2, 4 or 8 px. Training stopped at the best epoch on images whose labels are equally wrong, own learning rate, three trainings each. The prediction for each of the new test images gets saved, and the number of labels is calculated from them.
+*The video session expects* about 300 against the old labels and 10 against the predictions at 2 px. Refuted if the network needs more than a third of the labels, or passes on less than 90% of the shift.
+*I expect* the same order, 200 to 300 and 8 to 30, and that the network passes on at least 95%. But I expect a catch: each network has a small error of its own in one direction (0.1 to 0.5 px), and many new labels find that, too, even without any shift. So shifts below about 0.5 px can't be told apart from it.
+
+**2. Does the network show which labels are wrong?** Wrong shape categories, 5, 10, 20 and 40%, with 10,000 and 100,000 images: the loss of every training image, 30 times per training. Of as many images as there are wrong labels, those with the highest loss: how many of them are really wrong?
+*Both sessions expect* that this only works before the network learns the wrong labels by heart.
+*I expect* with 10,000 images and 20% wrong labels 60 to 85% at the best moment and less than 40% at the end, with 100,000 images more than 95% at the best moment and still more than 90% at the end.
+
+**3. When to stop, if the labels for checking are wrong, too?** If 40% of them are randomly wrong, the measured accuracy is 20% plus 0.4 times the true one. So its highest point has to be in the same place, it is only harder to see. *Test:* 10,000 training images with 40% wrong labels, checked on 1,000 and on 10,000 images with 40% wrong labels.
+*I expect* that stopping by the wrong labels costs less than 3 points against stopping by the correct ones with 1,000 images, and less than 1 point with 10,000.
+
+**Result:** open.
