@@ -5547,4 +5547,35 @@ The three networks with 98,000 parameters from the video "My Neural Network Thin
 
 **Added at 10:50 AM, after the first results and before this one:** a sharp rhombus is also a thin shape, and it is already known that thin lines count as triangles for these networks. So a control: a long rectangle with the same area and the same circumference as each rhombus, with four corners of 90 degrees and no tip. If it turns into a triangle as well, then being thin is enough, and the tips of the rhombus prove nothing. *I expect* at 20 degrees (a rectangle about 10 times as long as wide) at least 50% triangles.
 
-**Result:** open.
+**Result (December 27, 2026, 10:55 AM),** 100 new shapes per step, the three networks one after the other:
+
+| | Networks 1 / 2 / 3 | Expected | |
+|---|---|---|---|
+| 1. Whole triangles are triangles | 100 / 100 / 100% | at least 99% | yes |
+| 40% of half a side cut off at every tip: rectangles | 94 / 94 / 91% | at least 75% | yes |
+| 2. The same window in both, difference of the votes | 4.8 / 5.4 / 4.9 | below 5 | just missed in one |
+| triangle is the strongest vote in both | 67 / 74 / 67% of 919 pairs | always | **no** |
+| 3. A tip below 60 degrees: votes for triangle | +37 to +48 | three times a corner of a rectangle (+3 to +5) | yes |
+| A corner of a rectangle: votes for rectangle | +13 / +11 / +15 | the strongest | yes |
+| 4. Rhombus with 60 degrees: rectangles | 99 / 100 / 100% | at least 95% | yes |
+| Rhombus with 20 degrees: triangles | 96 / 94 / 100% | at least 65% | yes |
+| 5. A square with one corner pulled out to 30 degrees: triangles | 25 / 42 / 40% | at least 50% | **no** |
+| 6. The drop, the most rectangles at any angle | 59 / 46 / 53% | at least 50% | not in one |
+| 7. Only triangle minus circle | 95.2 / 95.2 / 96.7% | at least 93% | yes |
+
+**The control** (triangles, rhombus against a rectangle with the same area and circumference, no tips):
+
+| Angle | Rhombus | Rectangle |
+|---:|---|---|
+| 45 | 12 / 20 / 16% | 2 / 1 / 3% |
+| 35 | 41 / 63 / 50% | 12 / 14 / 17% |
+| 27 | **82 / 90 / 85%** | **27 / 37 / 37%** |
+| 20 | 96 / 94 / 100% | 88 / 97 / 97% |
+
+- At 20 degrees, being thin is enough: the rectangle without a single tip is a triangle just as often. At 27 to 35 degrees, the tips really add something.
+- *What a cell goes by, most of all, is how much of the shape it sees.* All cells of 390 shapes, average votes for rectangle / circle / triangle: less than a quarter full +0/-21/+21, -11/-24/+34, -6/-41/+46. A quarter to a half: +5/-19/+14, 0/-19/+19, +7/-34/+27. A half to three quarters: +6/-7/0, +7/-5/-2, +10/-2/-9. Three quarters and more: circle, except in network 2, where rectangle and circle are level. Completely full: circle, +15 / +14 / +21.
+So a tip votes for triangle because it is a thin place. A straight side votes for triangle where the cell sees less than half of the shape, in a triangle and in a rectangle, and for rectangle where it sees more, at least in a rectangle.
+- *It isn't only that.* How full the window is explains 26 to 48% of the votes for circle and triangle. At the same fullness, a curved side votes more for circle than a straight one, and a corner of 90 degrees more for rectangle.
+- "It goes by the tips" isn't refuted by the rule from above, but it is too simple: one sharp tip on a square mostly isn't enough, and a thin rectangle needs none.
+- One scale with the rectangle in the middle holds: the drop goes from circle over rectangle towards triangle, although it has no corner of a rectangle.
+
