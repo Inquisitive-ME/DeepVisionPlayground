@@ -5701,3 +5701,19 @@ So a tip votes for triangle because it is a thin place. A straight side votes fo
 
 - *The corner of a square votes for rectangle,* also right at the corner. That the session for the Shorts saw triangles there came from the middle of the windows, which was 8 px off. The cells 8 to 15 px away that see only a little of the square do vote for triangle (+16 / +30 / +45).
 - *The rhombus* wins as a triangle because there is hardly any middle left, not only because of its tips: the rectangle 10 times as long as wide does the same (see the control above).
+
+## 142. Is a random hue random enough?
+
+**Written:** December 27, 2026, 2:12 PM, before these trainings. For the video about the cat with the skin of an elephant. The question and the guess come from the session that reviews the videos.
+
+**Known:** in the training images, the color and the pattern on the shape both give the category away (rectangle dark red and striped, circle yellow and dotted, triangle blue and checkered). With a random hue, saturation and brightness and with a random pattern (fix "all"), our small network from scratch still doesn't go by the shape: if shape, color and pattern say three different things, it follows the shape in 37%, the color in 44% and the pattern in 19% (three trainings: 45, 34, 34% shape). Pretrained networks get 100%. Where neither color nor pattern has anything to do with the category, the same network gets 84% (89, 94, 70). All with 1,500 steps, which is short.
+
+**The guess:** turning the hue keeps how bright a color is. Dark red stays darker than yellow, even if it is green now. So a hint is left.
+
+**Test.** The same training, but the shape gets a completely random color ("any color"). 1e-3, three trainings, and one each with 3e-4 and 3e-3, also for "all". *My addition:* both with ten times the steps (15,000), three trainings each, because 1,500 steps may just be too few for a network from scratch. And without any training: how well does the brightness of the shape alone tell the category, after the random hue?
+
+**The reviewer's limit:** if it stays below 60% shape with any color, the brightness isn't the main reason.
+**I expect** 70 to 92% shape with any color, so the guess is correct. The brightness alone gives the category in 45 to 60% after the random hue, and in at most 36% with any color. With ten times the steps, "all" gets better, too, to 55 to 85% shape, but stays behind any color (at least 90%).
+**Refuted for my part** if "all" with ten times the steps is level with any color (within 3 points). Then the training was only too short, and the lesson would be a different one.
+
+**Result:** open.
