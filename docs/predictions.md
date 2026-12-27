@@ -4528,7 +4528,10 @@ Both versions with the same rate and one training each had said the opposite (82
 
 3e-3 is the better rate for both, and I had expected 88 to 93% and 78 to 88%. The distance shrinks from 16 to 12 points, but stays. Two more trainings each are running. After 15,000 steps with 3e-3, three trainings without self-attention get 55.2% (56.2, 54.7, 54.8), against 58.9% (53.2, 54.2, 69.3) with it: no clear difference that early.
 
-**Result:** open: seeds 2 and 3 of 60,000 steps with 3e-3 for up to 100 shapes. Up to 10 and up to 30 shapes are finished.
+**Added on December 26, 2026, before the start, asked by the session that reviews the videos:** up to 10 shapes, 20 questions, 60,000 steps with 3e-4, one training of each version. So far, the long trainings there only have 1e-3 (89.8 and 73.8%, three each), and with up to 100 shapes the other rate moved the version without self-attention by 9 points. After 15,000 steps, 3e-3 was clearly worse for both, and 3e-4 was 6 points behind without self-attention.
+If 3e-4 is better for one of them on the separate images, that version gets seeds 2 and 3. I expect 87 to 93% with self-attention and 70 to 79% without, so that the distance stays above 10 points.
+
+**Result:** open: seeds 2 and 3 of 60,000 steps with 3e-3 for up to 100 shapes, and 60,000 steps with 3e-4 for up to 10. Up to 30 shapes is finished.
 
 ## 124. Does the square root help the first YOLO on its own?
 
