@@ -4891,7 +4891,29 @@ With 1,024 units and 25% dropout: 92.7% (95.0 with doubles removed in the best w
 
 **Taken out of the plan of 127 (December 26, 2026, 7 PM):** the version with 1,024 units and 50% dropout with 240,000 steps. It would have taken eight more hours, and it only shows how far our own mistake can be trained away. I stopped it after two hours, without having seen a score. The best version with 240,000 steps waits until there is room.
 
-**Result:** open: 1,024 units without dropout at 3e-4 (seeds 2 and 3), 4,096 units without it, and tests 2, 4, 5 and 6.
+**Test 2, the whole table on the paper's real dense layer (December 26, 2026, 8:48 PM),** 4,096 units, 50% dropout, 100,000 images, 15,000 steps, three trainings each, own learning rate chosen with seed 1 on 1,500 separate images:
+
+| Version | Rate | Everything correct, test images | Doubles removed in the best way | Overlap |
+|---|---:|---:|---:|---:|
+| All of the paper's choices | 1e-3 | **96.1%** (96.3, 95.9, 96.1) | 97.3% | 0.86 |
+| No weights in the error | 1e-3 | **89.3%** (90.3, 88.8, 88.8) | 92.0% | 0.81 |
+| No square root | 3e-3 | 90.7% (93.6, 88.4, 90.0), *not final* | 91.0% | 0.84 |
+| Cross-entropy | 1e-3 | 96.3% (95.7, 96.2, 97.1) | 97.1% | 0.87 |
+| The box counts 20 times instead of 5 | 1e-3 | 98.0% (98.0, 97.8, 98.1) | 98.1% | 0.88 |
+| One box per cell | 3e-4 | 98.2% (98.2, 98.1, 98.3) | 98.3% | 0.88 |
+| No dropout | 1e-3 | 98.2% (98.3, 98.1, 98.2) | 98.3% | 0.90 |
+| *1,024 units, no dropout* | 3e-4 | 98.6% (98.5, 98.7, 98.7) | 98.8% | 0.93 |
+| *Only the convolution at the end, no dense layers (87)* | 3e-3 | 98.1% (98.1, 97.1, 99.2) | | |
+| *Best version: one box, a convolution at the end, cross-entropy (87)* | 3e-4 | 98.4% (98.7, 97.8, 98.6) | 99.3% | 0.94 |
+
+- *No weights* costs 7 points (5 to 20 expected). It is the only one of the paper's choices that clearly matters here.
+- *Cross-entropy* changes nothing (0.2 points). With too few units, it had looked like 15 to 22.
+- *One box, a larger weight for the box, and no dropout* bring 2 points each (less than 5 expected). With too few units, one box had looked like 26 points and the larger weight like 8.
+- *No square root is not final.* I expected it within 2 points. 3e-3 was chosen because seed 1 was ahead by one point on the separate images (94.3 against 93.2). But the two other trainings with 3e-3 are 4 to 5 points worse than the first, so seed 1 was lucky, and the choice may be wrong. 1e-3 gets seeds 2 and 3, too (running), and the better average on the separate images counts.
+- 1,024 units without dropout are as good with 3e-4 (98.6%) as with 1e-3 (98.5%).
+So as a whole, the small copy of the first YOLO is within 2.5 points of our best version. The three changes that bring something each bring about the same 2 points, so they probably repair the same thing, the boxes that don't fit well enough. That is a guess, and it isn't tested.
+
+**Result:** open: no square root with 1e-3 (seeds 2 and 3), and tests 4, 5 and 6.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
 
