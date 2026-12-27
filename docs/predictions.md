@@ -5094,9 +5094,9 @@ Known from the scores during the trainings of test 5 (500 images, average of thr
 - As expected, dropout doesn't help with the same number of epochs, it costs 7 points. But the reason I gave is wrong. I thought the images wouldn't be learned by heart after 15 epochs. Without dropout, the network already knows 90% of them, and only gets 28% of the new ones. Dropout prevents that, but with it, the network learns too slowly to be any better.
 - Both dense versions are lower than I expected (35 to 55 and 25 to 45%). The convolution is inside 91 to 96%.
 - So "with few images, dropout helps" is only true with enough training: 150 times each image, not 15.
-- *Not final:* 3e-4 is the lowest rate that was tried with dropout, 1e-4 is running.
+- With dropout, 3e-4 was the lowest rate at first. 1e-4 is clearly worse (12.4%: 12.9, 12.1, 12.1), so 3e-4 stays.
 
-**Result:** tests 1, 2, 3, 5 and 6 are done. Open: test 4, and one learning rate in test 7.
+**Result:** tests 1, 2, 3, 5 and 6 are done. Test 7, too. Open: test 4.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
 
@@ -5374,6 +5374,19 @@ With 128 numbers, the new code starts and calculates exactly like the normal att
 
 **Has somebody done it before?** Partly. Kayyam, Gopal and Lewis, "Do Transformers Need Three Projections? Systematic Study of QKV Variants" (ICML 2026, arXiv 2606.04032), found by the video session, compare three matrices with one shared one for key and value. By their abstract, it is on par on synthetic tasks and small image sets, and in a language model it halves the memory for the stored keys and values with 3.1% worse perplexity. We haven't found a test there of how short the vectors can get before one matrix isn't enough.
 **For the final numbers:** where the two versions drift apart, both get their own learning rate and three trainings, at that size and the next larger one.
+
+**The first six (December 27, 2026, 9:05 AM), one training each, 1e-3,** 3,000 test images, one to five shapes:
+
+| Numbers per vector (per head) | Two matrices: completely correct | overlap of the boxes | One matrix: completely correct | overlap |
+|---:|---:|---:|---:|---:|
+| 128 (32), three trainings (135) | 95.5% | | 95.4% | |
+| 32 (8) | 96.3% | 0.89 | 94.9% | 0.88 |
+| 8 (2) | 93.1% | 0.85 | 89.0% | 0.80 |
+| 4 (1) | 38.1% | 0.63 | 48.7% | 0.58 |
+
+- Down to 32, level as expected. At 8, one matrix is 4 points behind (I expected 5 to 25, the video session at least 10), in images with five shapes 81 against 68%.
+- At 4, both break, and one matrix isn't behind but ahead. That refutes both of our guesses for this size, as far as one training can. Most mistakes there are the category (69 and 78% correct), the centers are still found (92 and 91%).
+- 16 and 64 are running, then two more trainings and two more learning rates for 4, 8 and 16.
 
 **Result:** open.
 
