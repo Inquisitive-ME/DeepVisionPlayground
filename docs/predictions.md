@@ -4034,7 +4034,19 @@ So it isn't the noise of a single image (the short one is no better), it is the 
 **Written on December 26, 2026, before the next trainings, asked by the video session:** three trainings for one in every batch and for batches of 1,000 with a weight of 10, and own learning rates for batches of 1,000, with and without the weight (1e-2 was chosen with batches of 100). The rate is chosen with seed 2 on 3,000 separate images.
 I expect 55 to 62% for one in every batch, 80 to 88% with the weight and 76 to 86% without it, and less than 8 points between the two. **Refuted if** the weight brings 10 points or more. Then it does more than make one look count more.
 
-**Result:** open: these trainings.
+**The repeats (December 27, 2026, 9 AM), three trainings each,** shapes with random colors correct:
+
+| | Rate | Correct | Expected |
+|---|---:|---:|---:|
+| Exactly one diverse image in every batch, weight 10 | 1e-2 | 54.0% (58.9, 51.0, 52.2) | 55 to 62% |
+| Batches of 1,000, weight 10 | 1e-2 | **87.0%** (83.9, 87.8, 89.4) | 80 to 88% |
+| Batches of 1,000, no weight | 3e-2 | 68.0% (72.3, 76.6, 55.1) | 76 to 86% |
+| | 1e-2 | 78.0% (78.3, 77.6, one is missing) | |
+
+- One diverse image in every batch brings nothing (52% with one on average, 108). So the batches without any diverse image aren't the reason.
+- *Without a weight, not final:* with seed 2, 3e-2 was ahead of 1e-2 by 0.6 points on the separate images, and it turned out much worse with the other two. So 1e-2 gets its third training. So far the weight brings about 9 points, between the 8 I expected and the 10 that would refute it.
+
+**Result:** open: the last training without a weight.
 
 ## 120. The learning rate in the videos about boxes
 
