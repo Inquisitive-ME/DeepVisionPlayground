@@ -5376,6 +5376,18 @@ Within the small shapes, where the size is always the same, the distance also gr
 - *The shared questions,* counted by the video session (300 images, the first two trainings of each): 26 and 19% of the shapes share a question with self-attention, 12 and 16% without. Of those, 5 and 5% are missed with it, 15 and 19% without. With large shapes, sharing cost about 11% in both. So small shapes don't share more often than large ones by much, but sharing costs three times as much without self-attention.
 - *Not final:* 3e-4 and 3e-3 are running for both.
 
+**Up to 10 larger shapes, 24 to 40 px (December 27, 2026, 10:21 AM),** 1e-3, three trainings each, 1,000 test images: with self-attention **93.3%** (93.9, 93.6, 92.3), without **84.4%** (84.7, 87.0, 81.5). A distance of 9 points; I expected 10 to 18.
+
+| Distance between with and without | Large shapes | 12 to 20 px |
+|---|---:|---:|
+| Up to 5 shapes | 2 (20 to 90 px) | 9 |
+| Up to 10 shapes | 9 (24 to 40 px) | 18 |
+
+- So the size and the number bring about the same: smaller shapes cost 7 to 9 points more, twice as many cost 7 to 9 points more. "The number more than the size", as I expected, isn't what happens. The two large sets don't have the same sizes, up to five with 24 to 40 px is still running.
+- On 3,000 new images with exactly 5 and 10 shapes: with self-attention 98.1 and 74.4%, without 89.2 and 59.0%.
+- *The finer score:* the found centers are 0.25 px off with self-attention and 0.21 px without. If a center has to be within 1 px, it is 76.6 against 74.1%, within 2 px 87.2 against 81.7%.
+- *Not final:* 3e-4 and 3e-3 are running for both.
+
 **Result:** open.
 
 ## 137. Where does one matrix for key and value fall apart?
@@ -5414,6 +5426,27 @@ With 128 numbers, the new code starts and calculates exactly like the normal att
 - Down to 32, level as expected. At 8, one matrix is 4 points behind (I expected 5 to 25, the video session at least 10), in images with five shapes 81 against 68%.
 - At 4, both break, and one matrix isn't behind but ahead. That refutes both of our guesses for this size, as far as one training can. Most mistakes there are the category (69 and 78% correct), the centers are still found (92 and 91%).
 - 16 and 64 are running, then two more trainings and two more learning rates for 4, 8 and 16.
+
+**16 and 64, and the comparison at the same size (December 27, 2026, 10:20 AM), one training each, 1e-3:**
+
+| Numbers per vector | Two matrices | overlap | One matrix | overlap |
+|---:|---:|---:|---:|---:|
+| 128, three trainings | 95.5% | 0.89 | 95.4% | 0.89 |
+| 64 | 95.3% | 0.90 | 95.9% | 0.88 |
+| 32 | 96.3% | 0.89 | 94.9% | 0.88 |
+| 16 | 95.0% | 0.89 | 92.8% | 0.85 |
+| 8 | 93.1% | 0.85 | 89.0% | 0.80 |
+| 4 | 38.1% | 0.63 | 48.7% | 0.58 |
+
+| Weights for key and value, per layer | Two matrices | One matrix, twice as many numbers |
+|---:|---:|---:|
+| 8,256 | 32 numbers: 96.3% | 64 numbers: 95.9% |
+| 2,064 | 8 numbers: 93.1% | 16 numbers: 92.8% |
+| 1,032 | 4 numbers: 38.1% | 8 numbers: **89.0%** |
+
+- At the same size, two matrices are never ahead by more than 0.4 points, so "refuted if two matrices are 5 points ahead" doesn't happen. But my "less than 3 points everywhere" is wrong for the smallest size: there, one matrix with 8 numbers is 51 points ahead of two with 4. So if there are only a few weights, one longer shared vector is better than two short ones.
+- *The finer score* says a bit more: from 64 down, the overlap with one matrix is always lower, by 0.01 to 0.05. With 128 numbers it is the same.
+- *Not final:* two more trainings for 4, 8 and 16 are running, then 3e-4 and 2e-3.
 
 **Result:** open.
 
