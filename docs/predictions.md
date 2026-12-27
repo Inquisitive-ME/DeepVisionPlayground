@@ -3934,7 +3934,21 @@ not from more cats.
 **Color, noise, blur and larger crops with the learning rate 3 (December 26, 2026), three trainings:** 76.7% of the normal photos (76.4, 76.7, 77.0), 65% shape bias (63, 66, 65), 36% shape and 20% texture correct in the cat test. On the held back photos, 3 was ahead by 0.2 points with seed 1 (79.8 against 79.6%),
 but behind on average of three (79.5 against 79.7%). So both are level, and the row in the table stays with 1. For larger crops, 3 is worse (80.8 against 81.1%). With that, all arms with ResNet-18 are final.
 
-**Result:** open: ResNet-50, painting styles.
+**ResNet-50, the first three arms (December 27, 2026), three trainings each.** The best learning rate on the held back photos is 1 for all three, with 0.3 and 3 below it:
+
+| | Normal photos | Shape bias | Cat test: shape correct | texture correct |
+|---|---:|---:|---:|---:|
+| Normal | 81.8% (81.7, 82.2, 81.4) | 36% (34.8, 37.3, 34.8) | 20% (19.6, 21.0, 20.2) | 37% |
+| Color and amplitudes | **82.1%** (82.3, 82.0, 82.0) | 49% (48.6, 48.8, 50.3) | 31% (30.6, 30.8, 32.3) | 32% |
+| Color, noise, blur and larger crops | 80.1% (80.2, 79.9, 80.0) | **66%** (66.1, 65.4, 68.0) | **38%** (38.2, 36.9, 38.0) | 19% |
+
+- *Color and amplitudes* loses nothing on normal photos again, but with 49.2% it misses the 50% that I had set, by 0.8 points. So it **doesn't count as "both" with ResNet-50**, and only one of its three trainings is above the line. With ResNet-18 it had 54%. It is inside what I expected (45 to 55%, at most 1 point less).
+- *Color, noise, blur and larger crops* has the shape, but loses 1.7 points on normal photos (1.5 with ResNet-18). The same trade-off.
+- *Normal* is just above what I expected (25 to 35%), and the same as with ResNet-18 (35%). The larger network is 3 points better on normal photos and doesn't go by the shape more.
+- What stays true for both networks: color and amplitudes brings 11 to 14 points more of the cats by shape and costs nothing on normal photos. What doesn't: that it passes the line.
+- Next: swapped amplitudes alone and random filters. Both passed with ResNet-18, but with 0.5 and 0.7 points less on normal photos.
+
+**Result:** open: ResNet-50 with the other four arms, painting styles.
 
 ## 118. ImageNet or COCO: do the photos decide what a network goes by?
 
