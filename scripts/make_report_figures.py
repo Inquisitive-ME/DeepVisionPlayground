@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import yaml
-from matplotlib.colors import LinearSegmentedColormap, ListedColormap
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap, rgb_to_hsv
 
 from data.augment import augment
 from data.dataset_config import DatasetConfig, build_gpu_loader
@@ -957,7 +957,7 @@ def similar_images(out: Path) -> None:
     fig, (left, right) = plt.subplots(1, 2, figsize=(12.5, 4.8), gridspec_kw={"width_ratios": (1, 1.05)})
     sizes = (3_000, 10_000, 30_000, 100_000, 300_000)
     for share, color, up in (("1", RAMP[0], 0), ("10", RAMP[1], -3), ("30", RAMP[2], -7), ("100", RAMP[3], 7)):
-        groups = [data["size and share"][f"{n} images, {share}% diverse"] for n in sizes]
+        groups = [data["size and share"][f"{n} images, {share}% diverse"]["trainings"] for n in sizes]
         left.plot(range(5), [100 * mean(r["all"] for r in g) for g in groups], color=color, lw=2.5)
         for x, group in enumerate(groups):
             left.plot([x] * 3, [100 * r["all"] for r in group], "o", color=color, ms=6, mec="white", mew=1)
@@ -970,20 +970,22 @@ def similar_images(out: Path) -> None:
     left.set_xlim(-0.2, 5)
     left.set_ylim(20, 105)
     left.set_xlabel("Training images", color=MUTED)
-    left.set_title("Shapes correct on new images (%)", loc="left", color=INK, fontsize=12, pad=12)
+    left.set_title("Shapes correct on new, diverse images (%)", loc="left", color=INK, fontsize=12, pad=12)
     plain_axes(left)
 
     tried = data["1,000 diverse and 99,000 similar"]
     names = {
         "as they are": "Nothing", "10,000 more of the same": "10,000 more of the same kind",
         "the diverse ones weighted 10 times": "Diverse ones weighted 10 times",
-        "similar images removed, 10000 left": "Similar ones removed, 10,000 left",
+        "1000 new diverse images": "1,000 new diverse images", "3000 new diverse images": "3,000 new diverse images",
         "the diverse ones 10 times as often": "Diverse ones 10 times as often",
-        "3000 new diverse images": "3,000 new diverse images", "10000 new diverse images": "10,000 new diverse images",
+        "only the 1,000 diverse": "All similar ones removed",
+        "the diverse ones 1000 times as often": "Diverse ones 1,000 times as often",
+        "10000 new diverse images": "10,000 new diverse images",
         "colors mixed at random": "Colors changed at random",
     }
     for y, (key, name) in enumerate(names.items()):
-        runs = [100 * r["all"] for r in tried[key]]
+        runs = [100 * r["all"] for r in tried[key]["trainings"]]
         right.barh(y, mean(runs), height=0.62, color=COLORS[1] if y == len(names) - 1 else COLORS[0])
         right.annotate(f"{mean(runs):.0f}%", (mean(runs), y), xytext=(6, 0), textcoords="offset points", color=INK,
                        fontsize=10, va="center")
@@ -1002,20 +1004,34 @@ def similar_images(out: Path) -> None:
     plt.close(fig)
 
 
+def color_name(rgb: np.ndarray) -> str:
+    hue, saturation, value = rgb_to_hsv(rgb)
+    names = ((15, "red"), (45, "orange"), (70, "yellow"), (165, "green"), (200, "cyan"), (260, "blue"),
+             (290, "purple"), (345, "pink"), (361, "red"))
+    name = "gray" if saturation < 0.12 else next(name for end, name in names if 360 * hue < end)
+    return f"dark {name}" if value < 0.5 else name
+
+
 def two_kinds_of_images(out: Path) -> None:
-    fig, axes = plt.subplots(2, 8, figsize=(12.5, 3.5))
+    """Three of each shape. The names of the colors are there for everybody who can't tell all of them apart."""
+    fig, axes = plt.subplots(2, 9, figsize=(12.5, 3.5))
     for row, (name, settings) in zip(axes, (("Diverse", {}), ("Similar", {"color_tells_shape": 1.0}))):
         config = DatasetConfig.default_for_task("single").merged({**settings, "shape_size_range": (60, 128)})
-        images, _ = next(iter(build_gpu_loader(config, batch_size=8, num_images=8, image_size=(256, 256), seed=7,
-                                               device="cpu")))
-        for ax, image in zip(row, images):
-            ax.imshow(image.permute(1, 2, 0).numpy())
+        images, labels = next(iter(build_gpu_loader(config, batch_size=60, num_images=60, image_size=(256, 256),
+                                                    seed=7, device="cpu")))
+        shapes = [int(a[0]["shape"]) for a in labels]
+        chosen = [i for shape in range(3) for i in [k for k, s in enumerate(shapes) if s == shape][:3]]
+        for ax, i in zip(row, chosen):
+            picture = images[i].permute(1, 2, 0).numpy()
+            x, y = (min(int(255 * v), 255) for v in labels[i][0]["center"])
+            ax.imshow(picture)
+            ax.set_xlabel(color_name(picture[y, x]), color=INK, fontsize=10, labelpad=3)
             ax.set_xticks([])
             ax.set_yticks([])
             for spine in ax.spines.values():
                 spine.set_visible(False)
         row[0].set_ylabel(name, color=INK, fontsize=12)
-    fig.tight_layout(w_pad=0.4, h_pad=0.4)
+    fig.tight_layout(w_pad=0.4, h_pad=0.6)
     fig.savefig(out / "16_two_kinds.png", dpi=110, facecolor="white", bbox_inches="tight")
     plt.close(fig)
 

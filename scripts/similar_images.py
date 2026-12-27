@@ -1,7 +1,7 @@
 """What a few diverse images among many similar ones are worth.
 
     python -m scripts.similar_images --diverse 3000 --similar 97000
-    python -m scripts.similar_images --diverse 1000 --similar 99000 --times-as-often 10
+    python -m scripts.similar_images --diverse 1000 --similar 99000 --times-as-often 10 --lr 1e-2
     python -m scripts.similar_images --diverse 0 --similar 100000 --any-hue
 
 In a *diverse* image, shape and background have random colors. In a *similar* one, the color gives the shape away:
@@ -84,7 +84,7 @@ class Rounds:
 
 
 def train(diverse: int, similar: int, times: float, hue: bool, steps: int, seed: int, device: torch.device,
-          ) -> SimpleCenterNet:
+          lr: float = 1e-3) -> SimpleCenterNet:
     images = torch.empty(diverse + similar, 3, *SIZE, dtype=torch.uint8)
     parts = (draw(diverse, DIVERSE, 1000 * seed + 1, device, images[:diverse]),
              draw(similar, SIMILAR, 1000 * seed + 18, device, images[diverse:]))
@@ -92,7 +92,7 @@ def train(diverse: int, similar: int, times: float, hue: bool, steps: int, seed:
     torch.manual_seed(seed)
     model = SimpleCenterNet(len(ShapeType), EncodeType.simple_gn, ModelType.center_localization_and_class_id,
                             coord_head="average").to(device)
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, steps)
     share = diverse * times / (diverse * times + similar)  # of every batch, on average
     from_diverse = torch.binomial(torch.full((steps,), float(BATCH)), torch.full((steps,), share)).long().tolist()
@@ -129,13 +129,15 @@ def main() -> None:
     p.add_argument("--times-as-often", type=float, default=1, help="Show every diverse image this many times as often")
     p.add_argument("--any-hue", action="store_true", help="Turn the color wheel of every image by a random amount")
     p.add_argument("--steps", type=int, default=15000)
+    p.add_argument("--lr", type=float, default=1e-3, help="Every set has its own best one, see the data of report 16")
     p.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
     p.add_argument("--out", type=Path)
     args = p.parse_args()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     results = []
     for seed in args.seeds:
-        model = train(args.diverse, args.similar, args.times_as_often, args.any_hue, args.steps, seed, device)
+        model = train(args.diverse, args.similar, args.times_as_often, args.any_hue, args.steps, seed, device,
+                      args.lr)
         results.append({"seed": seed, **score(model, device)})
         print(json.dumps(results[-1]), flush=True)
     if args.out:
