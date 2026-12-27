@@ -4925,8 +4925,19 @@ So as a whole, the small copy of the first YOLO is within 2.5 points of our best
 Expected there before looking: below 5% confident twice (yes), and the cell decides for more than 99% of the shapes (missed in two of three trainings).
 - With dropout, both boxes draw nearly the same box (width to height differs by a factor of 1.09), and both are sure about it. That is where the double answers come from that one box per cell can't give.
 - Without dropout, every cell settles on one of its two boxes and never uses the other one. So neither network does what the two boxes were meant for, one for tall and one for wide shapes.
-- It isn't a rule: without the square root at 3e-3, the second box is gone in spite of 50% dropout.
+- It isn't a rule: without the square root, the second box is used less in spite of 50% dropout. Both are confident for only 42, 26 and 26% of the shapes (4,096 units, 1e-3), and with 3e-3, the rate that turned out to be the wrong one, the second box was gone.
 - Without the weights, most of the additional mistakes are boxes that don't fit, mostly around small shapes.
+
+**Which shapes need the square root? Measured there, too,** 3,000 other new images, three trainings each, share of the shapes that are found:
+
+| Longer side of the shape | With the square root | Without |
+|---|---:|---:|
+| Below 24 px (178 shapes) | **91%** (92, 91, 89) | 80% (83, 80, 78) |
+| 24 to 40 px (1,581) | 98.8% | 96.8% |
+| 40 to 64 px (4,933) | 99.7% | 99.2% |
+| 64 px and more (8,743) | 99.8% | 99.6% |
+
+So it does what the paper made it for: it helps the small shapes, 11 points for the smallest. For the large ones it hardly matters. In 87, with too few hidden units and 3e-3 without the square root, it had looked like 45 points for the smallest.
 
 **Result:** tests 1, 2 and 3 are done. Open: tests 4, 5 and 6.
 
