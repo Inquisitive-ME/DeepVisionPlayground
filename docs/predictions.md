@@ -5003,7 +5003,17 @@ So it does what the paper made it for: it helps the small shapes, 11 points for 
 - Confirmed: less than 15% with dropout. Without it, 256 units are even a bit better than the 94 to 98% I expected, and as good as 1,024 units (98.6%) and 4,096 (98.2%). So the number of units isn't the problem, only the dropout in front of so few of them.
 - With dropout, all five rates from 3e-5 to 3e-3 give 7 to 9%, so the rate isn't the reason.
 
-**Result:** tests 1, 2, 3 and 6 are done. Open: tests 4 and 5.
+**Test 5, only 10,000 images (December 27, 2026, 4:20 AM), the two versions with dense layers are final,** 15,000 steps, three trainings each, own learning rate:
+
+| 4,096 units | Rate | Everything correct, test images | Its own training images |
+|---|---:|---:|---:|
+| 50% dropout | 3e-4 | **67.3%** (67.0, 67.0, 68.0) | 90.7% (91.5, 90.2, 90.4) |
+| No dropout | 3e-4 | 60.7% (59.8, 61.0, 61.3) | 99.8% in all three |
+
+- Confirmed: with few images, dropout helps, by 6.7 points (2 to 8 expected). Without it, the network knows its own images by heart. With 100,000 images, it was the other way around (96.1% with, 98.2% without).
+- The convolution at the end is far ahead of both (97.4% with one training, 3e-3), seeds 2 and 3 are running.
+
+**Result:** tests 1, 2, 3 and 6 are done. Open: test 4, and the convolution in test 5.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
 
@@ -5115,7 +5125,26 @@ Known (129): with 50% dropout it gets 66.6% of the images completely correct, wi
 
 So when a shape is 10 px larger, the box only gets 7.3 px larger with 1,024 units and 50% dropout, and 9.9 px without dropout. All three trainings of each network agree to within 0.01, and nothing overlaps. More dropout means more wobble and a stronger pull, in exactly this order. (The size is measured on the square roots that the network learns, so the 7.3 px are only roughly right for a shape of average size.)
 
-**Result:** open: tests 1 and 3.
+**Test 3, where it does the damage (December 27, 2026, 4:20 AM), the numbers I expected are refuted for the boxes.** 1,024 units, 100,000 images, 15,000 steps, three trainings each, own learning rate:
+
+| 50% dropout in front of | Rate | Everything correct | Overlap | Slope of the size | Edges off (root mean square) |
+|---|---:|---:|---:|---:|---:|
+| nothing | 3e-4 | 98.6% | 0.93 | 0.99 | 1.7 px |
+| only the certainties and the categories | 3e-3 | **96.3%** (95.7, 97.1, 96.0) | 0.84 | 0.94 | 3.0 px |
+| only the boxes | 1e-3 | **94.1%** (94.3, 94.9, 93.0) | 0.83 | 0.85 | 3.0 px |
+| everything | 1e-3 | **66.6%** | 0.75 | 0.73 | 4.3 px |
+
+(The overlap is measured on the test images, the slope and the edges on the 600 images of test 2. In the first line, slope and edges come from the trainings with 1e-3.)
+
+- Dropout only in front of the rest: 96.3%, as expected (95 to 98.5%). Only in front of the boxes: 94.1%, and I had expected 60 to 75%. It costs more there than in front of the rest, but only 2 points more, and by far not everything. So "the dropout only hurts because of the boxes" is wrong.
+- Each half alone costs 2 to 5 points, both together 32. Neither of them explains the loss alone.
+- Dropout in front of the certainties and the categories makes the *boxes* worse, too, although they don't get any dropout themselves: the edges are off by 3.0 px instead of 1.7. All outputs share the dense layer and the convolutions in front of it.
+- *Noticed afterwards, not tested:* in the squared error of the edges, the two halves nearly add up. Without dropout it is 3 px², each half adds about 6, and both together add 16. An image only counts as correct if every one of its boxes fits well enough, so the last few pixels cost far more images than the first ones. That would explain why both together look so much worse than the sum.
+- With dropout only in front of the boxes, their numbers wobble almost as much as with dropout everywhere (4.1 against 4.4 px), but they are pulled to the average much less (0.85 against 0.73). So the wobble alone doesn't decide how strong the pull is.
+
+**Test 2, now also three trainings with 10 and 25%,** all with 1e-3: the slope of the size is 0.93 (0.93, 0.93, 0.93) with 10% and 0.87 (0.87, 0.87, 0.87) with 25%, the edges are off by 2.4 and 3.2 px. So 0, 10, 25 and 50% give 0.99, 0.93, 0.87 and 0.73.
+
+**Result:** tests 2 and 3 are done. Open: test 1.
 
 ## 135. Does DETR need two matrices for the key and the value?
 
