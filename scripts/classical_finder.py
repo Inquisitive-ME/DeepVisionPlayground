@@ -12,7 +12,8 @@ Three finders for one shape on a background, scored like the networks in ``eval_
   that stands out most, and cut the shape out around it, halfway between its color and the rest.
 
 All answer with the average position of the shape's pixels. The name comes from how much of
-its tightest box the shape fills: a triangle half, a circle 79%, a rectangle all of it.
+its tightest box the shape fills: a triangle half, a circle 79%, a rectangle all of it. With noise the
+outline is ragged, so ``sum_over_areas`` takes the shape that fits best instead.
 
 ``peel_colors`` finds several shapes: it takes off one color after another.
 """
@@ -138,10 +139,24 @@ def without_dents(mask: np.ndarray) -> np.ndarray:
     return np.asarray(cv2.fillConvexPoly(np.zeros_like(mask), cv2.convexHull(points), 1))
 
 
-def name_of_rough(mask: np.ndarray) -> ShapeType:
-    """For ragged outlines. Without its dents a circle still fills close to 79%, and corners lost to blur
-    bring a rectangle down to well below 89%, so the room for circles is narrow."""
-    return name_of(without_dents(mask), 0.74, 0.82)
+def best_fit(mask: np.ndarray) -> ShapeType:
+    """For ragged outlines: draw the tightest rectangle, ellipse and triangle around the shape, and take the one that
+    overlaps it most. Unlike ``name_of`` it needs no limits, which only fit one kind of edge."""
+    edge = 10  # so that nothing drawn around the shape is cut off
+    ys, xs = mask.nonzero()
+    shape = np.pad(mask[ys.min():ys.max() + 1, xs.min():xs.max() + 1], edge)
+    outline = np.concatenate(cv2.findContours(shape, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0])
+    hull = cv2.convexHull(outline)
+    if len(hull) < 5:  # an ellipse takes five points, and a few pixels have no shape
+        return name_of(mask)
+    box = cv2.boxPoints(cv2.minAreaRect(outline))
+    triangle = cv2.minEnclosingTriangle(hull)[1]
+    drawn = {
+        ShapeType.RECTANGLE: cv2.fillConvexPoly(np.zeros_like(shape), box.round().astype(np.int32), 1),
+        ShapeType.CIRCLE: cv2.ellipse(np.zeros_like(shape), cv2.fitEllipse(hull), 1, -1),
+        ShapeType.TRIANGLE: cv2.fillConvexPoly(np.zeros_like(shape), triangle.round().astype(np.int32), 1),
+    }
+    return max(drawn, key=lambda k: float((shape & drawn[k]).sum() / (shape | drawn[k]).sum()))
 
 
 def answers(finder: Callable[[np.ndarray], np.ndarray], images: torch.Tensor) -> torch.Tensor:
@@ -154,7 +169,7 @@ def answers(finder: Callable[[np.ndarray], np.ndarray], images: torch.Tensor) ->
             continue
         ys, xs = mask.nonzero()
         row[0], row[1] = xs.mean() / image.shape[1], ys.mean() / image.shape[0]
-        row[2 + (name_of_rough if finder is sum_over_areas else name_of)(mask).value] = 1
+        row[2 + (best_fit if finder is sum_over_areas else name_of)(mask).value] = 1
     return out
 
 

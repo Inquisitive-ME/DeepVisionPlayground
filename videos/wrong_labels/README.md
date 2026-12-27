@@ -3,6 +3,8 @@
 We train a network to find the center of a shape, and every single label is wrong. In one training, each center is moved in a random direction, by 10 px on average.
 In the other one, by only 8 px, but always to the right. Which of the two networks is better?
 
+This belongs to the video [I Trained a Neural Network on Wrong Labels and It Still Worked](https://youtu.be/Uc6vXUEaa4A).
+
 ## Run it
 
 [Set it up](../README.md#set-it-up-once) first. Then train both, about 5 minutes each on an RTX 3090:

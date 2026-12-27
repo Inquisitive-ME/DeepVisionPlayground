@@ -116,8 +116,8 @@ def faint_shapes(out: Path) -> None:
                   color=MUTED, fontsize=10, y=0.02)
     fig.legend(*axes[0, 0].get_legend_handles_labels(), frameon=False, labelcolor=INK, fontsize=10,
                loc="upper center", bbox_to_anchor=(0.5, 0.0), ncols=3)
-    fig.suptitle("In heavy noise, the better rule is best at locating shapes. "
-                 "With more training, the network is a little better at names",
+    fig.suptitle("In heavy noise, the better rule is best at locating shapes, "
+                 "and level with the networks at names",
                  x=0.125, y=0.96, ha="left", color=INK, fontsize=12)
     fig.savefig(out / "00_faint_shapes.png", dpi=130, facecolor="white", bbox_inches="tight")
     plt.close(fig)

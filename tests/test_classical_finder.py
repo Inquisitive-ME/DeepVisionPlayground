@@ -33,6 +33,12 @@ def test_only_the_one_that_sums_over_areas_finds_faint_shapes_in_noise():
     assert _score("smooth_and_split", **faint)["median_px"] > 5
 
 
+def test_small_shapes_with_ragged_outlines_are_still_named():
+    clear = {"add_noise": True, "noise_std": 50.0, "color_threshold": 60, "max_color_distance": 120,
+             "shape_size_range": (20, 40)}
+    assert _score("sum_over_areas", **clear)["accuracy"] >= 0.97  # 0.87 by how much of its box a shape fills
+
+
 @pytest.mark.parametrize("noise", (0.0, 25.0))
 def test_peeling_finds_a_shape_behind_another(noise):
     image = np.full((200, 200, 3), 30, np.float32)
