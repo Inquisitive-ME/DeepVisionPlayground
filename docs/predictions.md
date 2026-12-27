@@ -4980,6 +4980,19 @@ Expected there before looking: below 5% confident twice (yes), and the cell deci
 
 So it does what the paper made it for: it helps the small shapes, 11 points for the smallest. For the large ones it hardly matters. In 87, with too few hidden units and 3e-3 without the square root, it had looked like 45 points for the smallest.
 
+**Test 4, own learning rates and three trainings each (December 27, 2026, 2:10 AM),** 15,000 steps, mAP on the 3,952 test photos that no rate was chosen on, and on 2,000 of its own training photos:
+
+| | Rate | New photos | Its own training photos |
+|---|---:|---:|---:|
+| Starting from ImageNet, 50% dropout | 5e-4 | 56.9 (58.5, 55.9, 56.2) | 74.5 |
+| Starting from ImageNet, no dropout | 1.7e-4 | **60.1** (59.7, 60.5, 60.2) | 80.3 |
+| From scratch, 50% dropout | 1.5e-3 | 35.1 (38.9, 30.0, 36.5) | 41.9 |
+| From scratch, no dropout | 5e-4 | **38.6** (40.7, 38.6, 36.4) | 49.2 |
+
+- So far, the version without dropout is 3 points ahead in both, and I had expected less than 1.5 points of difference when starting from ImageNet. That guess is refuted if it stays like this.
+- **Not final:** for the version with dropout, the rates were chosen with one training, and the second best was close (first 1,000 photos: 42.6 against 41.0 from scratch, 61.2 against 59.6 from ImageNet). From scratch, the three trainings at 1.5e-3 have only 38.4 on average there, less than the one with 5e-4. So the second rate gets three trainings, too, and the average decides.
+- After 15,000 steps, none of the networks from scratch knows its own photos well (42 to 49). So this doesn't answer yet if dropout helps once they do. That is what the training with 45,000 steps is for, and it waits for the new choice of the rate.
+
 **Result:** tests 1, 2 and 3 are done. Open: tests 4, 5 and 6.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
