@@ -5361,3 +5361,35 @@ With 128 numbers, the new code starts and calculates exactly like the normal att
 **Refuted if** the version without self-attention gets within 3 points of the one with it in either of them. Then the video may only say that self-attention makes the training faster.
 
 **Result:** open.
+
+## 139. Do the first YOLO's ideas make more of a difference when the boxes have to fit better, and on real photos?
+
+**Written:** December 27, 2026. Two questions from the project's owner after watching the video about our small copy of the first YOLO: would the mean overlap (IoU) show differences that "completely correct" hides, and would a harder dataset show them?
+
+**The overlap, measured on the finished networks of 129** (3,000 test images, 100,000 training images, three trainings each, own best rate; choosing the rate by the overlap on separate images gives the same rates, one box and 1,024 units are level between two). The mean overlap is over all shapes, a missed one counts as 0. The other columns are completely correct images, if a box has to overlap by at least this much:
+
+| Version (4,096 units, 50% dropout, if nothing else is said) | Mean overlap | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 |
+|---|---:|---:|---:|---:|---:|---:|
+| No weights in the error | 79.2 | 89% | 76% | 52% | 28% | 10% |
+| No square root | 84.8 | 94% | 88% | 71% | 43% | 17% |
+| All of the paper's choices | 85.4 | 96% | 91% | 79% | 50% | 18% |
+| Cross-entropy | 85.9 | 96% | 92% | 80% | 53% | 20% |
+| One box per cell | 87.5 | 98% | 96% | 88% | 62% | 22% |
+| The box counts 20 times instead of 5 | 87.8 | 98% | 96% | 89% | 64% | 24% |
+| No dropout | 89.6 | 98% | 97% | 92% | 74% | 33% |
+| 1,024 units, no dropout | 92.8 | 99% | 98% | 96% | 88% | 52% |
+| A convolution at the end, no dense layers | 92.7 | 98% | 97% | 95% | 83% | 50% |
+| Best version (one box, convolution, cross-entropy) | **93.7** | 98% | 98% | 97% | 92% | 57% |
+
+- So yes. With the usual limit of 0.5, everything except the first two is between 96 and 99%. With 0.8, it goes from 50% as in the paper to 92% in the best version.
+- For the convolution, one of the three trainings is different: 72, 7 and 71% with 0.9. In that one, the overlap on the separate images fell from 91 to 88% in the last fifth of the training. The other two stayed at 95. Not explained.
+- This was measured after the question, there was no expectation before.
+
+**Test on real photos:** PASCAL VOC, starting from ImageNet, 15,000 steps, 4,096 units if nothing else is said: a convolution at the end, one box, cross-entropy, no weights, no square root, the best version, and 256 and 1,024 units with and without dropout. The rates are chosen by the mAP on the first 1,000 test photos, three trainings each, scored on the other 3,952: mAP with an overlap of 0.5, the average from 0.5 to 0.95 as in COCO, and the mean overlap of the boxes that are found.
+**Known** (129, not final): 56.9 mAP as in the paper, 60.1 without dropout.
+
+**The video session expects** larger differences than with the shapes, above all for the convolution.
+**I expect** (mAP at 0.5): the convolution 1 to 5 points ahead of the paper's version, one box within 2, cross-entropy within 3, the best version 2 to 7 ahead, no weights 3 to 8 behind, no square root less than 2 behind. With 50% dropout, 1,024 units 2 to 6 behind and 256 units 10 to 25 behind. Without dropout, 1,024 units level with 4,096 (within 2).
+**Refuted if** the convolution isn't ahead at all. Then the step that helped the most with the shapes doesn't carry over to real photos.
+
+**Result:** open: real photos.
