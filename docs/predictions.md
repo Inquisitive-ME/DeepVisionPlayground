@@ -5052,7 +5052,12 @@ So it does what the paper made it for: it helps the small shapes, 11 points for 
 - The convolution at the end is far ahead of both, much more than the 3 points I expected: **97.2%** (97.2, 97.6, 96.7) with 3e-4. *Final (6:10 AM).* With seed 1, three rates had been level on the separate images (97.1, 96.5 and 97.1% with 3e-4, 1e-3 and 3e-3), so all of them got three trainings: 97.2, 97.0 and 95.8% there, and 97.2, 97.3 and 95.5% on the test images. With only the first training, 3e-3 would have been chosen, and the number would have been almost 2 points too low.
   It is also ahead with the stricter limit of 134: with an overlap of 0.7 it still gets 93%, the dense layers 31% with dropout and 25% without.
 
-**Result:** tests 1, 2, 3, 5 and 6 are done. Open: test 4.
+**Test 7, the same number of epochs, asked by the project's owner, written on December 27, 2026, before the start.** Test 5 has the same number of steps as the trainings with 100,000 images (15,000 steps of 100 images), not the same number of epochs. So each of the 10,000 images is shown 150 times, and each of the 100,000 only 15 times. Many would expect the same number of epochs. That would be 1,500 steps with 10,000 images.
+Known from the scores during the trainings of test 5 (500 images, average of three): they still go up until about 10,000 steps, and none of them falls again. So the long training doesn't hurt the small set. After 1,500 of the 15,000 steps, it is 36% without dropout, 29% with it and 92% with the convolution, but there the learning rate is still high.
+*Test:* the three versions of test 5 with 10,000 images and 1,500 steps, the learning rate falls to zero by then. Own rates, three trainings each.
+*I expect* 35 to 55% without dropout, 25 to 45% with it, and 91 to 96% with the convolution. So with the same number of epochs, dropout doesn't help anymore, because the images haven't been learned by heart yet. Refuted if dropout is still ahead.
+
+**Result:** tests 1, 2, 3, 5 and 6 are done. Open: tests 4 and 7.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
 
