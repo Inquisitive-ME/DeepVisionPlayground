@@ -5038,4 +5038,28 @@ Known (129): with 50% dropout it gets 66.6% of the images completely correct, wi
 
 **Refuted if** dropout only in front of the rest costs more than dropout only in front of the boxes. Then the boxes aren't the reason. The pull is refuted if the slopes with and without dropout overlap in test 2.
 
+**Test 2, the pull towards the average (December 26, 2026, 10:18 PM), confirmed.** Three trainings each:
+
+| | Slope of the size | Edges move with dropout on | Edges off without it (root mean square) |
+|---|---:|---:|---:|
+| 1,024 hidden units, 50% dropout | **0.73** (0.74, 0.73, 0.73) | 4.4 px | 4.3 px |
+| 4,096, 50% dropout | **0.90** (0.90, 0.90, 0.90) | 3.0 px | 2.5 px |
+| 4,096, no dropout | 0.97 (0.97, 0.97, 0.97) | | 1.8 px |
+| 1,024, no dropout | 0.99 (0.99, 0.99, 0.99) | | 1.7 px |
+| *1,024, 10% dropout, one training* | 0.93 | 2.2 px | 2.4 px |
+| *1,024, 25% dropout, one training* | 0.87 | 3.2 px | 3.2 px |
+
+So when a shape is 10 px larger, the box only gets 7.3 px larger with 1,024 units and 50% dropout, and 9.9 px without dropout. All three trainings of each network agree to within 0.01, and nothing overlaps. More dropout means more wobble and a stronger pull, in exactly this order. (The size is measured on the square roots that the network learns, so the 7.3 px are only roughly right for a shape of average size.)
+
+**Result:** open: tests 1 and 3.
+
+## 135. Does DETR need two matrices for the key and the value?
+
+**Written:** December 26, 2026, before the trainings below started, asked by the session that reviews the videos, because of a question from the project's owner: what is the difference between the key and the value, if both are only a learned matrix times the cell?
+
+**Test.** DETR with 20 questions, a loss after every layer, one to five shapes, 100,000 images, 15,000 steps (*detrA_20*). In the cross-attention of all three layers, key and value come from one shared matrix instead of two. Everything else is the same, also the matrix after the attention and the self-attention. It starts with the same random numbers. 1e-3 with three trainings, 3e-4 and 2e-3 with seed 1, and the best rate gets three. Also the normal network with 2e-3, which was never tried.
+Known, normal, 1e-3: 95.5% of the images completely correct (96.0, 94.3, 96.2), on separate images 94.8%.
+
+**Prediction:** the reviewing session: less than 2 points worse, more than 5 would refute that. Mine: within 1.5 points, in either direction. The matrix after the attention can pick out whatever the answer needs, so the two matrices are a freedom, not a must. **Refuted if** it is more than 3 points worse with its best rate.
+
 **Result:** open.
