@@ -5199,7 +5199,20 @@ So when a shape is 10 px larger, the box only gets 7.3 px larger with 1,024 unit
 
 So the pull is there in every single box. But small shapes get boxes that are even larger than the pull alone makes them.
 
-**Result:** tests 2 to 5 are done. Open: test 1.
+**Test 1, the curve (December 27, 2026, 4:55 AM), confirmed.** 1,024 units, three trainings each:
+
+| Dropout | With 1e-3 | With its own best rate |
+|---|---:|---:|
+| 0% | 98.5% (98.4, 98.6, 98.4) | 98.6% (98.5, 98.7, 98.7), 3e-4 |
+| 10% | 96.9% (97.3, 97.2, 96.1) | 98.0% (98.1, 98.1, 97.8), 3e-3 |
+| 25% | 92.6% (92.7, 92.6, 92.4) | 92.6% (92.9, 92.1, 92.9), 3e-3 |
+| 50% | 66.6% (67.4, 66.1, 66.3) | the same, 1e-3 |
+
+- 10% lands inside 96.5 to 98% and 25% inside 90 to 94% with both rates, and the own rate changes them by at most 1.1 points. That is less than the three trainings with 10% differ (1.2), so a curve may show all four points with 1e-3.
+- The loss grows much faster than the dropout: 10% costs 1 to 2 points, 25% costs 6, 50% costs 32. Test 4 shows why, the limit makes a jump out of a gradual loss.
+- The pull hardly depends on the rate either: 0.94 with 10% and 0.87 with 25% at 3e-3, against 0.93 and 0.87.
+
+**Result:** all five tests are done. Dropout makes the numbers of the boxes wobble, the network answers with boxes that are pulled towards a medium size, and the fewer units there are, the stronger it gets. Dropout in front of only some of the outputs costs little (2 and 5 points), in front of all of them 32, because then many boxes fall below the limit of 0.5, and doubles don't get removed anymore.
 
 ## 135. Does DETR need two matrices for the key and the value?
 
