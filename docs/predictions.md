@@ -5349,6 +5349,20 @@ Within the small shapes, where the size is always the same, the distance also gr
 
 **Learning rates, added before any result, asked by the video session and the session that reviews the videos:** 1e-3 is the best rate for up to 10 small shapes, but nobody knows that for the three new sets. So each version also gets 3e-4 and 3e-3 with seed 1, and the separate images decide. If another rate wins or is within 3 points, it gets three trainings, too.
 
+**Up to five small shapes, 12 to 20 px (December 27, 2026, 9:20 AM),** 1e-3, three trainings each, 1,000 test images:
+
+| Completely correct | With self-attention | Without | Distance |
+|---|---:|---:|---:|
+| Up to 5 shapes, 20 to 90 px (known, a center within 8 px) | 95.5% | 93.3% | 2 |
+| Up to 5 shapes, 12 to 20 px (within 6 px) | **94.6%** (94.6, 94.0, 95.3) | **85.5%** (88.1, 83.4, 85.1) | **9** |
+| Up to 10 shapes, 12 to 20 px (known) | 88.0% | 69.9% | 18 |
+
+- 9 points, inside my 5 to 12. So the step from 2 to 18 comes from both: the shapes get smaller, and there are more of them.
+- On 3,000 new images, by the number of shapes from 1 to 5: with self-attention 99.9, 98.7, 97.0, 93.6 and 81.6%, without 98.4, 94.1, 84.8, 76.4 and 62.1%.
+- *The finer score:* the found centers are 0.41 px off with self-attention and 0.28 px without. If a center has to be within 1 px, the version without it is even ahead (75.1 against 78.5%). Within 2 px it is 90.1 against 84.0%.
+- *The shared questions,* counted by the video session (300 images, the first two trainings of each): 26 and 19% of the shapes share a question with self-attention, 12 and 16% without. Of those, 5 and 5% are missed with it, 15 and 19% without. With large shapes, sharing cost about 11% in both. So small shapes don't share more often than large ones by much, but sharing costs three times as much without self-attention.
+- *Not final:* 3e-4 and 3e-3 are running for both.
+
 **Result:** open.
 
 ## 137. Where does one matrix for key and value fall apart?
