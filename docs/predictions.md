@@ -4859,6 +4859,10 @@ From scratch, I had expected that dropout helps by 1 to 4 points. So far it does
 **The best rate without dropout, and less dropout (December 26, 2026),** 1,024 units, seed 1, separate images: 98.1, 99.3, 98.4 and 98.8% with 1e-4, 3e-4, 1e-3 and 3e-3. So 3e-4 is the best, and the three trainings of the table above get repeated with it. 98.5% above is with 1e-3. All four are within 1.2 points, so the rate hardly matters without dropout.
 With 1,024 units and 25% dropout: 92.7% (95.0 with doubles removed in the best way), one training. I expected 80 to 91%, so it costs less than I thought: 98.4, 97.3, 92.7 and 66.6% with 0, 10, 25 and 50%, all with 1e-3.
 
+*The four networks of test 4 again (December 26, 2026),* on the 3,952 test photos that no learning rate is chosen on, and on 2,000 of their own training photos, mAP, one training each: starting from ImageNet 58.5 with dropout (own photos 77.1) and 59.2 without (78.7), from scratch 39.3 (48.4) and 40.7 (51.8). So from scratch, neither of them knows its own photos well after 15,000 steps. They need the longer training that is planned.
+
+**Taken out of the plan of 127 (December 26, 2026, 7 PM):** the version with 1,024 units and 50% dropout with 240,000 steps. It would have taken eight more hours, and it only shows how far our own mistake can be trained away. I stopped it after two hours, without having seen a score. The best version with 240,000 steps waits until there is room.
+
 **Result:** open: 1,024 units without dropout at 3e-4 (seeds 2 and 3), 4,096 units without it, and tests 2, 4, 5 and 6.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
