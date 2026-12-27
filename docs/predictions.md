@@ -5378,12 +5378,12 @@ Within the small shapes, where the size is always the same, the distance also gr
 
 **Up to 10 larger shapes, 24 to 40 px (December 27, 2026, 10:21 AM),** 1e-3, three trainings each, 1,000 test images: with self-attention **93.3%** (93.9, 93.6, 92.3), without **84.4%** (84.7, 87.0, 81.5). A distance of 9 points; I expected 10 to 18.
 
-| Distance between with and without | Large shapes | 12 to 20 px |
+| Distance between with and without | 24 to 40 px | 12 to 20 px |
 |---|---:|---:|
-| Up to 5 shapes | 2 (20 to 90 px) | 9 |
-| Up to 10 shapes | 9 (24 to 40 px) | 18 |
+| Up to 5 shapes | running | 9 |
+| Up to 10 shapes | 9 | 18 |
 
-- So the size and the number bring about the same: smaller shapes cost 7 to 9 points more, twice as many cost 7 to 9 points more. "The number more than the size", as I expected, isn't what happens. The two large sets don't have the same sizes, up to five with 24 to 40 px is still running.
+- With up to 10 shapes, the smaller size doubles the distance. With 12 to 20 px, twice as many shapes double it, too. How much the number does with 24 to 40 px is open until up to five is finished. The 2 points for up to five shapes above are with 20 to 90 px, so they don't belong into this table.
 - On 3,000 new images with exactly 5 and 10 shapes: with self-attention 98.1 and 74.4%, without 89.2 and 59.0%.
 - *The finer score:* the found centers are 0.25 px off with self-attention and 0.21 px without. If a center has to be within 1 px, it is 76.6 against 74.1%, within 2 px 87.2 against 81.7%.
 - *Not final:* 3e-4 and 3e-3 are running for both.
@@ -5445,7 +5445,7 @@ With 128 numbers, the new code starts and calculates exactly like the normal att
 | 1,032 | 4 numbers: 38.1% | 8 numbers: **89.0%** |
 
 - At the same size, two matrices are never ahead by more than 0.4 points, so "refuted if two matrices are 5 points ahead" doesn't happen. But my "less than 3 points everywhere" is wrong for the smallest size: there, one matrix with 8 numbers is 51 points ahead of two with 4. So if there are only a few weights, one longer shared vector is better than two short ones.
-- *The finer score* says a bit more: from 64 down, the overlap with one matrix is always lower, by 0.01 to 0.05. With 128 numbers it is the same.
+- *The finer score* says a bit more: from 64 down, the overlap with one matrix is always lower, by 0.01 to 0.05. With 128 numbers it is the same. At the same size, two with 32 numbers have 0.893 and one with 64 has 0.879, two with 8 have 0.850 and one with 16 has 0.848. So "about level, and far apart only at the smallest size" is as much as these single trainings show.
 - *Not final:* two more trainings for 4, 8 and 16 are running, then 3e-4 and 2e-3.
 
 **Result:** open.
