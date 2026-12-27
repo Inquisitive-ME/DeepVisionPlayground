@@ -5433,6 +5433,18 @@ Within the small shapes, where the size is always the same, the distance also gr
 - *The finer score:* the found centers are 0.25 px off with self-attention and 0.21 px without. If a center has to be within 1 px, it is 76.6 against 74.1%, within 2 px 87.2 against 81.7%.
 - *Not final:* 3e-4 and 3e-3 are running for both.
 
+**Up to five larger shapes, 24 to 40 px (December 27, 2026, 1:11 PM),** 1e-3, three trainings each: with self-attention **97.4%** (97.8, 97.8, 96.5), without **92.1%** (92.8, 91.5, 91.9). 5 points, inside my 2 to 6. With that, all four fields have the same settings:
+
+| Completely correct, with / without self-attention | 24 to 40 px | 12 to 20 px |
+|---|---:|---:|
+| Up to 5 shapes | 97.4 / 92.1%, distance **5** | 94.6 / 85.5%, distance **9** |
+| Up to 10 shapes | 93.3 / 84.4%, distance **9** | 88.0 / 69.9%, distance **18** |
+
+- So the size and the number do about the same: shapes half as large nearly double the distance, and twice as many shapes do, too. Both together make it more than three times as large. *"The number more than the size"* is not what happens. "Refuted if up to five small shapes have a distance of 15 points or more" doesn't happen either.
+- On 3,000 new images with exactly five shapes of 24 to 40 px: 91.0 with and 81.3% without self-attention.
+- *The finer score:* the found centers are 0.35 px off with self-attention and 0.24 px without. If a center has to be within 1 px, the version without it is ahead (77.7 against 84.9%), within 2 px they are level (91.2 and 90.4%).
+- *The other rates,* one training each so far, on the separate images, with / without self-attention: up to five larger 3e-4 97.4 / 86.7, 3e-3 98.5 / 90.7%. Up to ten larger 3e-4 88.5 / 76.4, 3e-3 94.2 / 84.6%. Up to five small 3e-4 93.7 / 84.5, 3e-3 97.5 / 85.7%. 3e-3 is within 3 points or ahead everywhere, so it gets three trainings in all three sets, and 1e-2 one training in the two where it is ahead with self-attention.
+
 **Result:** open.
 
 ## 137. Where does one matrix for key and value fall apart?
