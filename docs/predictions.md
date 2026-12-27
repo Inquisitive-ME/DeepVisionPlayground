@@ -5704,7 +5704,7 @@ So a tip votes for triangle because it is a thin place. A straight side votes fo
 
 ## 142. Is a random hue random enough?
 
-**Written:** December 27, 2026, 2:12 PM, before these trainings. For the video about the cat with the skin of an elephant. The question and the guess come from the session that reviews the videos.
+**Written:** December 27, 2026, 2:10 PM, before these trainings. For the video about the cat with the skin of an elephant. The question and the guess come from the session that reviews the videos.
 
 **Known:** in the training images, the color and the pattern on the shape both give the category away (rectangle dark red and striped, circle yellow and dotted, triangle blue and checkered). With a random hue, saturation and brightness and with a random pattern (fix "all"), our small network from scratch still doesn't go by the shape: if shape, color and pattern say three different things, it follows the shape in 37%, the color in 44% and the pattern in 19% (three trainings: 45, 34, 34% shape). Pretrained networks get 100%. Where neither color nor pattern has anything to do with the category, the same network gets 84% (89, 94, 70). All with 1,500 steps, which is short.
 
@@ -5716,4 +5716,20 @@ So a tip votes for triangle because it is a thin place. A straight side votes fo
 **I expect** 70 to 92% shape with any color, so the guess is correct. The brightness alone gives the category in 45 to 60% after the random hue, and in at most 36% with any color. With ten times the steps, "all" gets better, too, to 55 to 85% shape, but stays behind any color (at least 90%).
 **Refuted for my part** if "all" with ten times the steps is level with any color (within 3 points). Then the training was only too short, and the lesson would be a different one.
 
-**Result:** open.
+**Result (December 27, 2026, 2:24 PM),** if shape, color and pattern say three different things, the network follows:
+
+| | Steps | Shape | Color | Pattern |
+|---|---:|---:|---:|---:|
+| Random hue ("all") | 1,500 | 37% (45, 34, 34) | 44% | 19% |
+| Completely random color | 1,500 | **79%** (84, 69, 84) | 11% | 10% |
+| Random hue ("all") | 15,000 | **99.3%** (99.6, 98.3, 99.9) | 0.5% | 0.2% |
+| Completely random color | 15,000 | **100%** in all three | 0% | 0% |
+
+One training each with other rates, 1,500 steps: random hue 37% (3e-4) and 35% (3e-3), any color 64 and 94%.
+- *The reviewer's guess is correct:* after the random hue, the brightness alone still gives the category in 59% (33% is guessing), with any color in 33%. After the short training, that makes the difference between 37 and 79%.
+- *But the training was too short.* With ten times the steps, the random hue gets 99%, 0.7 points behind any color. That is within the 3 points I had set, so my "stays behind" is refuted, and "all" at 55 to 85% is, too. A hint that is only correct most of the time is learned first, and the shape, which is always correct, wins later.
+- So the 37% say nothing about the augmentation. They only show an early moment of the training.
+
+**Next, written before the start (2:27 PM):** two other results with 1,500 steps could depend on the length as well. *5% of the images with random hints* (shape 12% so far): there, color and pattern are correct in 97% and the shape always, so I expect more shape after 15,000 steps, 40 to 85%. *The ladder* (take away the hint that the network follows most, again and again; for this network color, then size, then pattern, then place): the hints are always correct there, so nothing pushes the network towards the shape. I expect the same order, and at least 98% shape once no hint is left (84% so far).
+
+**Result for these:** open.
