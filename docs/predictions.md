@@ -3990,7 +3990,31 @@ but behind on average of three (79.5 against 79.7%). So both are level, and the 
 - *Random filters:* the rates 0.3 and 1 are level on the held back photos (83.24 and 83.20% with seed 1), so both get three trainings. With seed 1 they have 54 and 57% shape bias, and 80.9 and 80.7% on normal photos, 0.8 and 1.1 points less.
 - Larger crops are left out with ResNet-50. They could only have been a control.
 
-**Result:** open: ResNet-50 with random filters, painting styles.
+**ResNet-50 with random filters (December 27, 2026, 2 PM),** both rates with three trainings. On the held back photos, 1 is ahead of 0.3 on average (83.4 against 82.5%), so it counts:
+
+| Learning rate | Normal photos | Shape bias | Cat test: shape correct | texture correct |
+|---:|---:|---:|---:|---:|
+| **1** | **80.9%** (80.7, 81.1, 80.8) | **55.7%** (57.4, 53.5, 56.2) | 31% (31.6, 30.2, 30.1) | 24% |
+| 0.3 | 80.5% (80.9, 79.5, 80.9) | 55.8% (53.9, 58.8, 54.6) | 30% (29.1, 31.3, 30.3) | 24% |
+
+- *Random filters count as "both" with ResNet-50, too:* 0.9 points less on normal photos, and 1 is allowed. That is close again. With 0.3, the rate that one training had chosen, it would have missed (1.3 less).
+
+**All arms with ResNet-50, each with its best rate (always 1), three trainings:**
+
+| | Normal photos | Shape bias | Cat test: shape correct | texture correct | "Both" |
+|---|---:|---:|---:|---:|---|
+| Normal | 81.8% | 36% | 20% | 37% | |
+| Color | 82.1% | 46% | 26% | 31% | no |
+| Color and amplitudes | 82.1% | 49% | 31% | 32% | just missed (49.2%) |
+| Swapped amplitudes | 81.4% | 50% | 32% | 32% | just made it (50.4%) |
+| Random filters | 80.9% | 56% | 31% | 24% | yes |
+| Color, noise, blur and larger crops | 80.1% | 66% | 38% | 19% | no, 1.7 points less |
+
+- The same two single arms pass with both networks, random filters and swapped amplitudes. I had expected none of the single ones.
+- In the cat test, the three around the line are level: 31 to 32% of the cats by shape instead of 20%. Random filters only make the network follow the texture less often (24 instead of 32%), not the shape more often. So the shape bias alone looks better than what the network can really do.
+- More than two out of three cats with another skin are still not called a cat by any of them, except for the last one with 38%, and that one pays with normal photos.
+
+**Result:** finished, except for the painting styles, which still need paintings that may be used.
 
 ## 118. ImageNet or COCO: do the photos decide what a network goes by?
 
