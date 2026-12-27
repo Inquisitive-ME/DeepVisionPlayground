@@ -5526,7 +5526,7 @@ With 128 numbers, the new code starts and calculates exactly like the normal att
 
 ## 141. How does the small network tell a triangle from a rectangle?
 
-**Written:** December 27, 2026, 10:50 AM, for a Short the project's owner asked for. Their question: what does a triangle look like for the network, is it the points that make it a triangle, and is there some calculation with the circumference?
+**Written:** December 27, 2026, 10:43 AM, for a Short the project's owner asked for. Their question: what does a triangle look like for the network, is it the points that make it a triangle, and is there some calculation with the circumference?
 The three networks with 98,000 parameters from the video "My Neural Network Thinks This Circle Is a Triangle" (`coord_avg_l1_s1` to `s3`). Every cell of the last layer votes for a shape, and the answer is the average of all votes.
 
 **What I saw this morning, before any prediction** (20 to 40 shapes per step, so these are only observations): cutting the tips off a triangle mostly gives a rectangle. A square that is pushed into a sharp rhombus mostly becomes a triangle. Four shapes with the same area and the same circumference get different answers. The score for triangle minus the score for circle alone puts 95 to 97% of new shapes into the correct category, with the rectangles in the middle.
@@ -5544,5 +5544,7 @@ The three networks with 98,000 parameters from the video "My Neural Network Thin
 7. *One number:* triangle minus circle alone gets at least 93% of 900 new normal shapes correct.
 
 **Refuted:** the idea of one scale, if the drop never gets above 25% rectangles. "It goes by the tips", if 1 or 4 fails in two of the three networks.
+
+**Added at 10:50 AM, after the first results and before this one:** a sharp rhombus is also a thin shape, and it is already known that thin lines count as triangles for these networks. So a control: a long rectangle with the same area and the same circumference as each rhombus, with four corners of 90 degrees and no tip. If it turns into a triangle as well, then being thin is enough, and the tips of the rhombus prove nothing. *I expect* at 20 degrees (a rectangle about 10 times as long as wide) at least 50% triangles.
 
 **Result:** open.
