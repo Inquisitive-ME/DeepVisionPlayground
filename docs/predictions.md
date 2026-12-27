@@ -5011,7 +5011,7 @@ So it does what the paper made it for: it helps the small shapes, 11 points for 
 | No dropout | 3e-4 | 60.7% (59.8, 61.0, 61.3) | 99.8% in all three |
 
 - Confirmed: with few images, dropout helps, by 6.7 points (2 to 8 expected). Without it, the network knows its own images by heart. With 100,000 images, it was the other way around (96.1% with, 98.2% without).
-- The convolution at the end is far ahead of both (97.4% with one training, 3e-3), seeds 2 and 3 are running.
+- The convolution at the end is far ahead of both, much more than the 3 points I expected: 95.5% (97.4, 95.4, 93.7) with 3e-3. *Not final (4:45 AM):* with seed 1, three rates were level on the separate images (97.1, 96.5 and 97.1% with 3e-4, 1e-3 and 3e-3), so the two lower ones get three trainings, too, and the average decides.
 
 **Result:** tests 1, 2, 3 and 6 are done. Open: test 4, and the convolution in test 5.
 
