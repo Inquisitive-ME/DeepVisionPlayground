@@ -1837,7 +1837,21 @@ diverse images, 3,000 diverse among 97,000 similar ones, 10,000 diverse among 90
 
 **Refuted if** one of the designs gets more than 80% with 3% diverse images and no random hue. Then the design does protect.
 
-**Result:** open.
+**Result (December 27, 2026, 12:25 PM),** three trainings each, shapes correct on new, diverse images. The averaging network, the dense layers and the heatmap have their own best learning rates, the dense layers with the category counting ten times only the first one (0.001):
+
+| | Averaging | Dense layers | Dense, category counts 10 times | Heatmap |
+|---|---:|---:|---:|---:|
+| 10,000 diverse | 99.8% | 94.9% | 88.6% | 98.4% |
+| 10,000 diverse, 90,000 similar | 94.8% | 80.5% (92.6, 71.0, 77.9) | 51.6% | 96.2% |
+| 3,000 diverse, 97,000 similar | 65.1% | 44.3% | 41.9% | 64.2% (51.3, 69.7, 71.8) |
+| blue rectangles there | 10% | 5% | 2% | 9% |
+| the same, random hue | 100% | 99.6% | 99.8% | 100% |
+
+- *All designs take the shortcut:* yes, all are below 70%, and below 15% on blue rectangles. Not refuted, no design protects.
+- *10% diverse images:* yes, the dense layers are 14 points behind, the heatmap is within 5 points (1.4 ahead).
+- *Random hue:* yes, for all.
+- *10,000 diverse only:* yes, the dense layers are the worst, below 97%.
+- With the first learning rate for all, the dense layers had looked twice as bad with 10% diverse images (43.7%).
 
 ## 58. Label smoothing: does the first trick from the papers help here?
 
