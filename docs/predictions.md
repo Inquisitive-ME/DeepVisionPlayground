@@ -5114,3 +5114,14 @@ Known, normal, 1e-3: 95.5% of the images completely correct (96.0, 94.3, 96.2), 
 - The best rate of the shared matrix is 1e-3 (3e-4: 90.5% on the separate images, 2e-3: 92.0%, one training each).
 - The normal network with 2e-3: 95.8% on the test images and 95.3% on the separate ones, one training, the same as seed 1 with 1e-3 (95.3%). So it gets two more trainings, too. That can move the first row by a few tenths, but not the conclusion.
 - What it says: this task doesn't need two matrices. What it doesn't say: that the key and the value do the same thing. They still get used differently, and the matrix after the attention can still pick out of the shared vector what the answer needs. It's only tested with this small network, with up to five shapes.
+
+**How one vector does both jobs (December 27, 2026, test by the video session, checked again with a second way of filling the gap).** For every head, the 32 numbers get turned so that the first directions are the ones the queries read the most. Then 8 of the 32 get taken out of the value only, in all three layers, and set to the average of what the queries normally get. 1,500 separate images, completely correct, three trainings:
+
+| Taken out of the value | Completely correct |
+|---|---:|
+| Nothing | 96.1% (96.9, 96.1, 95.2) |
+| The 8 least read | 92.7% (92.5, 92.0, 93.6) |
+| 8 random ones | 7.1% (8.3, 8.7, 4.3) |
+| The 8 most read | 0.1% (0.1, 0.3, 0.0) |
+
+So the numbers that the queries read to find a cell are the same ones that the value needs the most. There aren't two separate parts. My reason above, that the matrix after the attention picks out the other part, is not what happens here. It's the trained network with a part taken out, so it shows what it uses, not what it would need if it were trained that way.
