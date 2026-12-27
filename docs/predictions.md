@@ -5761,3 +5761,22 @@ One training each with other rates, 1,500 steps: random hue 37% (3e-4) and 35% (
 - Training 1 of every step and of the random hue was run once more with 68 points on the way. With the random hue, the network first follows the color (56% after 100 steps, 47% after 700) and then the shape (56% after 1,500, 93% after 5,000, 99% after 10,000).
 
 **Result:** finished.
+
+## 143. Is one matrix still enough with more shapes, and which two can be merged in the self-attention?
+
+**Written:** December 27, 2026, 3:15 PM, before these trainings. The project's owner likes the finding of 135 and 137 (key and value from one matrix cost nothing at the usual length) and asked if more trainings would dig deeper. The tests are suggested by the session that reviews the videos.
+
+**Known,** three trainings each, completely correct: two matrices against one in the attention to the cells, up to five shapes, 95.5 and 95.4%. With the normal network, up to 10 shapes (12 to 20 px) 88.0% (89.8, 83.8, 90.5) at 1e-3, and up to 30 shapes 84.0% (88.0, 88.3, 75.8) at 3e-3.
+
+**Test.** DETR with a loss after every layer, 100,000 images, 15,000 steps, everything as in 123. Each version changes one thing in all three layers and has 49,536 fewer learned numbers:
+- *Cells, key = value:* the same as 135, now with up to 10 and up to 30 shapes.
+- *Self-attention, key = value.*
+- *Self-attention, query = key.* Then the score of question A for B is the same number as the one of B for A (before the softmax).
+
+Up to 10 shapes for all three, 1e-3 with three trainings, 3e-4 and 3e-3 with one. If one of them is ahead or within 3 points, it gets three, too. Up to 30 shapes for the first one, 3e-3 with three trainings, 1e-3 with one. Always both scores, completely correct and the distance of the centers. The other two follow with up to 30 shapes if there is time.
+
+**The reviewing session expects:** key = value costs nothing in the self-attention, query = key costs a lot with many shapes, because it is harder for only one of two questions to give up. Refuted if query = key is within 2 points with up to 10 shapes.
+**I expect:** cells, key = value within 2.5 points with up to 10, and 0 to 6 points behind with up to 30. Self-attention, key = value within 2.5 points. Query = key 1 to 7 points behind, less than without any self-attention (18 points): the softmax divides every row by its own sum, so two questions can still treat each other differently.
+**Refuted** for "one matrix is enough", if it is more than 3 points behind with up to 10 or up to 30 shapes, with its best rate.
+
+**Result:** open.
