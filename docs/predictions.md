@@ -5545,6 +5545,19 @@ With 128 numbers, the new code starts and calculates exactly like the normal att
 - *Same size:* two with 32 numbers 96.3% (overlap 0.896), one with 64 95.5% (0.885). Two with 8 90.8%, one with 16 92.9% or more. Two with 4 44.1%, one with 8 86.3%.
 - Still to come: 2e-3 with three trainings for 4, 8 and 16, 4e-3 with one, and 2e-3 for 32 and 64.
 
+**Three trainings with both rates (December 27, 2026, 2:53 PM),** completely correct on the test images (separate images), overlap of the boxes:
+
+| Numbers | Two matrices, 1e-3 | 2e-3 | One matrix, 1e-3 | 2e-3 |
+|---:|---|---|---|---|
+| 16 | **95.2%** (95.1), 0.89 | 94.5% (93.7) | 93.4% (92.7), 0.86 | **93.6%** (93.1), 0.86 |
+| 8 | **90.8%** (90.4), 0.84 | 90.7% (89.9) | **86.3%** (85.2), 0.79 | 80.2% (79.2) |
+| 4 | **52.9%** (51.8), 0.63 | 43.3% (42.6) | **43.2%** (42.0), 0.61 | 32.0% (31.1) |
+
+- The higher rate is not better: level at 16, level or worse at 8 and 4. That one matrix with 16 numbers looked level with two at 2e-3 (95.4%) was one lucky training, the others got 89.9 and 95.6%.
+- So with the best rate for each: 16 is 95.2 against 93.6%, 8 is 90.8 against 86.3%, 32 is 96.3 against 94.6%, 64 and 128 are level. At 4, single trainings go from 24 to 71%, so nobody can say which one is ahead.
+- *At the same size:* two with 32 against one with 64 96.3 and 95.5%, two with 8 against one with 16 90.8 and 93.6%, two with 4 against one with 8 52.9 and 86.3%.
+- 4e-3 is only needed for 16 now, and 2e-3 for 32 and 64, one training each. Both are still to come.
+
 **Result:** open.
 
 ## 138. Do our conclusions about DETR still hold after sixteen times the training?
