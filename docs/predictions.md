@@ -5119,7 +5119,7 @@ Known, normal, 1e-3: 95.5% of the images completely correct (96.0, 94.3, 96.2), 
 
 | Taken out of the value | Completely correct |
 |---|---:|
-| Nothing | 96.1% (96.9, 96.1, 95.2) |
+| Nothing | 96.0% (96.9, 96.1, 95.2) |
 | The 8 least read | 92.7% (92.5, 92.0, 93.6) |
 | 8 random ones | 7.1% (8.3, 8.7, 4.3) |
 | The 8 most read | 0.1% (0.1, 0.3, 0.0) |
