@@ -3963,7 +3963,20 @@ but behind on average of three (79.5 against 79.7%). So both are level, and the 
 - What stays true for both networks: color and amplitudes brings 11 to 14 points more of the cats by shape and costs nothing on normal photos. What doesn't: that it passes the line.
 - Next: swapped amplitudes alone and random filters. Both passed with ResNet-18, but with 0.5 and 0.7 points less on normal photos.
 
-**Result:** open: ResNet-50 with the other four arms, painting styles.
+**ResNet-50, swapped amplitudes and color (December 27, 2026, 10:41 AM), three trainings each.** The best learning rate is 1 for both, with 0.3 and 3 below it on the held back photos (82.8, 84.1, 80.4% and 84.0, 84.8, 82.9%, seed 1):
+
+| | Normal photos | Shape bias | Cat test: shape correct | texture correct |
+|---|---:|---:|---:|---:|
+| Normal (from above) | 81.8% | 36% | 20% | 37% |
+| Swapped amplitudes | 81.4% (81.2, 81.8, 81.3) | **50.4%** (49.1, 50.3, 51.9) | **32%** (32.5, 31.2, 32.9) | 32% |
+| Color | **82.1%** (82.0, 82.1, 82.3) | 46% (45.4, 46.2, 46.4) | 26% (25.7, 26.9, 26.5) | 31% |
+
+- *Swapped amplitudes counts as "both" with ResNet-50, too,* by the rule from the start: at least 50% shape bias, 0.3 points less on normal photos. But it is very close, 50.4%, and one of the three trainings is below the line. Color and amplitudes together missed it with 49.2%. So the two are level, and the line runs right between them.
+- *Color* alone does not reach the line with either network (46% in both), and costs nothing on normal photos.
+- *Random filters:* the rates 0.3 and 1 are level on the held back photos (83.24 and 83.20% with seed 1), so both get three trainings. With seed 1 they have 54 and 57% shape bias, and 80.9 and 80.7% on normal photos, 0.8 and 1.1 points less.
+- Larger crops are left out with ResNet-50. They could only have been a control.
+
+**Result:** open: ResNet-50 with random filters, painting styles.
 
 ## 118. ImageNet or COCO: do the photos decide what a network goes by?
 
