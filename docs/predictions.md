@@ -5480,6 +5480,22 @@ With 128 numbers, the new code starts and calculates exactly like the normal att
 - *The finer score* says a bit more: from 64 down, the overlap with one matrix is always lower, by 0.01 to 0.05. With 128 numbers it is the same. At the same size, two with 32 numbers have 0.893 and one with 64 has 0.879, two with 8 have 0.850 and one with 16 has 0.848. So "about level, and far apart only at the smallest size" is as much as these single trainings show.
 - *Not final:* two more trainings for 4, 8 and 16 are running, then 3e-4 and 2e-3.
 
+**More trainings and other learning rates, in between (December 27, 2026, 1:05 PM),** completely correct on the test images (separate images), n is the number of trainings:
+
+| Numbers | Two matrices, 1e-3 | 2e-3 | One matrix, 1e-3 | 2e-3 |
+|---:|---|---|---|---|
+| 64 | **95.1%** (95.3), n=3 | | **95.5%** (95.1), n=3 | |
+| 32 | **96.3%** (96.0), n=3 | | **94.6%** (94.3), n=3 | |
+| 16 | 95.3% (95.2), n=2 | 94.9% (94.0), n=1 | 92.9% (91.9), n=2 | 95.4% (95.1), n=1 |
+| 8 | 90.8% (90.4), n=3 | 91.0% (91.1), n=1 | 86.3% (85.2), n=3 | 79.9% (78.5), n=1 |
+| 4 | 44.1% (43.1), n=2 | 34.5% (33.3), n=1 | 52.9% (50.4), n=2 | 54.3% (52.5), n=1 |
+
+- 3e-4 is clearly worse for 4, 8 and 16, with both.
+- At 8 numbers, one matrix is 4.5 points behind at 1e-3: 89.0, 87.3 and 82.6 against 93.1, 86.9 and 92.4%. They overlap by one training. With two trainings each it had looked like 2 points.
+- At 16, one matrix is only level with its own learning rate (2e-3, one training so far).
+- *Same size:* two with 32 numbers 96.3% (overlap 0.896), one with 64 95.5% (0.885). Two with 8 90.8%, one with 16 92.9% or more. Two with 4 44.1%, one with 8 86.3%.
+- Still to come: 2e-3 with three trainings for 4, 8 and 16, 4e-3 with one, and 2e-3 for 32 and 64.
+
 **Result:** open.
 
 ## 138. Do our conclusions about DETR still hold after sixteen times the training?
