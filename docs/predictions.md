@@ -4556,7 +4556,10 @@ If 3e-4 is better for one of them on the separate images, that version gets seed
 
 So self-attention is worth 12 points with up to 100 shapes, without an overlap. With 1e-3 it had looked like 16. With the short training it is 4 points (58.9 and 55.2%), and there the trainings overlap. So here, longer training makes the difference larger, not smaller: the short training leaves so many other mistakes that the ones from missing self-attention don't show.
 
-**Result:** open: 60,000 steps with 3e-4 for up to 10 shapes. Up to 30 and up to 100 shapes are finished.
+**Up to 10 shapes, 60,000 steps with 3e-4 (December 26, 2026, 11:01 PM), seed 1:** 92.8% with self-attention (separate images 94.0), 72.3% without (72.8). With 1e-3, seed 1 had 86.0 (86.1) and 67.0% (69.4), and all three trainings on average 89.8 (90.2) and 73.8% (75.3). So with the same seed, 3e-4 is ahead for both, but against the average of three only with self-attention.
+In 129, one lucky training had just chosen the wrong rate for us. So both versions get seeds 2 and 3 with 3e-4, not only the better one, and the average of three on the separate images decides. *Written before the start:* I expect 90 to 94% with self-attention and 71 to 77% without.
+
+**Result:** open: seeds 2 and 3 of 60,000 steps with 3e-4 for up to 10 shapes. Up to 30 and up to 100 shapes are finished.
 
 ## 124. Does the square root help the first YOLO on its own?
 
@@ -4802,6 +4805,8 @@ With its own rate, each of the four gets 93.6 to 95.1%. So neither more numbers 
 **The YOLO grid with 16 x 16 cells there (December 26, 2026), 3e-3, 0.19 million parameters, one training each,** 60,000 steps: 93.1% with 100,000 images, 90.1% with 1,600,000. With 100,000, it gets 99.8% of its own training images with five shapes correct. That more images make it worse is one training each and not explained yet; with 1,600,000 it gives 1.5% of the shapes two answers, with 100,000 only 0.6%.
 
 DETR with 1,600,000 images and 60,000 steps gets 93.1%, and with 100,000 images it was 92% (three trainings). So sixteen times the images bring DETR nothing yet, and it gets no more of its own training images correct than new ones: it needs longer training. The dense layers gain 20 points from the same step (65 to 85%). The distance is 8 points there instead of 19 after the normal training.
+
+**The dense layers with the most of everything (December 26, 2026, 10:29 PM), one training:** 1,600,000 images and 240,000 steps, 91.2% of the images with five shapes completely correct (separate images 89.6, own training images 94.2). I expected 89 to 94%. So with sixteen times the images and sixteen times the training they go from 65 to 91%, still 4 points behind what DETR gets with 100,000 images and the same training (95.5%, one training).
 
 **Result:** open.
 
