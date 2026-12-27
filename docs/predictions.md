@@ -5102,6 +5102,19 @@ So it does what the paper made it for: it helps the small shapes, 11 points for 
 - **Not final:** for the version with dropout, the rates were chosen with one training, and the second best was close (first 1,000 photos: 42.6 against 41.0 from scratch, 61.2 against 59.6 from ImageNet). From scratch, the three trainings at 1.5e-3 have only 38.4 on average there, less than the one with 5e-4. So the second rate gets three trainings, too, and the average decides.
 - After 15,000 steps, none of the networks from scratch knows its own photos well (42 to 49). So this doesn't answer yet if dropout helps once they do. That is what the training with 45,000 steps is for, and it waits for the new choice of the rate.
 
+**Test 4 with the second rate (December 27, 2026, 1:06 PM):** both rates of the version with dropout have three trainings now, and the average on the first 1,000 photos decides (from scratch 41.8 at 5e-4 against 38.4 at 1.5e-3, from ImageNet 60.4 at 1.7e-4 against 60.1 at 5e-4). mAP on the other 3,952 photos:
+
+| | Rate | New photos | Its own training photos |
+|---|---:|---:|---:|
+| Starting from ImageNet, 50% dropout | 1.7e-4 | 58.2 (58.3, 57.8, 58.5) | 76.8 |
+| Starting from ImageNet, no dropout | 1.7e-4 | **60.1** (59.7, 60.5, 60.2) | 80.4 |
+| From scratch, 50% dropout | 5e-4 | **39.5** (39.3, 40.0, 39.3) | 50.0 |
+| From scratch, no dropout | 5e-4 | 38.6 (40.7, 38.6, 36.4) | 49.2 |
+
+- *From scratch, the order turned around:* no longer 3 points behind, but 1 point ahead, with trainings that overlap. So they are level after 15,000 steps. The first choice of the rate was one lucky training again (42.6 on the first 1,000 photos, the two others brought the average to 38.4).
+- *From ImageNet, dropout still costs 2 points,* without an overlap. I had expected less than 1.5, so that guess is just missed.
+- Three times as long from scratch (45,000 steps) starts now, with these rates. One training with 5.6e-5 checks whether 1.7e-4 is at the edge.
+
 **Test 6, 256 units (December 27, 2026, 3 AM), final,** 100,000 images, 15,000 steps, three trainings each:
 
 | 256 units | Rate | Everything correct, test images | Doubles removed in the best way | Overlap |
