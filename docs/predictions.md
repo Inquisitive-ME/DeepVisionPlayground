@@ -4822,6 +4822,19 @@ DETR with 1,600,000 images and 60,000 steps gets 93.1%, and with 100,000 images 
 
 **The dense layers with the most of everything (December 26, 2026, 10:29 PM), one training:** 1,600,000 images and 240,000 steps, 91.2% of the images with five shapes completely correct (separate images 89.6, own training images 94.2). I expected 89 to 94%. So with sixteen times the images and sixteen times the training they go from 65 to 91%, still 4 points behind what DETR gets with 100,000 images and the same training (95.5%, one training).
 
+**DETR with the most of everything, and the dense layers in between (December 27, 2026), one training each,** 240,000 steps, images with five shapes completely correct (separate images; its own training images):
+
+| Images | Dense layers | DETR (20 questions) |
+|---:|---:|---:|
+| 100,000 | 70.4% (69.4; 99.1) | 95.5% (94.2; 99.1) |
+| 400,000 | 87.1% (83.1; 97.6) | running |
+| 1,600,000 | 91.2% (89.6; 94.2) | **97.2%** (96.7; 98.0) |
+
+- DETR: 97 to 98.5% expected, so yes, at the lower end. Of all test images, it gets 99.1% completely correct, the dense layers 96.9%.
+- The distance shrinks from 25 points with 100,000 images to 6 with 1,600,000 (4 to 9 expected). DETR stays ahead everywhere so far, and never by less than 2 points.
+- With 240,000 steps, sixteen times the images bring the dense layers 21 points, and DETR 2. So the dense layers need the images a lot more.
+- One training each, and the learning rates were chosen with 60,000 steps. The repeats for 100,000 images are running.
+
 **Result:** open.
 
 ## 129. Was it the dropout? The paper's dense layer is four times as wide as ours
