@@ -5309,3 +5309,16 @@ Within the small shapes, where the size is always the same, the distance also gr
 **Added before any result, asked by the video session:** its explanation in the video is that without self-attention, shapes get lost when two of them share a question. That happens for 6.5 and 9.8% of the shapes with up to five large ones (with and without self-attention), and for 23.1 and 23.4% with up to 10 small ones. So the sharing should predict the result: if small shapes share their questions as rarely as large ones do, the distance should stay small. If the distance is large although hardly any of them share, the explanation isn't enough. The share of shared questions gets counted in the new networks, too.
 
 **Result:** open.
+
+## 137. Where does one matrix for key and value fall apart?
+
+**Written:** December 27, 2026, before the trainings below started. The question comes from the project's owner after 135, where one shared matrix for key and value was as good as two (95.4 and 95.5% of the images completely correct). There, every head has 32 numbers, and one half of them can be used for finding a cell and the other for what the cell says.
+
+**Test.** The query, the key and the value get shorter: 128 numbers as before, then 64, 32, 16, 8 and 4, always shared by four heads, so 32 down to 1 per head. Once with a matrix each, once with one shared matrix for key and value. Only in the attention to the cells, in all three layers. The matrix after it goes back to 128 numbers. Everything else as in 135: one to five shapes, 100,000 images, 15,000 steps, a loss after every layer.
+First 32, 8 and 4 with seed 1 and 1e-3. Where the two drift apart, the sizes around that follow, then own learning rates and three trainings for every number that is used.
+With 128 numbers, the new code starts and calculates exactly like the normal attention (checked). It saves few parameters: 849,848 with 128 numbers and two matrices, 658,268 with 4.
+
+**Prediction** of the video session: level (within 3 points) from 128 to 32, with one matrix at least 10 points behind at 8, two matrices above 90% at 16. Refuted if both stay within 3 points down to 4.
+**Mine:** the same down to 32. At 8, one matrix is 5 to 25 points behind, and two matrices still get 85 to 94%. At 4, where every head has a single number, both are below 90% and one matrix is at least 10 points behind: the same number then has to say how well a cell fits and what is in it.
+
+**Result:** open.
