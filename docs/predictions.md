@@ -4951,4 +4951,11 @@ With 1,000 images, a rate of 1e-2 made the same network twice as close (131).
 
 **Prediction:** 0.065 to 0.095 px, about level with YOLO26n and a little behind ours. **Refuted if** it is below 0.06 px. Then the sentence in the video has to go.
 
-**Result:** open.
+**Result (December 26, 2026, 8:38 PM), confirmed.** On the development images, 1e-2 was best (0.081 px; 3e-3 0.098, 3e-2 0.084). On the test images, three trainings each, 100.0% correct shapes in all six:
+
+| Rate | Average of the four sizes | Each training |
+|---|---|---|
+| **1e-2** | **0.075 px** | 0.077, 0.073, 0.077 |
+| 3e-2 | 0.086 px | 0.090, 0.091, 0.079 |
+
+So with 10,000 images, EfficientNet-B0 is level with YOLO26n (0.076 px). With 1e-3 it was 0.15 px (55): half of that was the learning rate. Our small network with 1.5 million images stays a little ahead (0.064 px), but its three trainings go from 0.062 to 0.069, so a difference of 0.01 px between two networks is hardly more than the spread. The two large ones make their mistakes in different places: EfficientNet is further off with the smallest shapes (0.126 px against 0.069), YOLO26n with the largest (0.095 against 0.051).
