@@ -5732,4 +5732,19 @@ One training each with other rates, 1,500 steps: random hue 37% (3e-4) and 35% (
 
 **Next, written before the start (2:27 PM):** two other results with 1,500 steps could depend on the length as well. *5% of the images with random hints* (shape 12% so far): there, color and pattern are correct in 97% and the shape always, so I expect more shape after 15,000 steps, 40 to 85%. *The ladder* (take away the hint that the network follows most, again and again; for this network color, then size, then pattern, then place): the hints are always correct there, so nothing pushes the network towards the shape. I expect the same order, and at least 98% shape once no hint is left (84% so far).
 
-**Result for these:** open.
+**Result for these (December 27, 2026, 2:49 PM),** 15,000 steps, three trainings each:
+- *5% of the images with random hints:* shape 24% (28, 22, 21), color 60%, pattern 16%. After 1,500 steps it was 12%. I had expected 40 to 85%, so that is refuted: a longer training doubles it, but a hint that is correct in 97% of the images wins even after 96 rounds through them.
+- *The ladder* has the same order, as expected, with almost the same numbers. What the network follows in each step (33% is guessing; after 1,500 steps in brackets):
+
+| Hints left | It follows | |
+|---|---|---:|
+| color, pattern, size, place | color | 96% (90%) |
+| pattern, size, place | size | 85% (86%) |
+| pattern, place | pattern | 97% (92%) |
+| place | the shape | 92% (84%) |
+| none | the shape | 100% (85%) |
+
+- So if a hint is always correct and easy to see, a longer training changes nothing. The place is always correct, too, but hard to see for this network, and there the shape wins.
+- Training 1 of every step and of the random hue was run once more with 68 points on the way. With the random hue, the network first follows the color (56% after 100 steps, 47% after 700) and then the shape (56% after 1,500, 93% after 5,000, 99% after 10,000).
+
+**Result:** finished.
