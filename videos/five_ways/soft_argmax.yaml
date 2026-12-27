@@ -1,0 +1,20 @@
+# Soft-argmax: every answer is an average of all positions, with its own score for every cell.
+name: soft_argmax
+task: multi
+encoder: simple_gn        # a few small convolutions
+coord_head: average
+coord_loss: l1
+max_objects: 5            # five answers, for up to five shapes
+epochs: 1500
+lr: 0.001
+lr_decay: cosine
+num_val_images: 1000
+gpu_data: true
+seed: 1
+
+train:
+  num_shapes_range: [1, 5]
+  shape_size_range: [20, 90]
+val:
+  num_shapes_range: [1, 5]
+  shape_size_range: [20, 90]
