@@ -5306,4 +5306,6 @@ Within the small shapes, where the size is always the same, the distance also gr
 **Prediction,** the distance between with and without, all test images: 5 to 12 points for up to five small shapes, 10 to 18 for up to 10 large ones, and 2 to 6 for up to five large ones. So both matter, and the number more than the size.
 **Refuted if** up to five small shapes have a distance of 15 points or more. Then it's mostly the size.
 
+**Added before any result, asked by the video session:** its explanation in the video is that without self-attention, shapes get lost when two of them share a question. That happens for 6.5 and 9.8% of the shapes with up to five large ones (with and without self-attention), and for 23.1 and 23.4% with up to 10 small ones. So the sharing should predict the result: if small shapes share their questions as rarely as large ones do, the distance should stay small. If the distance is large although hardly any of them share, the explanation isn't enough. The share of shared questions gets counted in the new networks, too.
+
 **Result:** open.
