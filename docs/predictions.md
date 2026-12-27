@@ -4059,7 +4059,12 @@ I expect 55 to 62% for one in every batch, 80 to 88% with the weight and 76 to 8
 - One diverse image in every batch brings nothing (52% with one on average, 108). So the batches without any diverse image aren't the reason.
 - *Without a weight, not final:* with seed 2, 3e-2 was ahead of 1e-2 by 0.6 points on the separate images, and it turned out much worse with the other two. So 1e-2 gets its third training. So far the weight brings about 9 points, between the 8 I expected and the 10 that would refute it.
 
-**Result:** open: the last training without a weight.
+**The last training (December 27, 2026, 11:31 AM):** batches of 1,000 without a weight at 1e-2 get 70.0%, so on average **75.3%** (78.3, 77.6, 70.0), against 87.0% with a weight of 10 (83.9, 87.8, 89.4). The three trainings of each don't overlap.
+- The weight brings 12 points, and I had set 10 as the limit. **So "less than 8 points" is refuted:** in large batches that are seen ten times as often, a weight does more than just make one look count more.
+- What stays: most of the way comes from seeing the images more often. Batches of 100 with a weight of 10 get 51.7%, batches of 1,000 without any weight 75.3%, and with it 87.0%.
+- The first two trainings without a weight (78.3 and 77.6%) had looked like 9 points, below the limit. The third one changed that.
+
+**Result:** finished.
 
 ## 120. The learning rate in the videos about boxes
 
