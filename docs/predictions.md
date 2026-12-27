@@ -1855,7 +1855,22 @@ three trainings each. Shapes right on 3,000 new images, the center, and how sure
 
 **Refuted if** smoothing brings more than 3 points on right labels, or if it brings nothing (less than 1 point) with wrong ones.
 
-**Result:** open.
+**Result (December 27, 2026): it brings practically nothing here.** Every version has its own learning rate, chosen on 3,000 separate images, and three trainings:
+
+| Shapes correct | No smoothing | 5% | 10% |
+|---|---:|---:|---:|
+| Averaging network, 10,000 images | 99.7% | 99.8% | 99.8% |
+| 3,000 images | **97.8%** (98.5, 97.3, 97.7) | 95.9% (96.3, 96.1, 95.3) | 95.0% (97.6, 93.5, 93.9) |
+| 10,000 images, 20% wrong labels | 76.8% (77.9, 73.4, 79.1) | 77.9% (78.9, 75.3, 79.4) | 78.2% (80.1, 77.7, 76.8) |
+| Dense layers, 10,000 images | 93.2% (96.6, 90.5, 92.6) | 91.9% (95.9, 86.6, 93.2) | 90.8% (95.6, 85.3, 91.4) |
+| 3,000 images | 49.8% (52.5, 47.4, 49.5) | 49.4% (51.0, 49.3, 47.9) | 52.6% (49.6, 55.4, 52.8) |
+| 10,000 images, 20% wrong labels | 59.5% (61.8, 59.6, 57.1) | 60.4% (63.7, 58.0, 59.5) | 60.5% (61.4, 57.1, 63.0) |
+
+- *Correct labels:* less than 1 point with 10,000 images holds for the averaging network. The dense layers lose 2.4 points with 10%, but their trainings differ by 6 to 10 points, so that isn't a clear difference. With 3,000 images the averaging network loses 2.8 points with 10%, just inside the 3 I had expected.
+- *Wrong labels:* I expected at least 3 points for the averaging network. It is 1.4, and all three versions overlap. So that part is wrong, but it isn't below the 1 point that would have refuted it completely.
+- *How sure it is:* as expected, much less. The averaging network goes from 99.8 to 91.8% with 10,000 images, and from 91.6 to 78.5% with wrong labels. When it is wrong, it is only 59 to 67% sure instead of 84 to 88%. That is the one thing smoothing clearly does here.
+- *The center* gets closer with wrong labels (0.41 to 0.30 px, averaging), more than the 0.05 px I had expected as the limit.
+- With the usual learning rate 0.001 for all, smoothing would have looked 10 points *worse* with 3,000 images (86.2% without, 76.2% with 10%). With its own rate it is 3.
 
 ## 59. What does a network take over from ImageNet?
 
