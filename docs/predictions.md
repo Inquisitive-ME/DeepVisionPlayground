@@ -5019,3 +5019,23 @@ With 1,000 images, a rate of 1e-2 made the same network twice as close (131).
 | 3e-2 | 0.086 px | 0.090, 0.091, 0.079 |
 
 So with 10,000 images, EfficientNet-B0 is level with YOLO26n (0.076 px). With 1e-3 it was 0.15 px (55): half of that was the learning rate. Our small network with 1.5 million images stays a little ahead (0.064 px), but its three trainings go from 0.062 to 0.069, so a difference of 0.01 px between two networks is hardly more than the spread. The two large ones make their mistakes in different places: EfficientNet is further off with the smallest shapes (0.126 px against 0.069), YOLO26n with the largest (0.095 against 0.051).
+
+## 134. Why does the dropout hurt the boxes, and how much of it can the first YOLO take?
+
+**Written:** December 26, 2026, before the trainings and measurements below started, asked for by the video session and the session that reviews the videos. All with our small copy of the first YOLO, 100,000 images, 15,000 steps, 1,024 hidden units if nothing else is said.
+Known (129): with 50% dropout it gets 66.6% of the images completely correct, without any 98.5%. With 10 and 25% it is 97.3 and 92.7%, one training each. In the finished networks of the long training, one each, small shapes got boxes that are too large and large shapes too small ones: when a shape is 10 px larger, its box only gets 7.8 px larger. That was found while measuring something else, so it needs its own test.
+
+**The idea.** Dropout makes every number that comes out of the dense layer wobble during the training. For a category, that hardly matters: the correct score only has to stay the highest one. The four numbers of a box are positions, so the whole wobble goes into the squared error. The network can only make it smaller by using smaller weights, and then its boxes move towards the average.
+
+**Test 1, the curve:** 10 and 25% dropout, seeds 2 and 3 with 1e-3, and their own rates (3e-4, 1e-3, 3e-3, further at the edge), three trainings with the best one. If their own rate changes less than the trainings differ among each other, the curve shows all four points with 1e-3 and says so.
+**Test 2, the pull towards the average:** the same measurement as before (600 images, 3,210 shapes) for three trainings each: 1,024 units with 50% and without dropout, 4,096 units with 50% and without. For 10 and 25% as soon as their trainings are there.
+**Test 3, where it does the damage:** 50% dropout again, but only in front of some of the outputs. All of them share the same dense layer. *Only the boxes:* the four numbers of every box get their values from half of the units, the certainties and the categories from all of them. *Only the rest:* the other way around. Own rates, three trainings each.
+
+**Prediction:**
+- Test 1: 96.5 to 98% with 10%, 90 to 94% with 25%. The best rates change them by less than 2 points.
+- Test 2: the size follows with a slope of 0.70 to 0.82 with 1,024 units and 50% dropout, 0.88 to 0.95 with 4,096 units, and 0.97 to 1.01 without dropout.
+- Test 3: with dropout only in front of the boxes 60 to 75% completely correct, nearly as bad as with dropout everywhere. Only in front of the rest 95 to 98.5%.
+
+**Refuted if** dropout only in front of the rest costs more than dropout only in front of the boxes. Then the boxes aren't the reason. The pull is refuted if the slopes with and without dropout overlap in test 2.
+
+**Result:** open.
