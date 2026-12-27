@@ -5321,4 +5321,14 @@ With 128 numbers, the new code starts and calculates exactly like the normal att
 **Prediction** of the video session: level (within 3 points) from 128 to 32, with one matrix at least 10 points behind at 8, two matrices above 90% at 16. Refuted if both stay within 3 points down to 4.
 **Mine:** the same down to 32. At 8, one matrix is 5 to 25 points behind, and two matrices still get 85 to 94%. At 4, where every head has a single number, both are below 90% and one matrix is at least 10 points behind: the same number then has to say how well a cell fits and what is in it.
 
+**Added before any result, asked by the project's owner:** two matrices with 8 numbers each have twice as many weights for key and value as one matrix with 8. So one matrix also has to be compared at the same size: one with 16 numbers against two with 8, one with 64 against two with 32, and one with 8 against two with 4.
+
+| Weights for key and value, per layer | Two matrices | One matrix |
+|---|---:|---:|
+| 2,064 | 8 numbers each | 16 numbers |
+| 8,256 | 32 numbers each | 64 numbers |
+
+(The query has to be as long as the key, so its matrix and the one after the attention grow, too. In the whole network that is 670,616 against 664,448 parameters for 16 and 8.)
+*I expect no difference at the same size,* less than 3 points everywhere. One matrix with twice as many numbers can do everything that two can: half of the numbers find the cell, the other half say what is in it, and the query is zero there. Refuted if two matrices are 5 points ahead at the same size.
+
 **Result:** open.
