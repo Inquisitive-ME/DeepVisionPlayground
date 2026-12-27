@@ -5034,9 +5034,10 @@ So it does what the paper made it for: it helps the small shapes, 11 points for 
 | No dropout | 3e-4 | 60.7% (59.8, 61.0, 61.3) | 99.8% in all three |
 
 - Confirmed: with few images, dropout helps, by 6.7 points (2 to 8 expected). Without it, the network knows its own images by heart. With 100,000 images, it was the other way around (96.1% with, 98.2% without).
-- The convolution at the end is far ahead of both, much more than the 3 points I expected: 95.5% (97.4, 95.4, 93.7) with 3e-3. *Not final (4:45 AM):* with seed 1, three rates were level on the separate images (97.1, 96.5 and 97.1% with 3e-4, 1e-3 and 3e-3), so the two lower ones get three trainings, too, and the average decides.
+- The convolution at the end is far ahead of both, much more than the 3 points I expected: **97.2%** (97.2, 97.6, 96.7) with 3e-4. *Final (6:10 AM).* With seed 1, three rates had been level on the separate images (97.1, 96.5 and 97.1% with 3e-4, 1e-3 and 3e-3), so all of them got three trainings: 97.2, 97.0 and 95.8% there, and 97.2, 97.3 and 95.5% on the test images. With only the first training, 3e-3 would have been chosen, and the number would have been almost 2 points too low.
+  It is also ahead with the stricter limit of 134: with an overlap of 0.7 it still gets 93%, the dense layers 31% with dropout and 25% without.
 
-**Result:** tests 1, 2, 3 and 6 are done. Open: test 4, and the convolution in test 5.
+**Result:** tests 1, 2, 3, 5 and 6 are done. Open: test 4.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
 
