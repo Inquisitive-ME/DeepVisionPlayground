@@ -4912,4 +4912,16 @@ It lands a little above the 0.75 to 0.95 px I expected, and far from the 0.65 px
 
 **Refuted if** YOLO gets 99.5% or more and stays below 0.6 px with 256 px. Then enlarging the images isn't how it gets both.
 
-**Result:** open.
+**Result (December 26, 2026): enlarging the images isn't how it gets both.** Median distance of the center and correct shapes on the 20,000 test images, average over the four sizes, three trainings each:
+
+| YOLO26n | Shapes | Center |
+|---|---:|---:|
+| From scratch, 1,000 images, all augmentations, 640 px (known) | 100.0% (99.99, 99.94, 99.98) | 0.44 px (0.41, 0.51, 0.40) |
+| The same with 256 px | **99.8%** (99.75, 99.83, 99.70) | **0.58 px** (0.59, 0.55, 0.61) |
+| Pretrained, 10,000 images, 640 px | 100.0% in all three | **0.076 px** (0.075, 0.075, 0.079) |
+
+- *Test 2:* both limits that refute the explanation are met on average (99.5% or more, and below 0.6 px, though one training is at 0.61). Enlarging helps YOLO a little, mostly with the center, but it isn't its secret. The review session expected 93 to 99%, I expected 97 to 99.8% and 0.6 to 1.0 px.
+  Nearly all mistakes are between 20 and 40 px, as expected (99.1, 99.3 and 98.8% there, at least 99.9% above).
+- The augmentations matter more for YOLO: without them, it was 91.5% and 1.47 px with 256 px (one training).
+- *Why it fits what we found in our own network:* there, the larger image only helped because it gave more cells (4 x 4 became 10 x 10), and 16 x 16 cells on the normal image did the same. YOLO26n makes its finest predictions on a map 8 times smaller than the image, so it has 32 x 32 cells even with 256 px. That the cells are the reason for YOLO, too, isn't tested, it only fits.
+- *Test 1:* as expected (0.06 to 0.10 px). Our small network with 1.5 million images is at 0.064 px (0.062, 0.062, 0.069), so it's level or a little better.
