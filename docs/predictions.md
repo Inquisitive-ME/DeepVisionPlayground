@@ -5337,3 +5337,27 @@ With 128 numbers, the new code starts and calculates exactly like the normal att
 **For the final numbers:** where the two versions drift apart, both get their own learning rate and three trainings, at that size and the next larger one.
 
 **Result:** open.
+
+## 138. Do our conclusions about DETR still hold after sixteen times the training?
+
+**Written:** December 27, 2026, before the trainings below started. The question comes from the project's owner: if it gets so much better with sixteen times the training, do all of the comparisons need trainings that long?
+
+**What is known,** images completely correct, three trainings each, own best rate if nothing else is said (normal is 15,000 steps):
+
+| Comparison | Normal | 4 times | 16 times |
+|---|---:|---:|---:|
+| Dense layers / DETR, images with five shapes | 65 / 84% | 65 / 92% | 69 / 94% |
+| With / without self-attention, up to 5 shapes | 95.5 / 93.3% | | |
+| up to 10 | 88 / 70% | 94 / 76% | |
+| up to 30 | 84 / 59% | | |
+| up to 100 | 59 / 55% | 92 / 80% | 95.6% (1e-3) / missing |
+| 20 / 100 questions, without self-attention, up to 10 | 70 / 78% | | |
+
+**The weakest point** is up to 100 shapes. With self-attention, there is hardly any room left at 95.6%. If the version without it keeps improving, it could catch up, and self-attention would only make the training faster.
+
+**Test, in this order:** up to 100 shapes without self-attention, 240,000 steps, 3e-3 (the best rate with 60,000) and 1e-3. Up to 10 shapes with and without, 240,000 steps, 3e-4 (the best there) and 1e-4. Then 60,000 steps for 20 and 100 questions and for up to 30 shapes. One training each first, repeats where the distance changes by more than 5 points or a conclusion depends on it.
+
+**Prediction.** Up to 100 shapes without self-attention: 84 to 91%, so still at least 5 points behind. Up to 10: 95 to 97.5% with it, 78 to 86% without.
+**Refuted if** the version without self-attention gets within 3 points of the one with it in either of them. Then the video may only say that self-attention makes the training faster.
+
+**Result:** open.
