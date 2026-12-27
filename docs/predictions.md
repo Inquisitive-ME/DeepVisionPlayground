@@ -5144,7 +5144,10 @@ So when a shape is 10 px larger, the box only gets 7.3 px larger with 1,024 unit
 
 **Test 2, now also three trainings with 10 and 25%,** all with 1e-3: the slope of the size is 0.93 (0.93, 0.93, 0.93) with 10% and 0.87 (0.87, 0.87, 0.87) with 25%, the edges are off by 2.4 and 3.2 px. So 0, 10, 25 and 50% give 0.99, 0.93, 0.87 and 0.73.
 
-**Result:** tests 2 and 3 are done. Open: test 1.
+**Test 4, is it the limit? Proposed by the session that reviews the videos, written on December 27, 2026, 4:40 AM, before anybody looked.** The four networks of test 3, three trainings each, nothing trained again. A box counts as found from an overlap of 0.5 on. Now the same finished answers are counted with 0.3, 0.4, 0.5, 0.6 and 0.7. The certainty from which an answer counts and the way doubles get removed stay the same for all limits, so only the limit changes. If the jump from 2 and 5 points to 32 only comes from the limit, both together look much less special with another one.
+*The review session expects:* with 0.7, each half alone drops below 85%, and with 0.3, dropout everywhere gets above 80%. If it stays below 75% there, the limit isn't the main reason. *I expect* the same for 0.7, but only 72 to 82% for dropout everywhere with 0.3, because some of its mistakes are second answers for the same shape, and no limit takes those away.
+
+**Result:** tests 2 and 3 are done. Open: tests 1 and 4.
 
 ## 135. Does DETR need two matrices for the key and the value?
 
