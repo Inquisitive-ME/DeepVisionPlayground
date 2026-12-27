@@ -5147,7 +5147,36 @@ So when a shape is 10 px larger, the box only gets 7.3 px larger with 1,024 unit
 **Test 4, is it the limit? Proposed by the session that reviews the videos, written on December 27, 2026, 4:40 AM, before anybody looked.** The four networks of test 3, three trainings each, nothing trained again. A box counts as found from an overlap of 0.5 on. Now the same finished answers are counted with 0.3, 0.4, 0.5, 0.6 and 0.7. The certainty from which an answer counts and the way doubles get removed stay the same for all limits, so only the limit changes. If the jump from 2 and 5 points to 32 only comes from the limit, both together look much less special with another one.
 *The review session expects:* with 0.7, each half alone drops below 85%, and with 0.3, dropout everywhere gets above 80%. If it stays below 75% there, the limit isn't the main reason. *I expect* the same for 0.7, but only 72 to 82% for dropout everywhere with 0.3, because some of its mistakes are second answers for the same shape, and no limit takes those away.
 
-**Result:** tests 2 and 3 are done. Open: tests 1 and 4.
+**Test 4, result (December 27, 2026, 4:30 AM): the limit is only part of it, second answers are the other part.** Share of the images that are completely correct, 3,000 test images, three trainings each:
+
+| 50% dropout in front of | 0.3 | 0.4 | **0.5** | 0.6 | 0.7 |
+|---|---:|---:|---:|---:|---:|
+| nothing | 99.1% | 98.9% | **98.6%** | 98.1% | 96.2% |
+| only the certainties and the categories | 98.6% | 98.1% | **96.3%** | 89.7% | 71.2% |
+| only the boxes | 97.1% | 96.5% | **94.1%** | 85.6% | 65.4% |
+| everything | 78.3% | 76.2% | **66.6%** | 49.5% | 30.5% |
+
+- With 0.7, both halves drop below 85%, as expected. With 0.3, dropout everywhere gets 78.3% (79.2, 77.7, 78.0): less than the 80% the review session expected, inside my 72 to 82%, and above the 75% that would have refuted the limit as the main reason.
+- With 0.7, the halves cost 25 and 31 points and both together 66, so close to their sum. With 0.5, they cost 2 and 5, and both together 32. So how special both together look does depend on the limit.
+- What is left with 0.3: in 19.3% of the images, dropout everywhere gives a second answer for the same shape (0.2% without dropout, 0.3 and 1.5% with half of it). No limit for the shapes takes those away.
+- *Noticed afterwards, not predicted:* the second answers have the same reason. A double is removed when it overlaps the more certain answer by more than 0.5. If both boxes are too far off, they don't overlap each other enough, and both stay. With 0.3 for both, for the shapes and for removing doubles, dropout everywhere gets 96.3% (95.9, 97.2, 96.0), only the boxes 98.5%, only the rest 98.8%, and without dropout it is 99.2%. The 32 points become 3.
+  So nearly every mistake is a box that is roughly in the correct place, but not precise enough. The categories and the number of shapes are hardly touched.
+
+**The same for the networks of 129 (not predicted):**
+
+| | 0.3 | 0.4 | **0.5** | 0.6 | 0.7 |
+|---|---:|---:|---:|---:|---:|
+| 4,096 units, 50% dropout, as in the paper | 97.8% | 97.5% | **96.1%** | 91.4% | 78.7% |
+| 4,096 units, no dropout | 98.8% | 98.7% | **98.2%** | 96.9% | 91.8% |
+| 1,024 units, 10% dropout, 1e-3 | 97.9% | 97.7% | **96.9%** | 93.7% | 82.0% |
+| 1,024 units, 25% dropout, 1e-3 | 95.7% | 95.1% | **92.6%** | 83.5% | 60.9% |
+| 10,000 images, 4,096 units, 50% dropout | 89.6% | 82.6% | **67.3%** | 47.9% | 30.9% |
+| 10,000 images, 4,096 units, no dropout | 81.9% | 75.2% | **60.7%** | 41.1% | 25.2% |
+
+- The dropout of the paper costs 2 points with the usual limit, but 13 with 0.7. So "it only costs 2 points" is only true for boxes that may be off by a lot.
+- With 10,000 images, dropout helps with every limit, by 6 to 8 points. That answer doesn't depend on it.
+
+**Result:** tests 2, 3 and 4 are done. Open: test 1.
 
 ## 135. Does DETR need two matrices for the key and the value?
 
