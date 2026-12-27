@@ -5090,4 +5090,14 @@ Known, normal, 1e-3: 95.5% of the images completely correct (96.0, 94.3, 96.2), 
 
 **Prediction:** the reviewing session: less than 2 points worse, more than 5 would refute that. Mine: within 1.5 points, in either direction. The matrix after the attention can pick out whatever the answer needs, so the two matrices are a freedom, not a must. **Refuted if** it is more than 3 points worse with its best rate.
 
-**Result:** open.
+**Result (December 27, 2026): one shared matrix is just as good.** Images completely correct, with one to five shapes:
+
+| Key and value | Learning rate | Test images | Separate images | Learned numbers |
+|---|---:|---:|---:|---:|
+| Two matrices (normal) | 1e-3 | 95.5% (96.0, 94.3, 96.2) | 94.8% | 849,848 |
+| One shared matrix | 1e-3 | 95.3% (96.3, 95.2, 94.5) | 95.3% | 800,312 |
+
+- Confirmed: 0.2 points of difference, less than between two trainings of the same network. The shared matrix has 49,536 fewer learned numbers.
+- The best rate of the shared matrix is 1e-3 (3e-4: 90.5% on the separate images, 2e-3: 92.0%, one training each).
+- The normal network with 2e-3: 95.8% on the test images and 95.3% on the separate ones, one training, the same as seed 1 with 1e-3 (95.3%). So it gets two more trainings, too. That can move the first row by a few tenths, but not the conclusion.
+- What it says: this task doesn't need two matrices. What it doesn't say: that the key and the value do the same thing. They still get used differently, and the matrix after the attention can still pick out of the shared vector what the answer needs. It's only tested with this small network, with up to five shapes.
