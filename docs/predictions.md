@@ -5112,7 +5112,7 @@ Known, normal, 1e-3: 95.5% of the images completely correct (96.0, 94.3, 96.2), 
 
 - Confirmed: 0.1 points of difference, less than between two trainings of the same network. The shared matrix has 49,536 fewer learned numbers.
 - The best rate of the shared matrix is 1e-3 (3e-4: 90.5% on the separate images, 2e-3: 92.0%, one training each).
-- The normal network with 2e-3: 95.8% on the test images and 95.3% on the separate ones, one training, the same as seed 1 with 1e-3 (95.3%). So it gets two more trainings, too. That can move the first row by a few tenths, but not the conclusion.
+- The normal network with 2e-3: 95.8% on the test images and 95.3% on the separate ones, one training, the same as seed 1 with 1e-3 (95.3%). So it got two more trainings, too: 93.2% on the test images (95.8, 90.3, 93.5) and 92.5% on the separate ones (95.3, 89.7, 92.4). So 1e-3 stays, and the table is final. The first training alone would have called both rates level.
 - What it says: this task doesn't need two matrices. What it doesn't say: that the key and the value do the same thing. They still get used differently, and the matrix after the attention can still pick out of the shared vector what the answer needs. It's only tested with this small network, with up to five shapes.
 
 **How one vector does both jobs (December 27, 2026, test by the video session, checked again with a second way of filling the gap).** For every head, the 32 numbers get turned so that the first directions are the ones the queries read the most. Then 8 of the 32 get taken out of the value only, in all three layers, and set to the average of what the queries normally get. 1,500 separate images, completely correct, three trainings:
