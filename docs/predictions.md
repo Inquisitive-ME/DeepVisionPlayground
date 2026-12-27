@@ -4598,6 +4598,20 @@ In 129, one lucky training had just chosen the wrong rate for us. So both versio
 3e-4 is ahead for both on the separate images, so it counts. Both averages are inside what I expected (90 to 94% and 71 to 77%). Self-attention is worth 18 points after four times the training, exactly as after 15,000 steps (88.0 and 69.9%), without an overlap. With 1e-3 it had looked like 16.
 So longer training doesn't replace self-attention here: both versions gain 6 points. Without it, 1.6% of the answers are second ones for the same shape (0.4% with it), and 4.4% of the shapes are missed (0.9%).
 
+**How exact are the centers? (December 27, 2026, after the owner of the project asked for a finer score than "completely correct").** 3,000 new images (up to 10 shapes) and 1,000 (up to 30), three trainings each. A center counts within 1 to 6 px, 6 is the usual limit. The last column only takes the shapes that both networks of a pair found:
+
+| Self-attention | 1 px | 2 px | 3 px | 4 px | 6 px | Center off, median | the same shapes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Up to 10, 15,000 steps, with | 61.2% | 79.1% | 83.8% | 86.0% | 87.9% | 0.39 px | 0.38 px |
+| Up to 10, 15,000 steps, without | 60.7% | 67.9% | 69.4% | 70.0% | 70.7% | 0.29 px | 0.29 px |
+| Up to 10, 60,000 steps, with | 79.8% | 89.5% | 91.7% | 93.0% | 94.2% | 0.22 px | 0.21 px |
+| Up to 10, 60,000 steps, without | 65.8% | 73.0% | 74.6% | 75.2% | 75.9% | 0.23 px | 0.23 px |
+| Up to 30, 15,000 steps, with | 49.0% | 70.4% | 76.8% | 80.0% | 82.6% | 0.30 px | 0.29 px |
+| Up to 30, 15,000 steps, without | 46.5% | 54.8% | 56.7% | 57.8% | 58.6% | 0.24 px | 0.24 px |
+
+- Self-attention doesn't make the centers more exact. After the normal training they are even further off with it, also for the same shapes. So if a center has to be within 1 px, there is no difference left with up to 10 shapes after the normal training (61 and 61%). After four times the training it is 80 against 66%.
+- So what it brings is that fewer shapes are missed or found twice, as described above, and not a better position. The video session measured the same with its own script on 500 other images.
+
 **Result:** up to 10, 30 and 100 shapes are finished, each with 60,000 steps. Open: 400,000 images and 240,000 steps for up to 100 shapes, one training each.
 
 ## 124. Does the square root help the first YOLO on its own?
@@ -5057,7 +5071,20 @@ Known from the scores during the trainings of test 5 (500 images, average of thr
 *Test:* the three versions of test 5 with 10,000 images and 1,500 steps, the learning rate falls to zero by then. Own rates, three trainings each.
 *I expect* 35 to 55% without dropout, 25 to 45% with it, and 91 to 96% with the convolution. So with the same number of epochs, dropout doesn't help anymore, because the images haven't been learned by heart yet. Refuted if dropout is still ahead.
 
-**Result:** tests 1, 2, 3, 5 and 6 are done. Open: tests 4 and 7.
+**Test 7, the same number of epochs (December 27, 2026, 8:50 AM):** 10,000 images, 1,500 steps, so each image is shown 15 times as with 100,000 images. Three trainings for every rate:
+
+| | Best rate | Everything correct, test images | Its own training images | With 150 times (test 5) |
+|---|---:|---:|---:|---:|
+| 4,096 units, 50% dropout | 3e-4 | 21.6% (20.0, 22.9, 22.0) | 30.0% | 67.3% |
+| 4,096 units, no dropout | 1e-3 | **28.3%** (28.3, 31.0, 25.7) | **90.3%** | 60.7% |
+| A convolution at the end | 1e-3 | **94.1%** (93.8, 94.0, 94.4) | 97.6% | 97.2% |
+
+- As expected, dropout doesn't help with the same number of epochs, it costs 7 points. But the reason I gave is wrong. I thought the images wouldn't be learned by heart after 15 epochs. Without dropout, the network already knows 90% of them, and only gets 28% of the new ones. Dropout prevents that, but with it, the network learns too slowly to be any better.
+- Both dense versions are lower than I expected (35 to 55 and 25 to 45%). The convolution is inside 91 to 96%.
+- So "with few images, dropout helps" is only true with enough training: 150 times each image, not 15.
+- *Not final:* 3e-4 is the lowest rate that was tried with dropout, 1e-4 is running.
+
+**Result:** tests 1, 2, 3, 5 and 6 are done. Open: test 4, and one learning rate in test 7.
 
 ## 130. Does the dropout in EfficientNet's head cost it the center?
 
