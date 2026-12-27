@@ -4845,7 +4845,20 @@ DETR with 1,600,000 images and 60,000 steps gets 93.1%, and with 100,000 images 
 - With 240,000 steps, sixteen times the images bring the dense layers 21 points, and DETR 2. So the dense layers need the images a lot more.
 - One training each, and the learning rates were chosen with 60,000 steps. The repeats for 100,000 images are running.
 
-**Result:** open.
+**The repeats (December 27, 2026, 5:40 AM), three trainings each,** images with five shapes completely correct:
+
+| | Dense layers | DETR (20 questions) | Distance |
+|---|---:|---:|---:|
+| 100,000 images, 15,000 steps (known) | 65% | 84% | 19 |
+| 100,000 images, 240,000 steps | 68.9% (70.4, 64.9, 71.3) | **93.8%** (95.5, 93.2, 92.5) | 25 |
+| 1,600,000 images, 60,000 steps, own best rates | 85.6% (85.4, 85.4, 85.9), 3e-3 | **94.7%** (94.4, 95.5, 94.4), 3e-4 | 9 |
+
+- With 100,000 images, sixteen times the training: 60 to 68% expected for the dense layers, so slightly more, and 94 to 96% for DETR, so slightly less. The first training of DETR had been the best one of the three.
+- So both halves of the answer hold with three trainings: the dense layers don't profit from longer training (4 points), they need more images (from 65 to 86% with sixteen times the images and four times the training). DETR needs longer training: 10 points with the same images.
+- DETR with four times the training and 100,000 images already has 92% (three trainings). Sixteen times the images add about 3 points to that, sixteen times the training 2.
+- *The YOLO grid with 16 x 16 cells and 400,000 images, 60,000 steps, one training:* 95.5% (separate images 94.9), after 93.1% with 100,000 and 90.1% with 1,600,000. So the drop with the most images isn't a trend, one of the three was probably just unlucky. The repeats with 100,000 are running.
+
+**Result:** the main comparison is finished. DETR stays ahead with the same images and steps everywhere (6 to 25 points), so nothing is refuted. Open: 400,000 and 1,600,000 images with 240,000 steps have one training each, and the sizes, too.
 
 ## 129. Was it the dropout? The paper's dense layer is four times as wide as ours
 
