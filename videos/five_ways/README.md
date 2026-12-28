@@ -1,12 +1,12 @@
 # Five shapes, five answers
 
-With one shape in the image, dense layers, a soft-argmax and a heatmap are all almost perfect. With up to five shapes, one of them stays that way. Which one, and why not the others?
+If there is always exactly one shape in the image, dense layers, a soft-argmax and a heatmap are all almost perfect. With one to five shapes, only one of them stays that way. Which one, and why not the others?
 
 This belongs to the video 5 Ways to Find an Object in an Image (LINK).
 
 ## Run it
 
-[Set it up](../README.md#set-it-up-once) first. Then train all three, about TIME minutes each on an RTX 3090:
+[Set it up](../README.md#set-it-up-once) first. Then train all three, about 30 minutes each on an RTX 2080 Super:
 
 ```bash
 python -m scripts.run_training --config videos/five_ways/dense.yaml        # 256 units look at everything, and give five answers
@@ -26,19 +26,21 @@ An image only counts as **completely correct** if every shape is found, its cent
 
 | Network | Completely correct | With one shape | With five shapes | Parameters |
 |---|---:|---:|---:|---:|
-| `dense.yaml` | | | | |
-| `soft_argmax.yaml` | | | | |
-| `heatmap.yaml` | | | | |
+| `dense.yaml` | 49% (50, 49, 47) | 79% | 7% | 8.5 million |
+| `soft_argmax.yaml` | 70% (69, 69, 72) | 98% | 26% | 99,000 |
+| `heatmap.yaml` | **99.7%** (99.8, 99.7, 99.7) | 100% | 99% | 184,000 |
 
-Averages of three trainings, 2,000 new images each, drawn like the training images: one to five shapes, 20 to 90 px large, one color each.
+Averages of three trainings (all three in brackets), tested on 2,000 new images that are drawn like the training images: one to five shapes, 20 to 90 px large, one color each. Your numbers will be a bit different: change `seed:` in a file to see how much.
 
-![All three networks on the same images](scenes.png)
+![All three networks on the same five images](scenes.png)
+
+The same images for all three: dense layers at the top, the soft-argmax in the middle, the heatmap at the bottom. White rings are the true centers, yellow crosses are the answers.
 
 **These aren't the numbers from the video.** There, all three share the same large convolutions, so that only the last part is different: 79%, 77% and 99%. Here, the first two have the smaller ones that you know from the other guides.
 
 ## Why
 
-- **Dense layers** have a fixed list of five answers. Nobody tells them which answer is for which shape, so the network splits the image into areas. Where two areas meet, two answers want the same shape, or none does.
+- **Dense layers** have a fixed list of five answers. Nobody tells them which answer is for which shape, so the network splits the image into areas. Where two areas meet, two answers want the same shape, or none does. You can see that even with a single shape: in almost every image that is wrong there (252 of 256), the network reports the same shape twice.
 - **A soft-argmax** is an average. If one answer looks at two shapes at once, it ends up between them, where there is nothing.
 - **A heatmap** has no list. Every cell only answers for its own small place, and that stays just as easy with five shapes.
 

@@ -9,6 +9,7 @@ see, and ideas for your own experiments. No knowledge of the rest of the reposit
 | [left_half](left_half/) | Trained only on shapes on the left, does it find them on the right? | [Video](https://youtu.be/epaw307K0N8), [Report 1](../docs/reports/01_coordinates_vs_heatmap.md) |
 | [wrong_reason](wrong_reason/) | It predicts every shape correctly. But does it look at the shape? | [Video](https://youtu.be/RsTfAzQf5PQ), [Report 3](../docs/reports/03_naming_the_shape.md) |
 | [wrong_labels](wrong_labels/) | Every label is wrong. Why is the network still almost correct? | [Video](https://youtu.be/Uc6vXUEaa4A), [Report 15](../docs/reports/15_wrong_labels.md) |
+| [five_ways](five_ways/) | Three networks find one shape perfectly. Which one still does with up to five? | Video (LINK), [Report 1](../docs/reports/01_coordinates_vs_heatmap.md) |
 
 More folders come with the videos.
 
