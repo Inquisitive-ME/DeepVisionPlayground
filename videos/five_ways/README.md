@@ -30,7 +30,9 @@ An image only counts as **completely correct** if every shape is found, its cent
 | `soft_argmax.yaml` | 70% (69, 69, 72) | 98% | 26% | 99,000 |
 | `heatmap.yaml` | **99.7%** (99.8, 99.7, 99.7) | 100% | 99% | 184,000 |
 
-Averages of three trainings (all three in brackets), tested on 2,000 new images that are drawn like the training images: one to five shapes, 20 to 90 px large, one color each. Your numbers will be a bit different: change `seed:` in a file to see how much.
+Averages of three trainings (all three in brackets), tested on 2,000 new images that are drawn like the training images: one to five shapes that don't cover each other, 20 to 90 px large, one color each. Your numbers will be a bit different: change `seed:` in a file to see how much.
+
+Why do the dense layers only get 79% with one shape, if they're almost perfect when there is always exactly one? Because this network has to be ready for five.
 
 ![All three networks on the same five images](scenes.png)
 
@@ -40,7 +42,7 @@ The same images for all three: dense layers at the top, the soft-argmax in the m
 
 ## Why
 
-- **Dense layers** have a fixed list of five answers. Nobody tells them which answer is for which shape, so the network splits the image into areas. Where two areas meet, two answers want the same shape, or none does. You can see that even with a single shape: in almost every image that is wrong there (252 of 256), the network reports the same shape twice.
+- **Dense layers** have a fixed list of five answers. Nobody tells them which answer is for which shape, so the network splits the image into areas. Where two areas meet, two answers want the same shape, or none does. In this small network, that even happens with a single shape: in almost every image that is wrong there (252 of 256), it reports the same shape twice. With the larger convolutions from the video, it gets 99% of them correct.
 - **A soft-argmax** is an average. If one answer looks at two shapes at once, it ends up between them, where there is nothing.
 - **A heatmap** has no list. Every cell only answers for its own small place, and that stays just as easy with five shapes.
 
