@@ -477,7 +477,7 @@ def fixed_vs_unlimited(out: Path) -> None:
             ax.plot(range(len(points)), [mean(vs) for vs in points], color=color, lw=2, label=label)
             for x, vs in enumerate(points):
                 ax.plot([x] * len(vs), vs, "o", ms=8, color=color, mec="white", mew=1.5)
-        ax.set_xticks(range(len(SET_NAMES)), SET_NAMES.values())
+        ax.set_xticks(range(len(SET_NAMES)), SET_NAMES.values(), fontsize=9)
         ax.set_xlabel("Different training images", color=MUTED)
         plain_axes(ax)
     where.set_yscale("symlog", linthresh=0.2, linscale=0.5)
@@ -532,7 +532,7 @@ def stretching_a_small_set(out: Path) -> None:
             ax.plot(list(points), [mean(vs) for vs in points.values()], color=color, lw=2, label=label)
             for x, vs in points.items():
                 ax.plot([x] * len(vs), vs, "o", ms=8, color=color, mec="white", mew=1.5)
-        ax.set_xticks(range(len(SET_NAMES)), SET_NAMES.values())
+        ax.set_xticks(range(len(SET_NAMES)), SET_NAMES.values(), fontsize=9)
         ax.set_xlabel("Different training images", color=MUTED)
         plain_axes(ax)
     where.set_yscale("log")
