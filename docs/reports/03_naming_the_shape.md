@@ -24,8 +24,8 @@ turned to a random angle, ellipses always stand upright. All are 20 to 128 px in
 
 The model finds shapes to within 2 px after 70 to 115 epochs. For much of that time it is still guessing
 names, and it needs about 200 epochs to get 99% of them right. Most models we have trained show this
-order, and so do models with too few training images: the network of [report 9](09_fixed_vs_unlimited_data.md)
-needed about 3,000 images to find shapes, and about 10,000 to name them.
+order, and so do models with too few training images: with 1,000 different ones, the network of
+[report 9](09_fixed_vs_unlimited_data.md) finds new shapes to within 3 to 6 px, but names only about half of them.
 
 **It is not a law, though.** The dense network of [report 1](01_coordinates_vs_heatmap.md), trained our first way,
 names 99.9% of the smallest shapes correctly, but its typical miss stays above 2 px at every size, in three trainings

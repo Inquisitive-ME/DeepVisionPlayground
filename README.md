@@ -51,15 +51,15 @@ Together they come within 0.03 px of a single network 2.5 times their size.
 46,350-parameter network solves the task in three runs out of three. One four times that size, trained the simple way,
 never did.
 
-**A model can score perfectly and have learned almost nothing.** That is overfitting. Trained on the same 1,000 images
-over and over, a 72,342-parameter network recalled nearly every one of them exactly, and could only guess the names of
-new shapes. This network needed about 3,000 different images to learn *where* a shape is and 10,000 to learn *what* it
-is. From 100,000 on, a fixed set was as good as an endless supply.
+**A model can score perfectly and have learned almost nothing.** That is overfitting. Trained on the same 100 images
+over and over, a 72,342-parameter network recalled every one of them exactly, and could only guess the names of
+new shapes. With 1,000 different images it named 46% of them correctly, with 3,000 94%, and with 10,000 99.5%. From 50,000
+on, a fixed set was as good as an endless supply. But only because every set got its own learning rate.
 
 **Augmentation was worth a hundred times more images.** Zoomed, turned, moved and recolored each time they were shown,
-100 images did as well as 10,000 plain ones.
+100 images were enough to name as many shapes correctly as with 10,000 plain ones.
 
-![Error and names on new images by number of training images. As they are, sets below 10,000 fail. With augmentation, even 100 images nearly solve the task](docs/reports/images/09_stretching_a_small_set.png)
+![Error and names on new images by number of training images. As they are, sets below 3,000 fail. With augmentation, even 100 images nearly solve the task](docs/reports/images/09_stretching_a_small_set.png)
 
 Every number is an average or a count over at least three training runs, scored on images no model
 has seen. The full write-ups, one question each, are in the [reports](docs/reports/README.md). More are

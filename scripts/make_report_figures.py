@@ -462,12 +462,13 @@ def branch_roles(out: Path) -> None:
     plt.close(fig)
 
 
-SET_NAMES = {100: "100", 1_000: "1,000", 3_000: "3,000", 10_000: "10,000", 100_000: "100,000", 0: "Unlimited"}
+SET_NAMES = {100: "100", 1_000: "1,000", 2_000: "2,000", 3_000: "3,000", 5_000: "5,000", 10_000: "10,000",
+             100_000: "100,000", 0: "Unlimited"}
 
 
 def fixed_vs_unlimited(out: Path) -> None:
     runs = [r for r in load("09_fixed_vs_unlimited.json") if r["params"] == 72_342]
-    fig, (where, what) = plt.subplots(1, 2, figsize=(11, 4.4), gridspec_kw={"wspace": 0.2})
+    fig, (where, what) = plt.subplots(1, 2, figsize=(13.5, 4.4), gridspec_kw={"wspace": 0.2})
     for ax, metric, scale in ((where, "median_px", 1), (what, "accuracy", 100)):
         for which, label, color in (("trained_on", "Images it trained on", COLORS[0]),
                                     ("new", "New images", COLORS[1])):
@@ -488,10 +489,10 @@ def fixed_vs_unlimited(out: Path) -> None:
     what.set_ylim(0, 104)
     what.set_yticks(range(0, 101, 25), [f"{v}%" for v in range(0, 101, 25)])
     what.axhline(100 / 3, color=MUTED, lw=1.5, ls=(0, (6, 4)), zorder=1)
-    what.annotate("guessing: 33%", (5, 100 / 3), xytext=(12, -14), textcoords="offset points", ha="right",
-                  color=MUTED, fontsize=9)
+    what.annotate("guessing: 33%", (len(SET_NAMES) - 1, 100 / 3), xytext=(12, -14), textcoords="offset points",
+                  ha="right", color=MUTED, fontsize=9)
     what.set_title("What: named correctly", loc="left", color=INK, fontsize=11)
-    fig.suptitle("With few images the model memorizes. Finding new shapes takes fewer images than naming them",
+    fig.suptitle("With few images, the model only knows its own. From 3,000 on, it also does well on new ones",
                  x=0.125, y=1.0, ha="left", color=INK, fontsize=12)
     fig.savefig(out / "09_fixed_vs_unlimited.png", dpi=130, facecolor="white", bbox_inches="tight")
     plt.close(fig)
@@ -512,7 +513,7 @@ def learning_then_memorizing(out: Path) -> None:
     ax.set_xlabel("Epochs (1,000 images shown in each)", color=MUTED)
     ax.legend(frameon=False, labelcolor=INK, fontsize=10, loc="center left", bbox_to_anchor=(1.0, 0.5))
     plain_axes(ax)
-    ax.set_title("With 1,000 images, new shapes get harder to find after the first 20 epochs",
+    ax.set_title("With 1,000 images, the error on new shapes stops falling early",
                  loc="left", color=INK, fontsize=12, pad=12)
     fig.savefig(out / "09_learning_then_memorizing.png", dpi=130, facecolor="white", bbox_inches="tight")
     plt.close(fig)
@@ -521,15 +522,15 @@ def learning_then_memorizing(out: Path) -> None:
 def stretching_a_small_set(out: Path) -> None:
     plain = [r for r in load("09_fixed_vs_unlimited.json") if r["params"] == 72_342]
     changed = load("09_augmented.json")
-    fig, (where, what) = plt.subplots(1, 2, figsize=(11, 4.4), gridspec_kw={"wspace": 0.2})
+    fig, (where, what) = plt.subplots(1, 2, figsize=(13.5, 4.4), gridspec_kw={"wspace": 0.2})
     for ax, metric, scale in ((where, "median_px", 1), (what, "accuracy", 100)):
         for runs, label, color in ((plain, "The images as they are", COLORS[1]),
                                    (changed, "Augmented: zoomed, turned, moved, recolored", COLORS[2])):
-            points = [[scale * r["memorization"]["new"][metric] for r in runs if r["config"]["train_set_size"] == n]
-                      for n in SET_NAMES]
-            points = [vs for vs in points if vs]
-            ax.plot(range(len(points)), [mean(vs) for vs in points], color=color, lw=2, label=label)
-            for x, vs in enumerate(points):
+            by_size = [[scale * r["memorization"]["new"][metric] for r in runs if r["config"]["train_set_size"] == n]
+                       for n in SET_NAMES]
+            points = {x: vs for x, vs in enumerate(by_size) if vs}
+            ax.plot(list(points), [mean(vs) for vs in points.values()], color=color, lw=2, label=label)
+            for x, vs in points.items():
                 ax.plot([x] * len(vs), vs, "o", ms=8, color=color, mec="white", mew=1.5)
         ax.set_xticks(range(len(SET_NAMES)), SET_NAMES.values())
         ax.set_xlabel("Different training images", color=MUTED)
@@ -560,7 +561,8 @@ def how_much_data(out: Path) -> None:
     errors.fill_between(sizes, trained, new, color=GRID, zorder=0)
     for values, label, color in ((new, "New images", COLORS[1]), (trained, "Images it trained on", COLORS[0])):
         errors.plot(sizes, values, color=color, lw=2, marker="o", ms=8, mec="white", mew=1.5, label=label)
-    errors.annotate("the gap:\noverfitting", (1_080, 0.75), color=MUTED, fontsize=10)
+    errors.annotate("the gap:\noverfitting", (2_500, 0.6), xytext=(4_500, 1.1), color=MUTED, fontsize=10,
+                    arrowprops={"arrowstyle": "-", "color": MUTED})
     errors.set_yscale("symlog", linthresh=0.2, linscale=0.5)
     errors.set_ylim(-0.02, 15)
     errors.set_yticks([0, 0.2, 0.5, 1, 2, 5, 10], ["0", "0.2", "0.5", "1", "2", "5", "10"])
@@ -569,7 +571,7 @@ def how_much_data(out: Path) -> None:
 
     real = [(n, new_ - trained_) for n, (trained_, new_) in points.items() if new_ > trained_]
     gap.plot(*zip(*real), "o", ms=9, color=COLORS[2], mec="white", mew=1.5, label="Measured", zorder=3)
-    for own, color, label in (((2_000, 3_000, 5_000), COLORS[1], "Extended from 2,000 to 5,000: too early"),
+    for own, color, label in (((2_000, 3_000, 5_000), COLORS[1], "Extended from 2,000 to 5,000"),
                               ((5_000, 10_000, 20_000), COLORS[0], "Extended from 5,000 to 20,000")):
         slope, intercept = gap_line(own, [points[n][1] - points[n][0] for n in own])
         for xs, style in (((own[0], own[-1]), "-"), ((own[-1], sizes[-1]), (0, (4, 3)))):
