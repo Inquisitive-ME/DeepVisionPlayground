@@ -1,6 +1,7 @@
 """Tests for CenterPredictionLoss correctness."""
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import pytest
@@ -110,6 +111,17 @@ def test_coord_error_sets_how_much_a_miss_costs():
     kind = ModelType.center_localization_and_class_id
     assert CenterPredictionLoss(kind)(pred, truth, names) < 0.001
     assert CenterPredictionLoss(kind, coord_error="l1")(pred, truth, names).item() == pytest.approx(1.0)
+
+
+def test_the_surer_answer_keeps_the_shape():
+    # Two answers at the same shape: the first one is a bit closer, the second one is surer.
+    pred = torch.tensor([[[0.500, 0.5, 0.2, 9.0, 0.0, 0.0], [0.504, 0.5, 0.9, 9.0, 0.0, 0.0]]])
+    truth, names = [torch.tensor([[0.5, 0.5]])], [torch.tensor([0])]
+    kind = ModelType.center_localization_and_class_id
+    closer = CenterPredictionLoss(kind)(pred, truth, names).item()
+    surer = CenterPredictionLoss(kind, conf_match_weight=0.1)(pred, truth, names).item()
+    assert closer == pytest.approx(-math.log(0.2) - math.log(0.1), abs=0.01)  # the first has to become sure
+    assert surer == pytest.approx(-math.log(0.9) - math.log(0.8), abs=0.01)   # the second already is
 
 
 @pytest.mark.parametrize("coord_error", ["", "l1"])

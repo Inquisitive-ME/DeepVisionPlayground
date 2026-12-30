@@ -121,6 +121,12 @@ def test_encoder_accepted_when_the_model_uses_it(task):
         check_model_knobs_are_used(RunConfig(task=task, separable=True))
 
 
+def test_the_surer_answer_rule_is_only_for_several_shapes():
+    check_model_knobs_are_used(RunConfig(task="multi", conf_match_weight=0.1))
+    with pytest.raises(ValueError, match="conf_match_weight"):
+        check_model_knobs_are_used(RunConfig(task="single", conf_match_weight=0.1))
+
+
 def test_image_size_must_fit_the_depth():
     check_model_knobs_are_used(RunConfig(task="heatmap", image_size=128, depth=6))
     with pytest.raises(ValueError, match="multiple"):

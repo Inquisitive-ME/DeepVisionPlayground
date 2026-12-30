@@ -14,6 +14,7 @@ class CenterPredictionLoss(nn.Module):
                  lambda_conf: float = 1.0,
                  lambda_class: float = 1.0,
                  class_match_weight: float = 0.1,
+                 conf_match_weight: float = 0.0,
                  coord_error: str = "",
                  image_size: tuple[int, int] = (256, 256),
                  ):
@@ -32,6 +33,9 @@ class CenterPredictionLoss(nn.Module):
         # matching and flip spatially-correct assignments; a small weight lets
         # class only break ties between near-coincident objects.
         self.class_match_weight = class_match_weight
+        # The same for the confidence. At 0, two answers at the same shape can take turns: neither ever learns that
+        # it is the spare one, and both stay fairly sure. With a small weight, the surer one keeps the shape.
+        self.conf_match_weight = conf_match_weight
         self.model_type = model_type
 
     def forward(self, pred, target_centers, target_classes=None):
@@ -50,10 +54,9 @@ class CenterPredictionLoss(nn.Module):
         truth = torch.cat([t.to(device) for t in target_centers]).to(centers.dtype).reshape(-1, 2)
         image = torch.repeat_interleave(torch.arange(batch_size, device=device), counts)
 
-        # Which output answers for which target. The cost is purely geometric; confidence does
-        # NOT bias matching (otherwise the model is rewarded for asserting high confidence on
-        # every slot).
+        # Which output answers for which target. The cost is geometric, unless conf_match_weight is set.
         cost = (centers[image] - truth[:, None]).norm(dim=-1)  # (targets, max_objects)
+        cost = cost - self.conf_match_weight * confs[image]
         if with_class:
             names = torch.cat([c.to(device) for c in target_classes]).long()
             # Lower cost for predictions that already place mass on the
