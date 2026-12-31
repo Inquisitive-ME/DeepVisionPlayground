@@ -89,6 +89,7 @@ class RunConfig:
     lambda_class: float = 1.0
     lambda_conf: float = 1.0
     class_match_weight: float = 0.1
+    conf_match_weight: float = 0.0  # task multi: above 0, the surer one of two answers at the same shape keeps it
     heatmap_stride: int = 4
     seg_stride: int = 1
     width: int = DEFAULT_WIDTH
@@ -216,6 +217,11 @@ def parse_args() -> RunConfig:
             "geometric ties; centers are normalized to [0, 1], so a larger "
             "weight would let class override spatially-correct assignments."
         ),
+    )
+    p.add_argument(
+        "--conf-match-weight", type=float, default=0.0,
+        help="Task multi: the weight of an answer's confidence inside the same matching cost. Above 0 (0.1 works), "
+             "the surer one of two answers at the same shape keeps it, and the other one learns to say nothing.",
     )
     p.add_argument(
         "--heatmap-stride", type=int, default=4,
@@ -405,6 +411,7 @@ def parse_args() -> RunConfig:
         lambda_class=args.lambda_class,
         lambda_conf=args.lambda_conf,
         class_match_weight=args.class_match_weight,
+        conf_match_weight=args.conf_match_weight,
         heatmap_stride=args.heatmap_stride,
         seg_stride=args.seg_stride,
         width=args.width,
@@ -487,6 +494,8 @@ def check_model_knobs_are_used(cfg: RunConfig) -> None:
         raise ValueError(f"head_norm only applies to task 'single', not {cfg.task!r}")
     if (cfg.coord_head, cfg.coord_loss) != ("dense", "mse") and cfg.task not in ("single", "multi"):
         raise ValueError(f"coord_head and coord_loss only apply to tasks 'single' and 'multi', not {cfg.task!r}")
+    if cfg.conf_match_weight and cfg.task != "multi":
+        raise ValueError("conf_match_weight needs task 'multi'")
     if cfg.second_look and cfg.task not in ("single", "heatmap"):
         raise ValueError("second_look needs task 'single' or 'heatmap'")
     check_coord_loss(cfg.coord_loss)
@@ -1025,6 +1034,7 @@ def main() -> None:
         lambda_class=cfg.lambda_class,
         lambda_conf=cfg.lambda_conf,
         class_match_weight=cfg.class_match_weight,
+        conf_match_weight=cfg.conf_match_weight,
         coord_error="" if cfg.coord_loss == "mse" else cfg.coord_loss,  # "mse", the default: as it always was
         image_size=img_size,
     )

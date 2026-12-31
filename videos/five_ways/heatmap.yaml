@@ -1,0 +1,21 @@
+# Heatmap: every cell says how likely it is that a center is right there. Every peak is a shape.
+name: heatmap
+task: multi_heatmap
+width: 16
+depth: 6                  # six convolutions, so one cell sees 127 x 127 pixels
+max_objects: 10           # the ten highest peaks are looked at
+epochs: 1500
+lr: 0.001
+lr_decay: cosine
+num_val_images: 200
+gpu_data: true
+seed: 1
+
+train:
+  num_shapes_range: [1, 5]
+  shape_size_range: [20, 90]
+  max_overlap: 0          # no shape covers another one, like in the video
+val:
+  num_shapes_range: [1, 5]
+  shape_size_range: [20, 90]
+  max_overlap: 0          # no shape covers another one, like in the video
