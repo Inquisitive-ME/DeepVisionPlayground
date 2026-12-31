@@ -2,7 +2,7 @@
 
 If there is always exactly one shape in the image, dense layers, a soft-argmax and a heatmap are all almost perfect. With one to five shapes, only one of them stays that way. Which one, and why not the others?
 
-This belongs to the video 5 Ways to Find an Object in an Image (LINK).
+This belongs to the video [5 Ways to Find Every Object in an Image](https://youtu.be/nEaWEikZ6wA).
 
 ## Run it
 
