@@ -27,6 +27,7 @@ The numbers behind each graph are in [`data/`](data/).
 | | **What to train on** | |
 | 9 | [Does unlimited training data beat a fixed training set?](09_fixed_vs_unlimited_data.md) | Done |
 | 10 | Can a model learn to handle colors, outlines and backgrounds it never saw? | Running |
+| 16 | [More images, or more diverse ones?](16_similar_images.md) | Done |
 | | **Learn from the big models** | |
 | 11 | What sets the well-known architectures apart, and can we measure it? | Planned |
 | | **When it does not work** | |

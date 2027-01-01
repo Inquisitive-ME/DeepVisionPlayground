@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import yaml
-from matplotlib.colors import LinearSegmentedColormap, ListedColormap
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap, rgb_to_hsv
 
 from data.augment import augment
 from data.dataset_config import DatasetConfig, build_gpu_loader
@@ -951,10 +951,95 @@ def wrong_labels(out: Path) -> None:
     plt.close(fig)
 
 
+def similar_images(out: Path) -> None:
+    """Left: how many images, and how many of them are diverse. Right: what helps when 1 in 100 is."""
+    data = json.loads((REPORTS / "data" / "16_similar_images.json").read_text())
+    fig, (left, right) = plt.subplots(1, 2, figsize=(12.5, 4.8), gridspec_kw={"width_ratios": (1, 1.05)})
+    sizes = (3_000, 10_000, 30_000, 100_000, 300_000)
+    for share, color, up in (("1", RAMP[0], 0), ("10", RAMP[1], -3), ("30", RAMP[2], -7), ("100", RAMP[3], 7)):
+        groups = [data["size and share"][f"{n} images, {share}% diverse"]["trainings"] for n in sizes]
+        left.plot(range(5), [100 * mean(r["all"] for r in g) for g in groups], color=color, lw=2.5)
+        for x, group in enumerate(groups):
+            left.plot([x] * 3, [100 * r["all"] for r in group], "o", color=color, ms=6, mec="white", mew=1)
+        end = 100 * mean(r["all"] for r in groups[-1])
+        left.annotate("all diverse" if share == "100" else f"{share}% diverse", (4, end), xytext=(10, up),
+                      textcoords="offset points", color=INK, fontsize=10, va="center")
+    left.axhline(100 / 3, color=MUTED, lw=1.2, ls=(0, (5, 4)))
+    left.annotate("guessing", (3.05, 100 / 3), xytext=(0, -11), textcoords="offset points", color=MUTED, fontsize=9.5)
+    left.set_xticks(range(5), [f"{n:,}" for n in sizes])
+    left.set_xlim(-0.2, 5)
+    left.set_ylim(20, 105)
+    left.set_xlabel("Training images", color=MUTED)
+    left.set_title("Shapes correct on new, diverse images (%)", loc="left", color=INK, fontsize=12, pad=12)
+    plain_axes(left)
+
+    tried = data["1,000 diverse and 99,000 similar"]
+    names = {
+        "as they are": "Nothing", "10,000 more of the same": "10,000 more of the same kind",
+        "the diverse ones weighted 10 times": "Diverse ones weighted 10 times",
+        "1000 new diverse images": "1,000 new diverse images", "3000 new diverse images": "3,000 new diverse images",
+        "the diverse ones 10 times as often": "Diverse ones 10 times as often",
+        "only the 1,000 diverse": "All similar ones removed",
+        "the diverse ones 1000 times as often": "Diverse ones 1,000 times as often",
+        "10000 new diverse images": "10,000 new diverse images",
+        "colors mixed at random": "Colors changed at random",
+    }
+    for y, (key, name) in enumerate(names.items()):
+        runs = [100 * r["all"] for r in tried[key]["trainings"]]
+        right.barh(y, mean(runs), height=0.62, color=COLORS[1] if y == len(names) - 1 else COLORS[0])
+        right.annotate(f"{mean(runs):.0f}%", (mean(runs), y), xytext=(6, 0), textcoords="offset points", color=INK,
+                       fontsize=10, va="center")
+    right.set_yticks(range(len(names)), list(names.values()))
+    right.invert_yaxis()
+    right.set_xlim(0, 112)
+    right.set_xticks([])
+    right.set_title("100,000 images, only 1,000 of them diverse: what helps?", loc="left", color=INK, fontsize=12,
+                    pad=12)
+    plain_axes(right)
+    right.grid(visible=False)
+    right.spines["bottom"].set_visible(False)
+    right.tick_params(axis="y", labelcolor=INK, labelsize=10)
+    fig.tight_layout(w_pad=3)
+    fig.savefig(out / "16_similar_images.png", dpi=130, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def color_name(rgb: np.ndarray) -> str:
+    hue, saturation, value = rgb_to_hsv(rgb)
+    names = ((15, "red"), (45, "orange"), (70, "yellow"), (165, "green"), (200, "cyan"), (260, "blue"),
+             (290, "purple"), (345, "pink"), (361, "red"))
+    name = "gray" if saturation < 0.12 else next(name for end, name in names if 360 * hue < end)
+    return f"dark {name}" if value < 0.5 else name
+
+
+def two_kinds_of_images(out: Path) -> None:
+    """Three of each shape. The names of the colors are there for everybody who can't tell all of them apart."""
+    fig, axes = plt.subplots(2, 9, figsize=(12.5, 3.5))
+    for row, (name, settings) in zip(axes, (("Diverse", {}), ("Similar", {"color_tells_shape": 1.0}))):
+        config = DatasetConfig.default_for_task("single").merged({**settings, "shape_size_range": (60, 128)})
+        images, labels = next(iter(build_gpu_loader(config, batch_size=60, num_images=60, image_size=(256, 256),
+                                                    seed=7, device="cpu")))
+        shapes = [int(a[0]["shape"]) for a in labels]
+        chosen = [i for shape in range(3) for i in [k for k, s in enumerate(shapes) if s == shape][:3]]
+        for ax, i in zip(row, chosen):
+            picture = images[i].permute(1, 2, 0).numpy()
+            x, y = (min(int(255 * v), 255) for v in labels[i][0]["center"])
+            ax.imshow(picture)
+            ax.set_xlabel(color_name(picture[y, x]), color=INK, fontsize=10, labelpad=3)
+            ax.set_xticks([])
+            ax.set_yticks([])
+            for spine in ax.spines.values():
+                spine.set_visible(False)
+        row[0].set_ylabel(name, color=INK, fontsize=12)
+    fig.tight_layout(w_pad=0.4, h_pad=0.6)
+    fig.savefig(out / "16_two_kinds.png", dpi=110, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
 FIGURES = (faint_shapes, faint_examples, three_ways, depth, where_before_what, small_shapes_look_alike,
            what_names_a_shape, how_sure, steady_vs_shrinking, joined_vs_single, branch_roles, fixed_vs_unlimited,
            learning_then_memorizing, stretching_a_small_set, how_much_data, what_unsticks,
-           not_stuck, weighting, wrong_labels)
+           not_stuck, weighting, wrong_labels, similar_images, two_kinds_of_images)
 
 
 def main() -> None:
