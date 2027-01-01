@@ -146,7 +146,7 @@ def three_ways(out: Path) -> None:
     runs = load("01_three_ways.json")
     ways = (("Dense layers, first way of training", "coord_headnorm_decay", "#b9b9b9"),
             ("Dense layers, position counts more", "coord_l1", "#c99a00"),
-            ("Map", "decay_w16d6", COLORS[1]), ("Average", "coord_avg_l1", "#d95fb5"))  # as in the animations
+            ("Map", "decay_w16d6", COLORS[1]), ("Average", "coord_avg_l1", "#d95fb5"))
     fig, ax = plt.subplots(figsize=(8.6, 4.8))
     lines_by_size(ax, [(name, [r for r in runs if r["run"].startswith(start)]) for name, start, _ in ways],
                   "median_px", tuple(color for *_, color in ways), name_ends=False)
