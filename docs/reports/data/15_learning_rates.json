@@ -1,0 +1,208 @@
+{
+ "what": "Averaging network, 10,000 fixed images with wrong labels, 1,500 epochs of 1,000 images, other learning rates. One entry per training",
+ "at the end, on the 4,000 test images of the report": {
+  "random centers": {
+   "0.001": [
+    {
+     "mean_px": 7.251,
+     "accuracy": 0.9275
+    },
+    {
+     "mean_px": 7.312,
+     "accuracy": 0.923
+    },
+    {
+     "mean_px": 7.298,
+     "accuracy": 0.9137
+    }
+   ],
+   "0.003": [
+    {
+     "mean_px": 6.684,
+     "accuracy": 0.9492
+    }
+   ],
+   "0.01": [
+    {
+     "mean_px": 5.893,
+     "accuracy": 0.9572
+    }
+   ],
+   "0.03": [
+    {
+     "mean_px": 2.518,
+     "accuracy": 0.9575
+    },
+    {
+     "mean_px": 2.558,
+     "accuracy": 0.9705
+    },
+    {
+     "mean_px": 2.217,
+     "accuracy": 0.9617
+    }
+   ],
+   "0.1": [
+    {
+     "mean_px": 1.609,
+     "accuracy": 0.5485
+    },
+    {
+     "mean_px": 1.91,
+     "accuracy": 0.4535
+    },
+    {
+     "mean_px": 1.641,
+     "accuracy": 0.926
+    }
+   ],
+   "0.3": [
+    {
+     "mean_px": 3.443,
+     "accuracy": 0.51
+    }
+   ]
+  },
+  "20% wrong shapes": {
+   "0.001": [
+    {
+     "mean_px": 0.388,
+     "accuracy": 0.6812
+    },
+    {
+     "mean_px": 0.378,
+     "accuracy": 0.6927
+    },
+    {
+     "mean_px": 0.378,
+     "accuracy": 0.7218
+    }
+   ],
+   "0.003": [
+    {
+     "mean_px": 0.405,
+     "accuracy": 0.7468
+    }
+   ],
+   "0.01": [
+    {
+     "mean_px": 0.524,
+     "accuracy": 0.6787
+    }
+   ],
+   "0.03": [
+    {
+     "mean_px": 0.369,
+     "accuracy": 0.7933
+    },
+    {
+     "mean_px": 0.389,
+     "accuracy": 0.79
+    },
+    {
+     "mean_px": 0.324,
+     "accuracy": 0.793
+    }
+   ],
+   "0.1": [
+    {
+     "mean_px": 0.218,
+     "accuracy": 0.4088
+    }
+   ]
+  }
+ },
+ "random centers, inside the last networks, on 1,000 new images": {
+  "0.001": [
+   {
+    "channels never active, layers 1 to 4": [
+     "0/16",
+     "0/32",
+     "0/64",
+     "0/128"
+    ],
+    "size of the weights in layer 4": 20.66
+   },
+   {
+    "channels never active, layers 1 to 4": [
+     "0/16",
+     "0/32",
+     "0/64",
+     "0/128"
+    ],
+    "size of the weights in layer 4": 20.06
+   },
+   {
+    "channels never active, layers 1 to 4": [
+     "0/16",
+     "0/32",
+     "0/64",
+     "0/128"
+    ],
+    "size of the weights in layer 4": 20.52
+   }
+  ],
+  "0.01": [
+   {
+    "channels never active, layers 1 to 4": [
+     "2/16",
+     "0/32",
+     "9/64",
+     "19/128"
+    ],
+    "size of the weights in layer 4": 125.5
+   }
+  ],
+  "0.03": [
+   {
+    "channels never active, layers 1 to 4": [
+     "6/16",
+     "5/32",
+     "33/64",
+     "94/128"
+    ],
+    "size of the weights in layer 4": 256.69
+   },
+   {
+    "channels never active, layers 1 to 4": [
+     "3/16",
+     "13/32",
+     "27/64",
+     "90/128"
+    ],
+    "size of the weights in layer 4": 256.22
+   },
+   {
+    "channels never active, layers 1 to 4": [
+     "8/16",
+     "8/32",
+     "30/64",
+     "105/128"
+    ],
+    "size of the weights in layer 4": 270.08
+   }
+  ]
+ },
+ "random centers, why, 0.001 for 1,500 epochs, mean_px at the end, average of the last nine epochs, on the 1,000 images of the curves": {
+  "networks trained at 0.03, as they are": [
+   2.76,
+   3.09,
+   2.73
+  ],
+  "networks trained at 0.03, weights shrunk to the size at 0.001": [
+   3.95,
+   4.51,
+   4.01
+  ],
+  "small network from the start, 8, 24, 32 and 32 channels": [
+   5.96,
+   5.88,
+   5.99
+  ],
+  "full network from the start": [
+   7.7,
+   7.7,
+   7.7
+  ]
+ }
+}
