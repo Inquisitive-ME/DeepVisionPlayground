@@ -1,7 +1,7 @@
 # Soft-argmax: every answer is an average of all positions, with its own score for every cell.
 name: soft_argmax
 task: multi
-encoder: simple_gn        # a few small convolutions
+encoder: heatmap_body     # the same convolutions as the heatmap, so only the last part is different
 coord_head: average
 coord_loss: l1
 max_objects: 5            # five answers, for up to five shapes

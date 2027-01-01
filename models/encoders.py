@@ -4,7 +4,7 @@ import torch
 import torch.nn as nn
 import torchvision.models as models
 
-from models.backbone import PositionNorm
+from models.backbone import PositionNorm, build_backbone
 
 
 class EncodeType(Enum):
@@ -15,6 +15,7 @@ class EncodeType(Enum):
     simple_vit = auto()
     simple_vit_conv = auto()
     simple_vit_patch8 = auto()
+    heatmap_body = auto()
     simple_gap = auto()
     simple_bn_gap = auto()
     simple_gn_gap = auto()
@@ -121,6 +122,12 @@ def encoder(encoder_type: EncodeType) -> tuple[nn.Module, int]:
     elif encoder_type is EncodeType.simple_vit_patch8:
         model = PatchTransformer(first_step="patch8")
         features_out_size = 128 * 16 * 16
+    elif encoder_type is EncodeType.heatmap_body:
+        # The convolutions of the heatmap network (width 16, depth 6): down to 4x4, and back up to
+        # 64x64 cells. So another last part can be compared with a heatmap, and nothing else differs.
+        down, up, channels = build_backbone(stride=4, width=16, depth=6)
+        model = nn.Sequential(down, up, nn.AdaptiveAvgPool2d((64, 64)), nn.Flatten())
+        features_out_size = channels * 64 * 64
     elif encoder_type is EncodeType.simple_gap:
         # GAP'd to 128 features. Removes the 8M-parameter FC head you'd
         # otherwise get from flattening 16x16x128, but throws away the

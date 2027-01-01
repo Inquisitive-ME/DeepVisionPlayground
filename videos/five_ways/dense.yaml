@@ -1,7 +1,7 @@
 # Dense layers: 256 units look at the whole feature map, and give five answers.
 name: dense
 task: multi
-encoder: simple_gn        # a few small convolutions
+encoder: heatmap_body     # the same convolutions as the heatmap, so only the last part is different
 hidden_dims: [256]
 coord_loss: l1
 max_objects: 5            # five answers, for up to five shapes

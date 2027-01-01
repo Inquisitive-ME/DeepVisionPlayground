@@ -26,30 +26,30 @@ An image only counts as **completely correct** if every shape is found, its cent
 
 | Network | Completely correct | With one shape | With five shapes | Parameters |
 |---|---:|---:|---:|---:|
-| `dense.yaml` | 56% (56, 55, 55) | 95% | 5% | 8.5 million |
-| `soft_argmax.yaml` | 77% (78, 76, 77) | 99% | 32% | 99,000 |
+| `dense.yaml` | 76% (75, 75, 77) | 98% | 33% | 17 million |
+| `soft_argmax.yaml` | 75% (74, 73, 78) | 99% | 36% | 184,000 |
 | `heatmap.yaml` | **99.7%** (99.8, 99.7, 99.7) | 100% | 99% | 184,000 |
 
 Averages of three trainings (all three in brackets), tested on 2,000 new images that are drawn like the training images: one to five shapes that don't cover each other, 20 to 90 px large, one color each. Your numbers will be a bit different: change `seed:` in a file to see how much.
-
-Why do the dense layers only get 95% with one shape, if they're almost perfect when there is always exactly one? Because this network has to be ready for five.
 
 ![All three networks on the same five images](scenes.png)
 
 The same images for all three: dense layers at the top, the soft-argmax in the middle, the heatmap at the bottom. White rings are the true centers, yellow crosses are the answers.
 
-**These aren't the numbers from the video.** There, all three share the same large convolutions, so that only the last part is different: 79%, 77% and 99%. Here, the first two have the smaller ones that you know from the other guides.
+**All three have the same convolutions,** like in the video. Only the last part is different, so that's what makes the difference.
+
+**The numbers in the video are a bit different:** 79, 77 and 99%. There, the networks also learn how large every shape is, and they see the same 100,000 images 15 times. Here, every image is new. And the soft-argmax depends a lot on luck: the video's five trainings got between 68 and 85%.
 
 ## Why
 
-- **Dense layers** have a fixed list of five answers. Nobody tells them which answer is for which shape, so the network splits the image into areas. Where two areas meet, two answers want the same shape, or none does. In this small network, that even happens with a single shape: in every image that is wrong there (64 of 64), it reports the same shape twice. With the larger convolutions from the video, it gets 99% of them correct.
+- **Dense layers** have a fixed list of five answers. Nobody tells them which answer is for which shape, so the network splits the image into areas. Where two areas meet, two answers want the same shape, or none does. In almost nine of ten wrong images, at least one shape has no answer that's close enough.
 - **A soft-argmax** is an average. If one answer looks at two shapes at once, it ends up between them, where there is nothing.
 - **A heatmap** has no list. Every cell only answers for its own small place, and that stays just as easy with five shapes.
 
 ## Try it yourself
 
-- **Spare answers.** Set `max_objects: 20` in `dense.yaml`. The answers that aren't needed have to say that there is nothing. In the video, that took the dense layers from 79 to 85%. How much does it help with the smaller convolutions?
-- **Take away a rule.** In the training, every shape is paired with one answer. With `conf_match_weight: 0.1`, the surer one of two answers at the same shape keeps it, and the other one learns to say nothing. Set it to `0`, and only the distance and the category count. With `lr: 0.001`, that takes the dense layers from 56 to 49%, and with one shape from 95 to 79%.
+- **Spare answers.** Set `max_objects: 20` in `dense.yaml`. The answers that aren't needed have to say that there is nothing. In the video, that took the dense layers from 79 to 85%. Does it help as much here?
+- **Take away a rule.** In the training, every shape is paired with one answer. With `conf_match_weight: 0.1`, the surer one of two answers at the same shape keeps it, and the other one learns to say nothing. Set it to `0`, and only the distance and the category count. With `lr: 0.001`, that takes the dense layers from 75 to 64%, and with one shape from 99 to 75%. In every one of those wrong images with one shape, two answers report the same shape.
 - **More shapes.** Set `num_shapes_range: [1, 10]` under `train:` and `val:`, `shape_size_range: [20, 40]`, and `max_objects: 10`. Which network falls apart first?
 - **More than it was trained on.** Set `num_shapes_range: [1, 3]` under `train:`, and leave `val:` as it is. Which network can still find four and five?
 

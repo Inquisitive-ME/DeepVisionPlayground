@@ -6,6 +6,7 @@ import torch
 import torch.nn as nn
 
 from models.encoders import EncodeType, encoder
+from models.multi_heatmap_net import MultiHeatmapNet
 from models.multiple_center_predictor import AveragePositions, CenterPredictor
 from models.simple_center_net import AveragePosition, SimpleCenterNet, seen_from_further_away
 from models.types import ModelType
@@ -98,6 +99,7 @@ def test_center_predictor_with_hidden_dims():
 @pytest.mark.parametrize("encoder_type, expected_features", [
     (EncodeType.simple_gn, 128 * 16 * 16),
     (EncodeType.simple_gn_gap, 128),
+    (EncodeType.heatmap_body, 16 * 64 * 64),
 ])
 def test_groupnorm_encoder_output_shape(encoder_type, expected_features):
     model, sz = encoder(encoder_type)
@@ -234,6 +236,19 @@ def test_several_average_outputs_are_decoded_most_confident_first(coord_head):
     best = pred[0, pred[0, :, 2].argmax()]
     assert torch.allclose(out.centers_px[0, 0], best[:2] * 128)
     assert out.class_ids[0, 0] == best[3:].argmax()
+
+
+@pytest.mark.parametrize("head", [{"hidden_dims": [256]}, {"coord_head": "average"}])
+def test_heatmap_body_has_the_convolutions_of_the_heatmap_network(head):
+    heatmap = MultiHeatmapNet(3, 4, width=16, depth=6)
+    model = CenterPredictor(3, ModelType.center_localization_and_class_id, EncodeType.heatmap_body, max_objects=5,
+                            **head)
+    theirs = [p.shape for part in (heatmap.encoder, heatmap.decoder) for p in part.parameters()]
+    assert [p.shape for p in model.backbone.parameters()] == theirs
+    pred = model(torch.randn(2, 3, 256, 256))
+    assert pred.shape == (2, 5, 6)
+    if "coord_head" in head:  # an average of positions, so always inside the image
+        assert (pred[..., :2] > 0).all() and (pred[..., :2] < 1).all()
 
 
 def test_seen_from_further_away_is_half_as_large_on_the_background():

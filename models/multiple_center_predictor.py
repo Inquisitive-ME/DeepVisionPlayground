@@ -6,6 +6,7 @@ from models.multi_heatmap_net import MultiHeatmapDecode
 from models.types import ModelType
 
 GRID = 16  # cells per side of the last grid of the simple encoders
+GRIDS = {EncodeType.simple: GRID, EncodeType.simple_gn: GRID, EncodeType.heatmap_body: 64}  # and which ones can average
 
 
 def _group_norm_1d(dim: int) -> nn.GroupNorm:
@@ -31,19 +32,20 @@ class AveragePositions(nn.Module):
     looks at all the others: one self-attention layer, as in DETR's encoder.
     """
 
-    def __init__(self, channels: int, outputs: int, answers: int, look_around: bool) -> None:
+    def __init__(self, channels: int, outputs: int, answers: int, look_around: bool, grid: int = GRID) -> None:
         super().__init__()
+        self.grid = grid
         self.score = nn.Linear(channels, outputs)
         self.answer = nn.Linear(channels, answers)  # confidence and names, read from the cells it settled on
         self.look_around = nn.MultiheadAttention(channels, 4, batch_first=True) if look_around else None
         if look_around:
-            self.place_code = nn.Parameter(0.02 * torch.randn(GRID * GRID, channels))
+            self.place_code = nn.Parameter(0.02 * torch.randn(grid * grid, channels))
             self.norm = nn.LayerNorm(channels)
-        steps = (torch.arange(GRID) + 0.5) / GRID
+        steps = (torch.arange(grid) + 0.5) / grid
         self.register_buffer("place", torch.cartesian_prod(steps, steps).flip(1), persistent=False)  # (x, y)
 
     def forward(self, flat: torch.Tensor) -> torch.Tensor:
-        cells = flat.unflatten(1, (-1, GRID * GRID)).transpose(1, 2)  # (B, cells, channels)
+        cells = flat.unflatten(1, (-1, self.grid ** 2)).transpose(1, 2)  # (B, cells, channels)
         if self.look_around is not None:
             placed = cells + self.place_code
             cells = self.norm(cells + self.look_around(placed, placed, cells, need_weights=False)[0])
@@ -92,11 +94,12 @@ class CenterPredictor(nn.Module):
         if coord_head == "dense":
             self.fc_output = nn.Linear(final_size, self.output_shape[0] * self.output_shape[1])
         else:
-            if hidden_dims or encoder_type not in (EncodeType.simple, EncodeType.simple_gn):
-                raise ValueError("averaging needs encoder simple or simple_gn, and no hidden_dims")
+            if hidden_dims or encoder_type not in GRIDS:
+                raise ValueError("averaging needs encoder simple, simple_gn or heatmap_body, and no hidden_dims")
+            grid = GRIDS[encoder_type]
             self.fc_output = AveragePositions(
-                features_out_size // GRID ** 2, max_objects, self.output_shape[1] - 2,
-                look_around=coord_head == "average_attention",
+                features_out_size // grid ** 2, max_objects, self.output_shape[1] - 2,
+                look_around=coord_head == "average_attention", grid=grid,
             )
         self.max_objects = max_objects
         self.image_size = (1, 1)
