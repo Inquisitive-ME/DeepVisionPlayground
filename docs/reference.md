@@ -59,6 +59,8 @@ python -m scripts.run_training --task classification --gpu-data \
   encoders carry running statistics that are frozen at eval, which biases
   predictions on shifted val data; **don't use them for robustness or
   "which component is necessary" comparisons.**
+- `heatmap_body`: the convolutions of the heatmap network (width 16, depth 6), down to
+  4 x 4 and back up to 64 x 64 cells with 16 channels. For comparing another last part with a heatmap.
 - `simple_gn_gap` / `simple_gap` / `simple_bn_gap`: same but global-average-
   pooled. Position-invariant, only useful for classification, not localization.
 - `resnet18` / `resnet34`: torchvision backbones, GAP'd. Same caveat.
