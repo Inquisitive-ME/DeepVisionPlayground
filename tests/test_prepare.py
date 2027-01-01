@@ -1,0 +1,60 @@
+"""Tests for the changes that need no training: they undo what they claim to, and centers
+found in the changed picture are carried back to the right place."""
+from __future__ import annotations
+
+import pytest
+import torch
+
+from data.dataset_config import DatasetConfig, build_gpu_loader
+from scripts.prepare import PREPARE, SHAPE, background, clean, familiar_pose, object_mask
+
+
+def _batch(n: int = 24, **settings):
+    dc = DatasetConfig.default_for_task("heatmap").merged({"shape_size_range": (30, 60), **settings})
+    images, anns = next(iter(build_gpu_loader(
+        dc, batch_size=n, num_images=n, image_size=(128, 128), seed=2, device="cpu")))
+    return images, torch.tensor([a[0]["center"] for a in anns]) * 128, torch.tensor([a[0]["shape"] for a in anns])
+
+
+def _center_of_mass(images: torch.Tensor) -> torch.Tensor:
+    return torch.stack([m.nonzero().float().mean(dim=0).flip(0) for m in object_mask(images)])
+
+
+@pytest.mark.parametrize("change", ["outline", "faint", "recolored"])
+def test_clean_redraws_the_plain_picture(change):
+    images, _, _ = _batch()
+    plain = clean(images)
+    ink = ((plain[:, 0] - SHAPE[0]).abs() < 1e-3).float().mean()
+    assert 0.02 < ink < 0.3
+    if change == "outline":
+        images = _batch(shape_outline="thin")[0]
+    elif change == "faint":
+        images = background(images) + (images - background(images)) * 0.05
+    else:
+        images = 1 - images.flip(1)
+    assert (clean(images) != plain).any(dim=1).float().mean() < 0.002
+
+
+def test_clean_removes_texture_and_noise():
+    plain, _, _ = _batch(background="texture")
+    mask = object_mask(clean(plain))
+    assert (mask.flatten(1).sum(dim=1) < 0.35 * 128 ** 2).all()
+
+
+@pytest.mark.parametrize("name", PREPARE)
+def test_centers_are_carried_back(name):
+    """The center of mass of the prepared picture, carried back, is the shape's center."""
+    images, truth, _ = _batch()
+    shown, carry_back = PREPARE[name](images)
+    assert shown.shape == images.shape
+    if name == "nothing":
+        assert shown is images
+    assert (carry_back(_center_of_mass(shown)) - truth).norm(dim=1).max() < 1.5
+
+
+def test_familiar_pose_turns_shapes_upright_and_to_one_size():
+    images, _, _ = _batch(shape_types=["RECTANGLE"])
+    mask = object_mask(familiar_pose(clean(images), turn=True)[0])
+    wide, high = mask.any(dim=1).sum(dim=1), mask.any(dim=2).sum(dim=1)
+    assert ((torch.maximum(wide, high) - 64).abs() <= 4).all()
+    assert (mask.flatten(1).sum(dim=1) / (wide * high) > 0.9).all()  # fills its box, so it stands straight

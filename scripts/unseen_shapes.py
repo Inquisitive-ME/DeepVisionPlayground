@@ -1,4 +1,4 @@
-"""Can a model find the center of shapes it never saw in training: hexagons and cups?
+"""Can a model find the center of shapes it never saw in training, such as hexagons and cups?
 
     python -m scripts.unseen_shapes runs/<single-shape runs> --out docs/reports/data/my_study.json
 
@@ -23,7 +23,7 @@ from data.annotations import ShapeType
 from data.cup import cup, cup_body
 from data.gpu_shapes import _pixel_grid, _sample_color_avoiding
 from scripts.eval_by_size import SIZES, TEST_SEED, predict
-from scripts.eval_sweep import _load_run
+from scripts.image_variations import load
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -35,7 +35,27 @@ def hexagon(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
     return torch.stack(sides).amax(dim=0) <= math.sqrt(3) / 2
 
 
-SHAPES: dict[str, Callable[[torch.Tensor, torch.Tensor], torch.Tensor]] = {"hexagon": hexagon, "cup": cup}
+def star(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
+    """Five points on the unit circle, with notches at 0.45."""
+    fifth = 2 * math.pi / 5
+    from_notch = (torch.atan2(y, x) % fifth - fifth / 2).abs()
+    along, up = torch.hypot(x, y) * from_notch.cos(), torch.hypot(x, y) * from_notch.sin()
+    # The edge runs from the notch at (0.45, 0) to a tip.
+    return (along - 0.45) * math.sin(fifth / 2) <= up * (math.cos(fifth / 2) - 0.45)
+
+
+def crescent(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
+    """Its center of mass lies at the very edge of the shape."""
+    return (torch.hypot(x, y) <= 1) & (torch.hypot(x - 0.5, y) >= 0.8)
+
+
+def ring(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
+    """Its center of mass lies in the hole, on background color."""
+    return (torch.hypot(x, y) <= 1) & (torch.hypot(x, y) >= 0.55)
+
+
+SHAPES: dict[str, Callable[[torch.Tensor, torch.Tensor], torch.Tensor]] = {
+    "hexagon": hexagon, "cup": cup, "star": star, "crescent": crescent, "ring": ring}
 
 
 def draw(
@@ -72,13 +92,14 @@ def batches(shape: str, num_images: int, size: tuple[int, int], image_size: int,
 
 @torch.no_grad()
 def score_run(run_dir: Path, num_images: int, test_seed: int) -> dict[str, Any]:
-    model, cfg, defaults, device = _load_run(run_dir)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model, cfg = load(run_dir)
     found: dict[str, Any] = {}
     for shape in SHAPES:
         found[shape] = {}
         for size in SIZES:
             to_mass, to_body, names = [], [], Counter[str]()
-            for images, mass, body in batches(shape, num_images, size, defaults.image_size[0], test_seed, device):
+            for images, mass, body in batches(shape, num_images, size, cfg.get("image_size", 256), test_seed, device):
                 centers, classes = predict(model, cfg["task"], images)
                 to_mass.append((centers - mass).norm(dim=1))
                 to_body.append((centers - body).norm(dim=1))
