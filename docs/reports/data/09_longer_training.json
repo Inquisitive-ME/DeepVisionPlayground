@@ -1,7 +1,7 @@
 [
  {
   "test_seed": 20261230,
-  "run": "fixed_joint_n100000_long_s1",
+  "run": "fixed_joint_n10000_long_lr3e-3_s1",
   "config": {
    "task": "heatmap",
    "encoder": "simple_gn",
@@ -9,14 +9,22 @@
    "width": 32,
    "depth": 4,
    "head_norm": false,
+   "coord_head": "dense",
+   "second_look": false,
+   "coord_loss": "mse",
    "branches": [
     "8x4",
     "8x6"
    ],
    "freeze_branches": false,
    "skip": false,
-   "train_set_size": 100000,
-   "lr": 0.001,
+   "separable": false,
+   "norm": "group",
+   "split_jobs": false,
+   "freeze_features": false,
+   "box": "",
+   "train_set_size": 10000,
+   "lr": 0.003,
    "lr_decay": "cosine",
    "lambda_class": 1.0,
    "epochs": 1500,
@@ -25,42 +33,42 @@
   "params": 72342,
   "by_size": {
    "20-40": {
-    "median_px": 0.245,
-    "mean_px": 0.294,
-    "accuracy": 0.9981
+    "median_px": 0.357,
+    "mean_px": 0.424,
+    "accuracy": 0.9844
    },
    "40-64": {
-    "median_px": 0.197,
-    "mean_px": 0.22,
-    "accuracy": 1.0
+    "median_px": 0.264,
+    "mean_px": 0.292,
+    "accuracy": 0.9997
    },
    "64-96": {
-    "median_px": 0.192,
-    "mean_px": 0.213,
+    "median_px": 0.249,
+    "mean_px": 0.275,
     "accuracy": 1.0
    },
    "96-128": {
-    "median_px": 0.257,
-    "mean_px": 0.309,
-    "accuracy": 1.0
+    "median_px": 0.333,
+    "mean_px": 0.399,
+    "accuracy": 0.9995
    }
   },
   "memorization": {
    "new": {
-    "median_px": 0.226,
-    "mean_px": 0.267,
-    "accuracy": 0.9999
+    "median_px": 0.297,
+    "mean_px": 0.348,
+    "accuracy": 0.9982
    },
    "trained_on": {
-    "median_px": 0.214,
-    "mean_px": 0.254,
+    "median_px": 0.144,
+    "mean_px": 0.2,
     "accuracy": 1.0
    }
   }
  },
  {
   "test_seed": 20261230,
-  "run": "fixed_joint_n10000_long_s1",
+  "run": "fixed_joint_n10000_long_lr3e-3_s2",
   "config": {
    "task": "heatmap",
    "encoder": "simple_gn",
@@ -68,14 +76,156 @@
    "width": 32,
    "depth": 4,
    "head_norm": false,
+   "coord_head": "dense",
+   "second_look": false,
+   "coord_loss": "mse",
    "branches": [
     "8x4",
     "8x6"
    ],
    "freeze_branches": false,
    "skip": false,
+   "separable": false,
+   "norm": "group",
+   "split_jobs": false,
+   "freeze_features": false,
+   "box": "",
    "train_set_size": 10000,
-   "lr": 0.001,
+   "lr": 0.003,
+   "lr_decay": "cosine",
+   "lambda_class": 1.0,
+   "epochs": 1500,
+   "seed": 2
+  },
+  "params": 72342,
+  "by_size": {
+   "20-40": {
+    "median_px": 0.358,
+    "mean_px": 0.477,
+    "accuracy": 0.9781
+   },
+   "40-64": {
+    "median_px": 0.267,
+    "mean_px": 0.298,
+    "accuracy": 0.9995
+   },
+   "64-96": {
+    "median_px": 0.265,
+    "mean_px": 0.293,
+    "accuracy": 0.9997
+   },
+   "96-128": {
+    "median_px": 0.354,
+    "mean_px": 0.422,
+    "accuracy": 0.9994
+   }
+  },
+  "memorization": {
+   "new": {
+    "median_px": 0.314,
+    "mean_px": 0.375,
+    "accuracy": 0.9975
+   },
+   "trained_on": {
+    "median_px": 0.143,
+    "mean_px": 0.205,
+    "accuracy": 1.0
+   }
+  }
+ },
+ {
+  "test_seed": 20261230,
+  "run": "fixed_joint_n10000_long_lr3e-3_s3",
+  "config": {
+   "task": "heatmap",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 32,
+   "depth": 4,
+   "head_norm": false,
+   "coord_head": "dense",
+   "second_look": false,
+   "coord_loss": "mse",
+   "branches": [
+    "8x4",
+    "8x6"
+   ],
+   "freeze_branches": false,
+   "skip": false,
+   "separable": false,
+   "norm": "group",
+   "split_jobs": false,
+   "freeze_features": false,
+   "box": "",
+   "train_set_size": 10000,
+   "lr": 0.003,
+   "lr_decay": "cosine",
+   "lambda_class": 1.0,
+   "epochs": 1500,
+   "seed": 3
+  },
+  "params": 72342,
+  "by_size": {
+   "20-40": {
+    "median_px": 0.328,
+    "mean_px": 0.451,
+    "accuracy": 0.9559
+   },
+   "40-64": {
+    "median_px": 0.243,
+    "mean_px": 0.278,
+    "accuracy": 0.9996
+   },
+   "64-96": {
+    "median_px": 0.228,
+    "mean_px": 0.258,
+    "accuracy": 1.0
+   },
+   "96-128": {
+    "median_px": 0.317,
+    "mean_px": 0.393,
+    "accuracy": 0.9994
+   }
+  },
+  "memorization": {
+   "new": {
+    "median_px": 0.281,
+    "mean_px": 0.338,
+    "accuracy": 0.9941
+   },
+   "trained_on": {
+    "median_px": 0.145,
+    "mean_px": 0.199,
+    "accuracy": 1.0
+   }
+  }
+ },
+ {
+  "test_seed": 20261230,
+  "run": "fixed_joint_n100000_long_lr3e-3_s1",
+  "config": {
+   "task": "heatmap",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 32,
+   "depth": 4,
+   "head_norm": false,
+   "coord_head": "dense",
+   "second_look": false,
+   "coord_loss": "mse",
+   "branches": [
+    "8x4",
+    "8x6"
+   ],
+   "freeze_branches": false,
+   "skip": false,
+   "separable": false,
+   "norm": "group",
+   "split_jobs": false,
+   "freeze_features": false,
+   "box": "",
+   "train_set_size": 100000,
+   "lr": 0.003,
    "lr_decay": "cosine",
    "lambda_class": 1.0,
    "epochs": 1500,
@@ -84,36 +234,170 @@
   "params": 72342,
   "by_size": {
    "20-40": {
-    "median_px": 0.461,
-    "mean_px": 0.568,
-    "accuracy": 0.9565
+    "median_px": 0.248,
+    "mean_px": 0.305,
+    "accuracy": 0.9991
    },
    "40-64": {
-    "median_px": 0.343,
-    "mean_px": 0.384,
-    "accuracy": 0.9987
+    "median_px": 0.203,
+    "mean_px": 0.227,
+    "accuracy": 1.0
    },
    "64-96": {
-    "median_px": 0.325,
-    "mean_px": 0.359,
-    "accuracy": 0.9999
+    "median_px": 0.204,
+    "mean_px": 0.226,
+    "accuracy": 1.0
    },
    "96-128": {
-    "median_px": 0.417,
-    "mean_px": 0.502,
-    "accuracy": 0.9987
+    "median_px": 0.266,
+    "mean_px": 0.319,
+    "accuracy": 1.0
    }
   },
   "memorization": {
    "new": {
-    "median_px": 0.384,
-    "mean_px": 0.449,
-    "accuracy": 0.9922
+    "median_px": 0.232,
+    "mean_px": 0.274,
+    "accuracy": 1.0
    },
    "trained_on": {
-    "median_px": 0.158,
-    "mean_px": 0.237,
-    "accuracy": 0.9996
+    "median_px": 0.219,
+    "mean_px": 0.262,
+    "accuracy": 1.0
+   }
+  }
+ },
+ {
+  "test_seed": 20261230,
+  "run": "fixed_joint_n100000_long_lr3e-3_s2",
+  "config": {
+   "task": "heatmap",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 32,
+   "depth": 4,
+   "head_norm": false,
+   "coord_head": "dense",
+   "second_look": false,
+   "coord_loss": "mse",
+   "branches": [
+    "8x4",
+    "8x6"
+   ],
+   "freeze_branches": false,
+   "skip": false,
+   "separable": false,
+   "norm": "group",
+   "split_jobs": false,
+   "freeze_features": false,
+   "box": "",
+   "train_set_size": 100000,
+   "lr": 0.003,
+   "lr_decay": "cosine",
+   "lambda_class": 1.0,
+   "epochs": 1500,
+   "seed": 2
+  },
+  "params": 72342,
+  "by_size": {
+   "20-40": {
+    "median_px": 0.239,
+    "mean_px": 0.283,
+    "accuracy": 0.9976
+   },
+   "40-64": {
+    "median_px": 0.199,
+    "mean_px": 0.224,
+    "accuracy": 1.0
+   },
+   "64-96": {
+    "median_px": 0.201,
+    "mean_px": 0.224,
+    "accuracy": 1.0
+   },
+   "96-128": {
+    "median_px": 0.259,
+    "mean_px": 0.303,
+    "accuracy": 1.0
+   }
+  },
+  "memorization": {
+   "new": {
+    "median_px": 0.23,
+    "mean_px": 0.267,
+    "accuracy": 0.9999
+   },
+   "trained_on": {
+    "median_px": 0.22,
+    "mean_px": 0.257,
+    "accuracy": 1.0
+   }
+  }
+ },
+ {
+  "test_seed": 20261230,
+  "run": "fixed_joint_n100000_long_lr3e-3_s3",
+  "config": {
+   "task": "heatmap",
+   "encoder": "simple_gn",
+   "heatmap_stride": 4,
+   "width": 32,
+   "depth": 4,
+   "head_norm": false,
+   "coord_head": "dense",
+   "second_look": false,
+   "coord_loss": "mse",
+   "branches": [
+    "8x4",
+    "8x6"
+   ],
+   "freeze_branches": false,
+   "skip": false,
+   "separable": false,
+   "norm": "group",
+   "split_jobs": false,
+   "freeze_features": false,
+   "box": "",
+   "train_set_size": 100000,
+   "lr": 0.003,
+   "lr_decay": "cosine",
+   "lambda_class": 1.0,
+   "epochs": 1500,
+   "seed": 3
+  },
+  "params": 72342,
+  "by_size": {
+   "20-40": {
+    "median_px": 0.251,
+    "mean_px": 0.308,
+    "accuracy": 0.9989
+   },
+   "40-64": {
+    "median_px": 0.197,
+    "mean_px": 0.232,
+    "accuracy": 1.0
+   },
+   "64-96": {
+    "median_px": 0.194,
+    "mean_px": 0.227,
+    "accuracy": 1.0
+   },
+   "96-128": {
+    "median_px": 0.262,
+    "mean_px": 0.316,
+    "accuracy": 0.9999
+   }
+  },
+  "memorization": {
+   "new": {
+    "median_px": 0.226,
+    "mean_px": 0.276,
+    "accuracy": 0.9997
+   },
+   "trained_on": {
+    "median_px": 0.217,
+    "mean_px": 0.262,
+    "accuracy": 1.0
    }
   }
  }
